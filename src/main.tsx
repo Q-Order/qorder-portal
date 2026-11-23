@@ -1,5 +1,6 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
+import { compactPhonesOnCopy } from './shared/phone';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
 import './ui/motion/liveTheme.css';
@@ -119,6 +120,8 @@ for (const key of [
 ]) {
   queryClient.setQueryDefaults(key, { staleTime: 30_000, refetchOnWindowFocus: 'always' });
 }
+
+compactPhonesOnCopy();
 
 void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>

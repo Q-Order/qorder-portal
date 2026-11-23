@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest';
 import i18n from '../../i18n';
-import { hoursNow, hoursText, telLink, whatsappLink } from './shopHours';
+import { hoursNow, hoursText, telLink } from './shopHours';
 
 const t = i18n.getFixedT('ru');
 const day = (dayOfWeek: number, opensAt = '07:00', closesAt = '17:00', closed = false) =>
@@ -49,14 +49,14 @@ describe('часы магазина словами', () => {
 });
 
 describe('ссылки на связь', () => {
-  it('WhatsApp из любого вида номера', () => {
-    expect(whatsappLink('+7 (701) 000-00-01')).toBe('https://wa.me/77010000001');
-    expect(whatsappLink('87010000001')).toBe('https://wa.me/77010000001');
-    expect(whatsappLink('звоните')).toBeNull();
-  });
   it('телефон — tel: без пробелов', () => {
     expect(telLink('+7 701 000 00 01')).toBe('tel:+77010000001');
     expect(telLink(undefined)).toBeNull();
+    expect(telLink('87010000001')).toBe('tel:+77010000001');
+    expect(telLink('звоните')).toBeNull();
+  });
+  it('номер другой страны тоже звонится — магазин или перевозчик не обязательно из Казахстана', () => {
+    expect(telLink('996555123456')).toBe('tel:+996555123456');
   });
 });
 

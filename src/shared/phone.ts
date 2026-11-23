@@ -73,6 +73,32 @@ export function formatPhone(phone: string): string {
   return code ? `+${code} ${digits.slice(code.length)}` : phone;
 }
 
+/**
+ * Номера в скопированном тексте — без пробелов показа, как их вставят в WhatsApp и телефонную книгу:
+ * «+7 775 094 35 37» → «+77750943537», «+996 555123456» → «+996555123456». Остальной текст не трогается.
+ */
+export function compactPhones(text: string): string {
+  return text
+    .replace(/\+7 (\d{3}) (\d{3}) (\d{2}) (\d{2})(?!\d)/g, '+7$1$2$3$4')
+    .replace(/\+(\d{1,3}) (\d{6,})(?!\d)/g, (found, code: string, rest: string) =>
+      (COUNTRIES.some((c) => c.code === code) ? `+${code}${rest}` : found));
+}
+
+/**
+ * Копирование со страницы отдаёт номера сжатыми (`compactPhones`): на экране номер разбит по
+ * разрядам, а вставлять его будут туда, где пробелы мешают. Ставится один раз при запуске.
+ * Выделение внутри поля ввода сюда не попадает — поле копирует своё значение само.
+ */
+export function compactPhonesOnCopy(target: Document = document): void {
+  target.addEventListener('copy', (event) => {
+    const selected = target.getSelection()?.toString() ?? '';
+    const compact = compactPhones(selected);
+    if (!selected || compact === selected || !event.clipboardData) return;
+    event.clipboardData.setData('text/plain', compact);
+    event.preventDefault();
+  });
+}
+
 /** Страны для выбора: сначала СНГ, затем остальные — по алфавиту на языке интерфейса. */
 export function countryOptions(language: string): (Country & { name: string })[] {
   const lang = language.slice(0, 2);

@@ -266,7 +266,7 @@ describe('активация приглашения', () => {
 
     // Номер не спрашивают: человек вошёл под ним. Показывают его затем, чтобы
     // вошедший не тем сразу это увидел, а не гадал над одинаковым отказом.
-    expect(await screen.findByText(/7 701 000-00-01/)).toBeInTheDocument();
+    expect(await screen.findByText(/\+7 701 000 00 01/)).toBeInTheDocument();
     expect(screen.queryByLabelText(/телефон/i)).not.toBeInTheDocument();
 
     // Пока уведомление не принято, кабинет не открывается: обработка началась

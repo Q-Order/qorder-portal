@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { countryOptions, groupPlus7, phoneFromBook, takePlus7 } from './phone';
+import { compactPhones, compactPhonesOnCopy, countryOptions, formatPhone, groupPlus7, phoneFromBook, takePlus7 } from './phone';
 
 describe('phoneFromBook', () => {
   it('номер из книги — цифрами с кодом страны, как бы он ни был записан', () => {
@@ -63,5 +63,30 @@ describe('только +7 — как на странице входа', () => {
 
   it('в выборе страны только +7', () => {
     expect(countryOptions('ru').map((c) => c.code)).toEqual(['7', '7']);
+  });
+});
+
+describe('compactPhones', () => {
+  it('номера показа сжимаются, остальной текст — как был', () => {
+    expect(compactPhones(formatPhone('77750943537'))).toBe('+77750943537');
+    expect(compactPhones('Ерлан, +7 775 094 35 37, Абая 15')).toBe('Ерлан, +77750943537, Абая 15');
+    expect(compactPhones(formatPhone('996555123456'))).toBe('+996555123456');
+    expect(compactPhones('итого 12 500 ₸, скидка +5 %')).toBe('итого 12 500 ₸, скидка +5 %');
+    expect(compactPhones('+999 1234567')).toBe('+999 1234567');
+  });
+
+  it('копирование выделенного номера кладёт его в буфер без пробелов', () => {
+    const div = document.createElement('div');
+    div.textContent = 'Тел.: +7 701 123 45 67';
+    document.body.append(div);
+    compactPhonesOnCopy(document);
+    document.getSelection()?.selectAllChildren(div);
+    const data = new Map<string, string>();
+    const event = new Event('copy', { cancelable: true }) as ClipboardEvent;
+    Object.defineProperty(event, 'clipboardData', { value: { setData: (k: string, v: string) => data.set(k, v) } });
+    document.dispatchEvent(event);
+    expect(data.get('text/plain')).toBe('Тел.: +77011234567');
+    expect(event.defaultPrevented).toBe(true);
+    div.remove();
   });
 });

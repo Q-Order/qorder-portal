@@ -22,6 +22,7 @@ import { LanguagePicker } from '../shell/LanguagePicker';
 import { setCurrentSupplierId } from '../../supplier/supplier';
 import { OpenInApp } from '../openInApp/OpenInApp';
 import { ShopTile } from '../shell/ShopTile';
+import { formatPhone } from '../../shared/phone';
 
 /**
  * Единственная страница кабинета, открытая без входа.
@@ -43,19 +44,6 @@ import { ShopTile } from '../shell/ShopTile';
  * обязаны выглядеть одинаково, иначе форма превращается в способ узнать,
  * кто чей клиент.
  */
-/**
- * Номер группами, как его читают вслух: 7 701 999-88-77.
- *
- * Ровно для показа. Отправлять нечего — сервер берёт номер из токена, — и
- * форматирование здесь ни на что, кроме глаз, не влияет.
- */
-function phoneLabel(phone: string | null, unknown: string): string {
-  if (phone === null) return unknown;
-  const digits = phone.replace(/\D/g, '');
-  if (digits.length !== 11) return phone;
-  return `${digits[0]} ${digits.slice(1, 4)} ${digits.slice(4, 7)}-${digits.slice(7, 9)}-${digits.slice(9)}`;
-}
-
 /** Отказ, причину которого сервер не назвал: показываем общий текст. */
 const REFUSAL_UNKNOWN = 'UNKNOWN';
 
@@ -201,7 +189,7 @@ export function ActivationPage() {
         */
         <div className="rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface px-3.5 py-3">
           <span className="text-caption text-ink-muted">{t('activation.yourNumber')}</span>
-          <b className="block text-title font-extrabold tabular-nums text-ink">{phoneLabel(phone, t('activation.unknownPhone'))}</b>
+          <b className="block text-title font-extrabold tabular-nums text-ink">{phone === null ? t('activation.unknownPhone') : formatPhone(phone)}</b>
           <span className="text-caption text-ink-muted">{t('activation.signedInAs')}</span>
         </div>
       )}

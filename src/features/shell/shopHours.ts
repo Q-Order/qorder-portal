@@ -1,5 +1,6 @@
 import type { TFunction } from 'i18next';
 import type { ShopHours } from '../../api/generated';
+import { dialCodeOf } from '../../shared/phone';
 
 /** «07:00» → «7:00»: ведущий ноль в часах читается хуже. */
 function clock(value: string): string {
@@ -158,16 +159,15 @@ export function hoursNow(hours: ShopHours | undefined, t: TFunction, now = new D
   return result(false, 'over');
 }
 
-/** Казахстанский номер к виду 7XXXXXXXXXX; иначе — null. */
+/**
+ * Номер для ссылки звонка — цифрами с кодом страны; не номер — null. Местная восьмёрка
+ * («8 701 …») — казахстанский номер. Номер другой страны тоже годится: магазин или
+ * перевозчик может быть не из Казахстана, и его номер нужно показать и дать позвонить.
+ */
 function digits(value: string | undefined): string | null {
   const raw = (value ?? '').replace(/\D/g, '');
   const normalized = raw.length === 11 && raw.startsWith('8') ? `7${raw.slice(1)}` : raw;
-  return normalized.length === 11 && normalized.startsWith('7') ? normalized : null;
-}
-
-export function whatsappLink(value: string | undefined): string | null {
-  const number = digits(value);
-  return number ? `https://wa.me/${number}` : null;
+  return normalized.length >= 8 && dialCodeOf(normalized) ? normalized : null;
 }
 
 export function telLink(value: string | undefined): string | null {
