@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { screen } from '@testing-library/react';
@@ -44,7 +44,8 @@ describe('одежды баннеров', () => {
     expect(document.querySelector('.qo-banner')).not.toHaveAttribute('data-skin');
   });
 
-  it.each(['bannerSkins.tsx', 'bannerSkins.css', 'bannerArt.tsx'])('%s одинаков в портале и в кабинете продавца', (file) => {
+  // Соседнего проекта нет (сборка образа: в контексте только этот проект) — сверять не с чем.
+  it.skipIf(!existsSync(resolve(process.cwd(), '../front/src/features/banners'))).each(['bannerSkins.tsx', 'bannerSkins.css', 'bannerArt.tsx'])('%s одинаков в портале и в кабинете продавца', (file) => {
     const portal = readFileSync(resolve(process.cwd(), 'src/features/banners', file), 'utf8');
     const front = readFileSync(resolve(process.cwd(), '../front/src/features/banners', file), 'utf8');
     expect(front).toBe(portal);

@@ -13,14 +13,14 @@ const COPIES: Record<string, string[]> = {
 };
 
 describe('копии кода номера', () => {
+  // В сборке образа папка — /app, соседей нет: проверки заводятся, но пропускаются,
+  // иначе пустой набор роняет прогон («No test found in suite»).
   const self = basename(process.cwd());
   for (const [file, projects] of Object.entries(COPIES)) {
-    if (!projects.includes(self)) continue;
-    const own = readFileSync(resolve('src/shared', file), 'utf8');
     for (const project of projects.filter((p) => p !== self)) {
       const copy = resolve('..', project, 'src/shared', file);
-      it.skipIf(!existsSync(copy))(`${file} совпадает с ${project}`, () => {
-        expect(readFileSync(copy, 'utf8')).toBe(own);
+      it.skipIf(!projects.includes(self) || !existsSync(copy))(`${file} совпадает с ${project}`, () => {
+        expect(readFileSync(copy, 'utf8')).toBe(readFileSync(resolve('src/shared', file), 'utf8'));
       });
     }
   }

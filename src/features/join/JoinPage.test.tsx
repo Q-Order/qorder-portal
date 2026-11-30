@@ -157,12 +157,18 @@ describe('страница поставщика', () => {
   });
 
   it('по приглашению — сначала «Кто вы»: владелец уходит на подключение с кодом', async () => {
-    stubFetch([get('/api/portal/join/consent-notice', notice), get('/api/portal/join/abc', { referrerName: 'Кафе' })]);
-    open('/join/abc');
+    // Адрес рабочего места — здесь, а не из .env: в образ .env не попадает (.dockerignore).
+    window.__APP_CONFIG__ = { WEB_URL: 'http://localhost:5173' };
+    try {
+      stubFetch([get('/api/portal/join/consent-notice', notice), get('/api/portal/join/abc', { referrerName: 'Кафе' })]);
+      open('/join/abc');
 
-    expect(await screen.findByRole('heading', { name: 'Кто вы в компании?' })).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: /Я владелец/ }).getAttribute('href')).toMatch(/\/signup\?ref=abc$/);
-    expect(screen.queryByRole('button', { name: 'Отправить заявку' })).toBeNull();
+      expect(await screen.findByRole('heading', { name: 'Кто вы в компании?' })).toBeInTheDocument();
+      expect(screen.getByRole('link', { name: /Я владелец/ }).getAttribute('href')).toMatch(/\/signup\?ref=abc$/);
+      expect(screen.queryByRole('button', { name: 'Отправить заявку' })).toBeNull();
+    } finally {
+      delete window.__APP_CONFIG__;
+    }
   });
 
   it('продавец передаёт владельцу: получает ссылку, WhatsApp и копирование', async () => {

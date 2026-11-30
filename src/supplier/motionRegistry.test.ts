@@ -1,4 +1,4 @@
-import { readFileSync } from 'node:fs';
+import { existsSync, readFileSync } from 'node:fs';
 import { resolve } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import registry from './cabinetTemplates.json';
@@ -51,7 +51,8 @@ describe('реестр живых тем', () => {
     }
   });
 
-  it('файл реестра одинаков в портале и в кабинете продавца', () => {
+  // Соседнего проекта нет (сборка образа: в контексте только этот проект) — сверять не с чем.
+  it.skipIf(!existsSync(resolve(process.cwd(), '../front/src')))('файл реестра одинаков в портале и в кабинете продавца', () => {
     const portal = readFileSync(resolve(process.cwd(), 'src/supplier/cabinetTemplates.json'), 'utf8');
     const front = readFileSync(resolve(process.cwd(), '../front/src/features/cabinetDesign/cabinetTemplates.json'), 'utf8');
     expect(front).toBe(portal);
