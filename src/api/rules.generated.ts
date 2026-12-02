@@ -52,17 +52,17 @@ export const rules = {
     name: { required: true, minLength: 1, example: "ТОО Поставщик" },
     binIin: { required: false, pattern: /^(?:\d{12}|)$/, example: "210840005678" },
   },
-  SetTenantTariffRequest: {
-    tariff: { required: true, minLength: 1, example: "BUSINESS" },
-  },
   SetTenantStatusRequest: {
     status: { required: true, example: "SUSPENDED" },
+  },
+  SetTenantPriceRequest: {
+
   },
   SetTenantOwnerRequest: {
     userId: { required: true },
   },
   SetTenantFeaturesRequest: {
-
+    reason: { required: true, maxLength: 200, example: "пилот, одежда" },
   },
   SetAccountAccessRequest: {
 
@@ -90,6 +90,9 @@ export const rules = {
   UpdateFeedbackRequest: {
     status: { required: true, pattern: /^(?:NEW|ACCEPTED|IN_PROGRESS|RELEASED|DECLINED)$/ },
     answer: { required: false, maxLength: 1000 },
+  },
+  SetAddonEnabledRequest: {
+
   },
   UpdateWhatsappPackageRequest: {
 
@@ -560,6 +563,9 @@ export const rules = {
   BulkCategoryRequest: {
     categoryId: { required: false },
   },
+  SetAddonRequest: {
+
+  },
   SavingsNormRequest: {
 
   },
@@ -567,6 +573,12 @@ export const rules = {
     phone: { required: true, pattern: /^(?:7\d{10})$/, minLength: 1, example: "77010000105" },
     name: { required: true, minLength: 1, example: "Асхат Каримов" },
     email: { required: true, minLength: 1, format: "email", example: "askhat@example.kz" },
+  },
+  ChangeTariffRequest: {
+    to: { required: true, maxLength: 32, example: "BUSINESS" },
+  },
+  GiftDaysRequest: {
+    reason: { required: true, maxLength: 200, example: "Пилот" },
   },
   CreateTenantAccountRequest: {
     phone: { required: true, pattern: /^(?:7\d{10})$/, minLength: 1, example: "77010000201" },
@@ -784,6 +796,7 @@ export const rules = {
     phone: { required: true, pattern: /^(?:7\d{10})$/, minLength: 1, example: "+7 701 612 22 05" },
     email: { required: true, maxLength: 255, format: "email", example: "owner@example.kz" },
     consentVersion: { required: true, maxLength: 32, example: "2026-10-20" },
+    tariff: { required: true, maxLength: 32, example: "BUSINESS" },
     ownerToken: { required: false, maxLength: 64 },
     referralCode: { required: false, maxLength: 32 },
   },

@@ -3,6 +3,7 @@ import { initReactI18next } from 'react-i18next';
 import LanguageDetector from 'i18next-browser-languagedetector';
 import type { BackendModule } from 'i18next';
 import ru from './ru.json';
+import { setLanguage as tellApp } from '../shared/webview/bridge';
 
 export const SUPPORTED_LANGUAGES = ['ru', 'kk', 'en'] as const;
 export type Language = (typeof SUPPORTED_LANGUAGES)[number];
@@ -101,6 +102,8 @@ export function intlLocale(): string {
 function announce(): void {
   document.documentElement.lang = currentLanguage();
   document.title = i18n.t('common.appTitle');
+  // Мобильное приложение рисует свои экраны (замок, PIN) на языке кабинета.
+  tellApp(currentLanguage());
 }
 
 announce();

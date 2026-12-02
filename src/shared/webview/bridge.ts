@@ -25,6 +25,8 @@ interface QOrderBridge {
   stopScan?: () => void;
   /** Строка под видоискателем нативного сканера: что вышло из последнего кода. */
   scanStatus?: (tone: 'ok' | 'error', text: string) => void;
+  /** Язык кабинета сменился: замок, PIN и экран выбора приложения идут за ним. */
+  setLanguage?: (lang: string) => void;
 }
 
 /** Код от нативного сканера: `CustomEvent`, `detail` — строка кода. */
@@ -136,4 +138,9 @@ export function stopScan(): void {
 
 export function scanStatus(tone: 'ok' | 'error', text: string): void {
   window.QOrderBridge?.scanStatus?.(tone, text);
+}
+
+/** Сказать приложению язык кабинета; в браузере ничего не делает. */
+export function setLanguage(lang: string): void {
+  window.QOrderBridge?.setLanguage?.(lang);
 }

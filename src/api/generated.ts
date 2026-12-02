@@ -487,17 +487,8 @@ export interface PlatformTenantDto {
   selfSignup: boolean;
   /** Конец пробного периода; пусто — пробного периода нет */
   trialEndsAt?: string;
-}
-
-/**
- * Тариф арендатора
- */
-export interface SetTenantTariffRequest {
-  /**
-     * Код тарифа из `GET /api/tenant/platform/tariffs`
-     * @minLength 1
-     */
-  tariff: string;
+  /** Индивидуальная цена в месяц, тенге, вместо цены тарифа; пусто — цена тарифа */
+  customPriceKzt?: number;
 }
 
 /**
@@ -521,6 +512,18 @@ export interface SetTenantStatusRequest {
 }
 
 /**
+ * Индивидуальная цена арендатора
+ */
+export interface SetTenantPriceRequest {
+  /**
+     * Цена в месяц, тенге, вместо цены тарифа; пусто — снова цена тарифа
+     * @minimum 1
+     * @maximum 100000000
+     */
+  priceKzt?: number;
+}
+
+/**
  * Новый владелец арендатора
  */
 export interface SetTenantOwnerRequest {
@@ -531,13 +534,14 @@ export interface SetTenantOwnerRequest {
 /**
  * Раздел рабочего места, который платформа может скрыть
  */
-export type SetTenantFeaturesRequestHiddenItem = typeof SetTenantFeaturesRequestHiddenItem[keyof typeof SetTenantFeaturesRequestHiddenItem];
+export type SetTenantFeaturesRequestOpenedItem = typeof SetTenantFeaturesRequestOpenedItem[keyof typeof SetTenantFeaturesRequestOpenedItem];
 
 
-export const SetTenantFeaturesRequestHiddenItem = {
+export const SetTenantFeaturesRequestOpenedItem = {
   WAREHOUSE: 'WAREHOUSE',
   PURCHASES: 'PURCHASES',
   DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
   ANALYTICS: 'ANALYTICS',
   CLIENTS: 'CLIENTS',
   REVIEWS: 'REVIEWS',
@@ -551,11 +555,42 @@ export const SetTenantFeaturesRequestHiddenItem = {
 } as const;
 
 /**
- * Скрытые разделы арендатора
+ * Раздел рабочего места, который платформа может скрыть
+ */
+export type SetTenantFeaturesRequestClosedItem = typeof SetTenantFeaturesRequestClosedItem[keyof typeof SetTenantFeaturesRequestClosedItem];
+
+
+export const SetTenantFeaturesRequestClosedItem = {
+  WAREHOUSE: 'WAREHOUSE',
+  PURCHASES: 'PURCHASES',
+  DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
+  ANALYTICS: 'ANALYTICS',
+  CLIENTS: 'CLIENTS',
+  REVIEWS: 'REVIEWS',
+  PROMOTIONS: 'PROMOTIONS',
+  CABINET_DESIGN: 'CABINET_DESIGN',
+  STAFF: 'STAFF',
+  AUDIT: 'AUDIT',
+  DATA_REQUESTS: 'DATA_REQUESTS',
+  WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
+  EXCHANGE: 'EXCHANGE',
+} as const;
+
+/**
+ * Исключения разделов арендатора поверх тарифа
  */
 export interface SetTenantFeaturesRequest {
-  /** Разделы, которые скрыть; пустой список — открыть всё */
-  hidden: SetTenantFeaturesRequestHiddenItem[];
+  /** Открыть сверх тарифа; пустой список — ничего не открывать сверх тарифа */
+  opened: SetTenantFeaturesRequestOpenedItem[];
+  /** Закрыть сверх тарифа; пустой список — ничего не закрывать сверх тарифа */
+  closed: SetTenantFeaturesRequestClosedItem[];
+  /**
+     * Почему меняются разделы: пишется в журнал
+     * @minLength 0
+     * @maxLength 200
+     */
+  reason: string;
 }
 
 /**
@@ -568,6 +603,7 @@ export const TenantFeatureChangeFeature = {
   WAREHOUSE: 'WAREHOUSE',
   PURCHASES: 'PURCHASES',
   DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
   ANALYTICS: 'ANALYTICS',
   CLIENTS: 'CLIENTS',
   REVIEWS: 'REVIEWS',
@@ -581,17 +617,90 @@ export const TenantFeatureChangeFeature = {
 } as const;
 
 /**
- * Раздел скрыт или открыт
+ * Раздел открыт, закрыт или возвращён к тарифу
  */
 export interface TenantFeatureChange {
   /** Раздел рабочего места, который платформа может скрыть */
   feature: TenantFeatureChangeFeature;
-  /** true — скрыт, false — открыт */
+  /** true — после изменения раздел закрыт */
   hidden: boolean;
   changedAt: string;
   /** Кто из платформы */
   changedBy?: string;
+  /** OPENED — открыт сверх тарифа, CLOSED — закрыт сверх тарифа, RESET — как в тарифе; пусто у записей до 2026-11-22 */
+  action?: string;
+  /** Причина; пусто у записей до 2026-11-22 */
+  reason?: string;
 }
+
+/**
+ * Раздел рабочего места, который платформа может скрыть
+ */
+export type TenantFeaturesDtoByTariffItem = typeof TenantFeaturesDtoByTariffItem[keyof typeof TenantFeaturesDtoByTariffItem];
+
+
+export const TenantFeaturesDtoByTariffItem = {
+  WAREHOUSE: 'WAREHOUSE',
+  PURCHASES: 'PURCHASES',
+  DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
+  ANALYTICS: 'ANALYTICS',
+  CLIENTS: 'CLIENTS',
+  REVIEWS: 'REVIEWS',
+  PROMOTIONS: 'PROMOTIONS',
+  CABINET_DESIGN: 'CABINET_DESIGN',
+  STAFF: 'STAFF',
+  AUDIT: 'AUDIT',
+  DATA_REQUESTS: 'DATA_REQUESTS',
+  WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
+  EXCHANGE: 'EXCHANGE',
+} as const;
+
+/**
+ * Раздел рабочего места, который платформа может скрыть
+ */
+export type TenantFeaturesDtoOpenedItem = typeof TenantFeaturesDtoOpenedItem[keyof typeof TenantFeaturesDtoOpenedItem];
+
+
+export const TenantFeaturesDtoOpenedItem = {
+  WAREHOUSE: 'WAREHOUSE',
+  PURCHASES: 'PURCHASES',
+  DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
+  ANALYTICS: 'ANALYTICS',
+  CLIENTS: 'CLIENTS',
+  REVIEWS: 'REVIEWS',
+  PROMOTIONS: 'PROMOTIONS',
+  CABINET_DESIGN: 'CABINET_DESIGN',
+  STAFF: 'STAFF',
+  AUDIT: 'AUDIT',
+  DATA_REQUESTS: 'DATA_REQUESTS',
+  WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
+  EXCHANGE: 'EXCHANGE',
+} as const;
+
+/**
+ * Раздел рабочего места, который платформа может скрыть
+ */
+export type TenantFeaturesDtoClosedItem = typeof TenantFeaturesDtoClosedItem[keyof typeof TenantFeaturesDtoClosedItem];
+
+
+export const TenantFeaturesDtoClosedItem = {
+  WAREHOUSE: 'WAREHOUSE',
+  PURCHASES: 'PURCHASES',
+  DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
+  ANALYTICS: 'ANALYTICS',
+  CLIENTS: 'CLIENTS',
+  REVIEWS: 'REVIEWS',
+  PROMOTIONS: 'PROMOTIONS',
+  CABINET_DESIGN: 'CABINET_DESIGN',
+  STAFF: 'STAFF',
+  AUDIT: 'AUDIT',
+  DATA_REQUESTS: 'DATA_REQUESTS',
+  WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
+  EXCHANGE: 'EXCHANGE',
+} as const;
 
 /**
  * Раздел рабочего места, который платформа может скрыть
@@ -603,6 +712,7 @@ export const TenantFeaturesDtoHiddenItem = {
   WAREHOUSE: 'WAREHOUSE',
   PURCHASES: 'PURCHASES',
   DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
   ANALYTICS: 'ANALYTICS',
   CLIENTS: 'CLIENTS',
   REVIEWS: 'REVIEWS',
@@ -616,10 +726,16 @@ export const TenantFeaturesDtoHiddenItem = {
 } as const;
 
 /**
- * Скрытые разделы арендатора и журнал изменений
+ * Разделы арендатора: по тарифу, исключения, итог и журнал
  */
 export interface TenantFeaturesDto {
-  /** Скрытые разделы; пусто — видно всё */
+  /** Закрытые тарифом */
+  byTariff: TenantFeaturesDtoByTariffItem[];
+  /** Открытые платформой сверх тарифа */
+  opened: TenantFeaturesDtoOpenedItem[];
+  /** Закрытые платформой сверх тарифа */
+  closed: TenantFeaturesDtoClosedItem[];
+  /** Итог: закрытые разделы; пусто — видно всё */
   hidden: TenantFeaturesDtoHiddenItem[];
   /** Журнал, свежие сверху, не больше 50 */
   changes: TenantFeatureChange[];
@@ -863,6 +979,26 @@ export interface FeedbackDto {
   /** Запись «Что нового», которой просьба выложена */
   newsId?: string;
   createdAt: string;
+}
+
+/**
+ * Включить или выключить дополнение для всех арендаторов
+ */
+export interface SetAddonEnabledRequest {
+  /** true — предлагается всем; false — скрыто у всех и снято с подписок */
+  enabled: boolean;
+}
+
+/**
+ * Дополнение глазами платформы: предлагается ли арендаторам
+ */
+export interface PlatformAddonDto {
+  /** Код дополнения */
+  code: string;
+  /** Цена в месяц, тенге */
+  priceKzt: number;
+  /** Включено для всех */
+  enabled: boolean;
 }
 
 /**
@@ -2698,6 +2834,8 @@ export const PushPreferencesDtoMutedItem = {
   TEMPLATE_READY: 'TEMPLATE_READY',
   ACCESS_REQUESTED: 'ACCESS_REQUESTED',
   TRIAL_ENDING: 'TRIAL_ENDING',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  CHARGE_SOON: 'CHARGE_SOON',
   TRANSPORT_PAYMENT_REPORTED: 'TRANSPORT_PAYMENT_REPORTED',
   STOCK_SYNC_CONFLICT: 'STOCK_SYNC_CONFLICT',
   STOCK_CELLS_REDUCED: 'STOCK_CELLS_REDUCED',
@@ -8477,6 +8615,96 @@ export interface BulkCategoryRequest {
 }
 
 /**
+ * Количество дополнения
+ */
+export interface SetAddonRequest {
+  /**
+     * Сколько; 0 — отключить. Пакет WhatsApp — 0 или 1
+     * @minimum 0
+     * @maximum 50
+     */
+  quantity: number;
+}
+
+/**
+ * Карта: только маска и срок
+ */
+export interface CardDto {
+  /** Маска */
+  mask: string;
+  /** Срок, ГГГГ-ММ */
+  expires?: string;
+}
+
+/**
+ * Подаренные дни
+ */
+export interface GiftDto {
+  /** Дней */
+  days: number;
+  /** Причина */
+  reason: string;
+  /** Кто подарил */
+  givenBy: string;
+  /** Когда */
+  givenAt: string;
+}
+
+/**
+ * Дополнение подписки
+ */
+export interface SubscriptionAddonDto {
+  /** Код */
+  code: string;
+  /** Сейчас */
+  quantity: number;
+  /** Со следующего периода; пусто — без изменений */
+  nextQuantity?: number;
+  /** Цена за единицу в месяц, тенге */
+  priceKzt: number;
+}
+
+/**
+ * Подписка арендатора
+ */
+export interface SubscriptionDto {
+  /** Тариф */
+  tariff: string;
+  /** TRIAL — пробный, ACTIVE — оплачено, GRACE — оплата не прошла (отсрочка), READ_ONLY — только чтение, CANCELLED — продление отменено */
+  state: string;
+  /** Последний день пробного периода */
+  trialEndsOn?: string;
+  /** Начало оплаченного периода */
+  periodStart?: string;
+  /** Оплачено до (не включая) — день следующего списания */
+  paidUntil?: string;
+  /** Последний день отсрочки */
+  graceUntil?: string;
+  /** Тариф со следующего периода (назначено понижение) */
+  nextTariff?: string;
+  /** Привязанная карта; пусто — нет */
+  card?: CardDto;
+  /** Дополнения */
+  addons: SubscriptionAddonDto[];
+  /** Сумма следующего списания, тенге */
+  renewalKzt: number;
+  /** Занято пользователей (вместе с владельцем) */
+  staffUsed: number;
+  /** Потолок пользователей с оплаченными местами; пусто — без ограничения */
+  staffLimit?: number;
+  /** Занято позиций каталога (не удалённых) */
+  itemsUsed: number;
+  /** Потолок позиций; пусто — без ограничения */
+  itemLimit?: number;
+  /** Занято складов (не в архиве) */
+  warehousesUsed: number;
+  /** Потолок складов; пусто — без ограничения */
+  warehouseLimit?: number;
+  /** Подаренные платформой дни (только платформе) */
+  gifts?: GiftDto[];
+}
+
+/**
  * Новая норма экономии
  */
 export interface SavingsNormRequest {
@@ -8642,6 +8870,36 @@ export interface StaffCreatedDto {
 }
 
 /**
+ * Сменить тариф
+ */
+export interface ChangeTariffRequest {
+  /**
+     * Код тарифа
+     * @minLength 0
+     * @maxLength 32
+     */
+  to: string;
+}
+
+/**
+ * Продлить без оплаты
+ */
+export interface GiftDaysRequest {
+  /**
+     * Дней
+     * @minimum 1
+     * @maximum 90
+     */
+  days: number;
+  /**
+     * Причина — в журнал
+     * @minLength 0
+     * @maxLength 200
+     */
+  reason: string;
+}
+
+/**
  * Учётная запись арендатора
  */
 export interface CreateTenantAccountRequest {
@@ -8673,6 +8931,7 @@ export const PublishNewsRequestFeature = {
   WAREHOUSE: 'WAREHOUSE',
   PURCHASES: 'PURCHASES',
   DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
   ANALYTICS: 'ANALYTICS',
   CLIENTS: 'CLIENTS',
   REVIEWS: 'REVIEWS',
@@ -10327,6 +10586,12 @@ export interface SupplierSignupRequest {
      * @maxLength 32
      */
   consentVersion: string;
+  /**
+     * Код тарифа, выбранного на сайте: пробный период и первое списание — по нему
+     * @minLength 0
+     * @maxLength 32
+     */
+  tariff: string;
   /**
      * Токен ссылки владельцу от продавца, если пришёл по ней
      * @minLength 0
@@ -12638,6 +12903,14 @@ export interface CatalogAliasDto {
 }
 
 /**
+ * Страница провайдера для привязки карты
+ */
+export interface CardLinkDto {
+  /** Куда отправить владельца; карта вводится только там */
+  url: string;
+}
+
+/**
  * Текст спроса, который убрать из списка
  */
 export interface HideDemandRequest {
@@ -12732,6 +13005,32 @@ export interface StaffLastLoginDto {
   id: string;
   /** Когда входил последний раз */
   at: string;
+}
+
+/**
+ * Списание с карты
+ */
+export interface SubscriptionPaymentDto {
+  /** Платёж */
+  id: string;
+  /** RENEWAL — продление, UPGRADE — доплата за повышение, ADDON — доплата за дополнение */
+  kind: string;
+  /** Тариф или дополнение */
+  subject: string;
+  /** За период с */
+  periodStart: string;
+  /** За период по (не включая) */
+  periodEnd: string;
+  /** Сумма, тенге */
+  amountKzt: number;
+  /** PENDING — ждём провайдера, PAID — списано, FAILED — отказ */
+  status: string;
+  /** Код отказа провайдера */
+  failureCode?: string;
+  /** Чек провайдера */
+  receiptUrl?: string;
+  /** Когда */
+  createdAt: string;
 }
 
 /**
@@ -12882,6 +13181,7 @@ export const MyStandingDtoHiddenFeaturesItem = {
   WAREHOUSE: 'WAREHOUSE',
   PURCHASES: 'PURCHASES',
   DELIVERY: 'DELIVERY',
+  DELIVERY_RUNS: 'DELIVERY_RUNS',
   ANALYTICS: 'ANALYTICS',
   CLIENTS: 'CLIENTS',
   REVIEWS: 'REVIEWS',
@@ -13370,6 +13670,54 @@ export interface DirectionDto {
 }
 
 /**
+ * Дополнение к тарифу
+ */
+export interface AddonDto {
+  /** WHATSAPP_AI — приём из WhatsApp и ИИ; EXTRA_SEAT — место сотрудника */
+  code: string;
+  /** Цена в месяц за единицу, тенге */
+  priceKzt: number;
+  /** Тарифы, на которых его можно подключить */
+  tariffs: string[];
+}
+
+/**
+ * Тариф с ценой и потолками
+ */
+export interface TariffOfferDto {
+  /** Код тарифа */
+  code: string;
+  /** Название тарифа */
+  name: string;
+  /** Что входит в тариф — на языке запроса (Accept-Language) */
+  about: string;
+  /** Цена в месяц, тенге */
+  priceKzt: number;
+  /** Пользователей вместе с владельцем; пусто — без ограничения */
+  staffLimit?: number;
+  /** Позиций каталога; пусто — без ограничения */
+  itemLimit?: number;
+  /** Складов; пусто — без ограничения */
+  warehouseLimit?: number;
+  /** Аналитика: NONE, BASIC, FULL */
+  analytics: string;
+  /** Ключи разделов, закрытых тарифом */
+  closed: string[];
+}
+
+/**
+ * Тарифы и дополнения для сайта и выбора тарифа
+ */
+export interface PublicTariffsDto {
+  /** Тарифы с ценой, по возрастанию */
+  tariffs: TariffOfferDto[];
+  /** Дополнения */
+  addons: AddonDto[];
+  /** Дней пробного периода */
+  trialDays: number;
+}
+
+/**
  * Подписчики на акции
  */
 export interface PromoSubscribersDto {
@@ -13615,6 +13963,8 @@ export const PortalNotificationDtoKind = {
   TEMPLATE_READY: 'TEMPLATE_READY',
   ACCESS_REQUESTED: 'ACCESS_REQUESTED',
   TRIAL_ENDING: 'TRIAL_ENDING',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  CHARGE_SOON: 'CHARGE_SOON',
   TRANSPORT_PAYMENT_REPORTED: 'TRANSPORT_PAYMENT_REPORTED',
   STOCK_SYNC_CONFLICT: 'STOCK_SYNC_CONFLICT',
   STOCK_CELLS_REDUCED: 'STOCK_CELLS_REDUCED',
@@ -14489,6 +14839,8 @@ export const NotificationDtoKind = {
   TEMPLATE_READY: 'TEMPLATE_READY',
   ACCESS_REQUESTED: 'ACCESS_REQUESTED',
   TRIAL_ENDING: 'TRIAL_ENDING',
+  PAYMENT_FAILED: 'PAYMENT_FAILED',
+  CHARGE_SOON: 'CHARGE_SOON',
   TRANSPORT_PAYMENT_REPORTED: 'TRANSPORT_PAYMENT_REPORTED',
   STOCK_SYNC_CONFLICT: 'STOCK_SYNC_CONFLICT',
   STOCK_CELLS_REDUCED: 'STOCK_CELLS_REDUCED',
@@ -15353,6 +15705,48 @@ export interface PageResponseAliasGroupDto {
   items?: AliasGroupDto[];
   /** Есть записи сверх totalElements: число посчитано не до конца. Пусто — число точное */
   hasMore?: boolean;
+}
+
+/**
+ * Что даст смена тарифа: короткое «что откроется» и доплата
+ */
+export interface TariffChangeDto {
+  /** UP — повышение (сразу), DOWN — понижение (со следующего периода) */
+  direction: string;
+  /** Доплата сейчас, тенге; 0 — без доплаты */
+  surchargeKzt: number;
+  /** С какого дня действует */
+  effectiveOn: string;
+  /** Разделы, которые откроются */
+  opens: string[];
+  /** Разделы, которые закроются */
+  closes: string[];
+  /** Новый тариф и его потолки */
+  target: TariffOfferDto;
+}
+
+/**
+ * Подписка для плашек рабочего места — без сумм, видна всем сотрудникам
+ */
+export interface BillingStandingDto {
+  /** Оплата картой включена; нет — плашки прежние (пробный период и счёт) */
+  enabled: boolean;
+  /** Состояние подписки; пусто, если оплата выключена */
+  state?: string;
+  /** Тариф */
+  tariff?: string;
+  /** Последний день пробного периода */
+  trialEndsOn?: string;
+  /** Последний день отсрочки */
+  graceUntil?: string;
+  /** Оплачено до */
+  paidUntil?: string;
+  /** Карта привязана */
+  cardBound: boolean;
+  /** Пробный период выдан при включении оплаты (магазин заведён раньше): плашка «Оплата картой включена — привяжите карту до …» */
+  launchTrial: boolean;
+  /** Магазин подключился сам и не привязал карту: рабочее место закрыто, открыта только подписка */
+  cardRequired: boolean;
 }
 
 export interface AuditCustomerDto {
@@ -17693,6 +18087,10 @@ page?: number;
 size?: number;
 };
 
+export type PreviewTariffChangeParams = {
+to: string;
+};
+
 export type GetAuditEventsParams = {
 /**
  * Чьи действия смотреть
@@ -17958,7 +18356,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18005,7 +18403,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18052,7 +18450,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18101,7 +18499,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18148,7 +18546,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18197,7 +18595,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18244,7 +18642,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18291,7 +18689,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18338,7 +18736,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18408,7 +18806,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18455,7 +18853,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18504,7 +18902,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18551,7 +18949,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18599,7 +18997,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18646,7 +19044,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18695,7 +19093,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18742,7 +19140,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18791,7 +19189,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18840,7 +19238,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18887,7 +19285,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18934,7 +19332,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -18981,7 +19379,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -19030,7 +19428,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -19077,7 +19475,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -19124,7 +19522,7 @@ to?: string;
  */
 compare?: string;
 /**
- * Канал: ALL (по умолчанию), WHATSAPP или PORTAL
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
  */
 source?: string;
 /**
@@ -21392,132 +21790,6 @@ export const useDeletePlatformTenant = <TError = ErrorResponse,
       return useMutation(getDeletePlatformTenantMutationOptions(options), queryClient);
     }
 
-export type setPlatformTenantTariffResponse200 = {
-  data: PlatformTenantDto
-  status: 200
-}
-
-export type setPlatformTenantTariffResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type setPlatformTenantTariffResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type setPlatformTenantTariffResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type setPlatformTenantTariffResponseSuccess = (setPlatformTenantTariffResponse200) & {
-  headers: Headers;
-};
-export type setPlatformTenantTariffResponseError = (setPlatformTenantTariffResponse400 | setPlatformTenantTariffResponse404 | setPlatformTenantTariffResponse500) & {
-  headers: Headers;
-};
-
-export type setPlatformTenantTariffResponse = (setPlatformTenantTariffResponseSuccess | setPlatformTenantTariffResponseError)
-
-export const getSetPlatformTenantTariffUrl = (id: string,) => {
-
-
-
-
-  return `/api/tenant/platform/tenants/${id}/tariff`
-}
-
-/**
- * Тариф задаёт потолки кабинета (backend.md §27.1): пока — «Клиентов в кабинете». Переход на тариф ниже никого не отключает: работающие клиенты остаются, закрыты только новые приглашения и разблокировки, пока арендатор не опустится под потолок.
- *
- * **Как проверить вручную**
- *
- * 1. `{"tariff": "START"}` — список арендаторов показывает `tariff: START`.
- * 2. Негативный 400 `TARIFF_UNKNOWN`: `{"tariff": "GOLD"}`.
- * 3. Негативный 404: любой другой идентификатор арендатора.
- * 4. Негативный 403: тот же запрос администратором арендатора.
- * @summary Назначить тариф арендатору
- */
-export const setPlatformTenantTariff = async (id: string,
-    setTenantTariffRequest: SetTenantTariffRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformTenantTariffResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<setPlatformTenantTariffResponse>(getSetPlatformTenantTariffUrl(id),
-  {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(setTenantTariffRequest)
-  }
-);}
-
-
-
-
-
-export const getSetPlatformTenantTariffMutationKey = () => ['setPlatformTenantTariff'] as const;
-
-export const getSetPlatformTenantTariffMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantTariff>>, TError,SetPlatformTenantTariffMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantTariff>>, TError,SetPlatformTenantTariffMutationVariables, TContext> => {
-
-const mutationKey = getSetPlatformTenantTariffMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformTenantTariff>>, SetPlatformTenantTariffMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  setPlatformTenantTariff(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SetPlatformTenantTariffMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformTenantTariff>>>
-    export type SetPlatformTenantTariffMutationBody = SetTenantTariffRequest
-    export type SetPlatformTenantTariffMutationError = ErrorResponse
-    export type SetPlatformTenantTariffMutationVariables = {id: string;data: SetTenantTariffRequest}
-
-    /**
- * @summary Назначить тариф арендатору
- */
-export const useSetPlatformTenantTariff = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantTariff>>, TError,SetPlatformTenantTariffMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof setPlatformTenantTariff>>,
-        TError,
-        SetPlatformTenantTariffMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSetPlatformTenantTariffMutationOptions(options), queryClient);
-    }
-
 export type setPlatformTenantStatusResponse200 = {
   data: PlatformTenantDto
   status: 200
@@ -21645,6 +21917,132 @@ export const useSetPlatformTenantStatus = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getSetPlatformTenantStatusMutationOptions(options), queryClient);
+    }
+
+export type setPlatformTenantPriceResponse200 = {
+  data: PlatformTenantDto
+  status: 200
+}
+
+export type setPlatformTenantPriceResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setPlatformTenantPriceResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setPlatformTenantPriceResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setPlatformTenantPriceResponseSuccess = (setPlatformTenantPriceResponse200) & {
+  headers: Headers;
+};
+export type setPlatformTenantPriceResponseError = (setPlatformTenantPriceResponse400 | setPlatformTenantPriceResponse404 | setPlatformTenantPriceResponse500) & {
+  headers: Headers;
+};
+
+export type setPlatformTenantPriceResponse = (setPlatformTenantPriceResponseSuccess | setPlatformTenantPriceResponseError)
+
+export const getSetPlatformTenantPriceUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/tenants/${id}/price`
+}
+
+/**
+ * Цена в месяц вместо цены тарифа — для договорённости с конкретным клиентом. Подписка списывает её со следующего периода, дополнения — сверху. Пусто — снова цена тарифа.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"priceKzt": 10000}` — в списке арендаторов `customPriceKzt: 10000`.
+ * 2. `{}` — `customPriceKzt` пуст.
+ * 3. Негативный 400: `{"priceKzt": 0}`.
+ * 4. Негативный 404: чужой идентификатор. Негативный 403: администратором арендатора.
+ * @summary Индивидуальная цена арендатора
+ */
+export const setPlatformTenantPrice = async (id: string,
+    setTenantPriceRequest: SetTenantPriceRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformTenantPriceResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setPlatformTenantPriceResponse>(getSetPlatformTenantPriceUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setTenantPriceRequest)
+  }
+);}
+
+
+
+
+
+export const getSetPlatformTenantPriceMutationKey = () => ['setPlatformTenantPrice'] as const;
+
+export const getSetPlatformTenantPriceMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantPrice>>, TError,SetPlatformTenantPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantPrice>>, TError,SetPlatformTenantPriceMutationVariables, TContext> => {
+
+const mutationKey = getSetPlatformTenantPriceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformTenantPrice>>, SetPlatformTenantPriceMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setPlatformTenantPrice(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPlatformTenantPriceMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformTenantPrice>>>
+    export type SetPlatformTenantPriceMutationBody = SetTenantPriceRequest
+    export type SetPlatformTenantPriceMutationError = ErrorResponse
+    export type SetPlatformTenantPriceMutationVariables = {id: string;data: SetTenantPriceRequest}
+
+    /**
+ * @summary Индивидуальная цена арендатора
+ */
+export const useSetPlatformTenantPrice = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantPrice>>, TError,SetPlatformTenantPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPlatformTenantPrice>>,
+        TError,
+        SetPlatformTenantPriceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPlatformTenantPriceMutationOptions(options), queryClient);
     }
 
 export type setPlatformTenantOwnerResponse204 = {
@@ -21949,15 +22347,15 @@ export const getSetPlatformTenantFeaturesUrl = (id: string,) => {
 }
 
 /**
- * Набор присылается целиком. Изменившийся раздел пишет строку журнала. Владелец и сотрудники арендатора видят новый набор со следующего чтения `GET /api/tenant/me/standing`.
+ * Оба набора исключений присылаются целиком, с причиной. Итог = (закрытые тарифом − `opened`) ∪ `closed`; исключения переживают смену тарифа. Клиенты, доставка и обращения по данным открыты всегда. Изменившееся исключение пишет строку журнала с причиной. Владелец и сотрудники видят итог со следующего чтения `GET /api/tenant/me/standing`.
  *
  * **Как проверить вручную**
  *
- * 1. `{"hidden": ["WAREHOUSE", "ANALYTICS"]}` — ответ с обоими, в журнале две строки.
- * 2. Повторить тот же набор — журнал не растёт.
- * 3. `{"hidden": []}` — всё открыто, в журнале две строки «открыт».
- * 4. Негативный 400: `{"hidden": ["QUEUE"]}` или без поля. Негативный 404: чужой идентификатор.
- * @summary Скрыть или открыть разделы арендатору
+ * 1. Арендатор на Старте: `{"opened": ["WAREHOUSE"], "closed": [], "reason": "пилот"}` — в `hidden` нет склада, в журнале строка `OPENED` с причиной.
+ * 2. Повторить то же — журнал не растёт.
+ * 3. `{"opened": [], "closed": [], "reason": "как в тарифе"}` — склад снова в `hidden`, строка `RESET`.
+ * 4. Негативный 400: без `reason`; `closed` с `CLIENTS`; один раздел в обоих наборах. Негативный 404: чужой идентификатор.
+ * @summary Открыть или закрыть разделы арендатору поверх тарифа
  */
 export const setPlatformTenantFeatures = async (id: string,
     setTenantFeaturesRequest: SetTenantFeaturesRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformTenantFeaturesResponse> => {
@@ -22024,7 +22422,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SetPlatformTenantFeaturesMutationVariables = {id: string;data: SetTenantFeaturesRequest}
 
     /**
- * @summary Скрыть или открыть разделы арендатору
+ * @summary Открыть или закрыть разделы арендатору поверх тарифа
  */
 export const useSetPlatformTenantFeatures = <TError = ErrorResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantFeatures>>, TError,SetPlatformTenantFeaturesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
@@ -22816,6 +23214,131 @@ export const useDecideFeedback = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getDecideFeedbackMutationOptions(options), queryClient);
+    }
+
+export type setPlatformAddonEnabledResponse200 = {
+  data: PlatformAddonDto[]
+  status: 200
+}
+
+export type setPlatformAddonEnabledResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setPlatformAddonEnabledResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setPlatformAddonEnabledResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setPlatformAddonEnabledResponseSuccess = (setPlatformAddonEnabledResponse200) & {
+  headers: Headers;
+};
+export type setPlatformAddonEnabledResponseError = (setPlatformAddonEnabledResponse400 | setPlatformAddonEnabledResponse404 | setPlatformAddonEnabledResponse500) & {
+  headers: Headers;
+};
+
+export type setPlatformAddonEnabledResponse = (setPlatformAddonEnabledResponseSuccess | setPlatformAddonEnabledResponseError)
+
+export const getSetPlatformAddonEnabledUrl = (code: string,) => {
+
+
+
+
+  return `/api/tenant/platform/addons/${code}`
+}
+
+/**
+ * Выключенное не предлагается арендаторам и снимается со всех подписок; для `WHATSAPP_AI` у всех выключается приём из WhatsApp и закрывается раздел «WhatsApp» в кабинете. Включение снова предлагает дополнение — подключает его каждый арендатор сам.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `PUT /api/tenant/platform/addons/WHATSAPP_AI {"enabled":false}` — в `GET /api/public/tariffs` дополнения нет, у арендатора в `hiddenFeatures` появился `WHATSAPP_PACKAGE`.
+ * 2. `{"enabled":true}` — дополнение снова в списке.
+ * 3. Негативный 400: неизвестный код.
+ * @summary Включить или выключить дополнение для всех
+ */
+export const setPlatformAddonEnabled = async (code: string,
+    setAddonEnabledRequest: SetAddonEnabledRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformAddonEnabledResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setPlatformAddonEnabledResponse>(getSetPlatformAddonEnabledUrl(code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setAddonEnabledRequest)
+  }
+);}
+
+
+
+
+
+export const getSetPlatformAddonEnabledMutationKey = () => ['setPlatformAddonEnabled'] as const;
+
+export const getSetPlatformAddonEnabledMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformAddonEnabled>>, TError,SetPlatformAddonEnabledMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPlatformAddonEnabled>>, TError,SetPlatformAddonEnabledMutationVariables, TContext> => {
+
+const mutationKey = getSetPlatformAddonEnabledMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformAddonEnabled>>, SetPlatformAddonEnabledMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  setPlatformAddonEnabled(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPlatformAddonEnabledMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformAddonEnabled>>>
+    export type SetPlatformAddonEnabledMutationBody = SetAddonEnabledRequest
+    export type SetPlatformAddonEnabledMutationError = ErrorResponse
+    export type SetPlatformAddonEnabledMutationVariables = {code: string;data: SetAddonEnabledRequest}
+
+    /**
+ * @summary Включить или выключить дополнение для всех
+ */
+export const useSetPlatformAddonEnabled = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformAddonEnabled>>, TError,SetPlatformAddonEnabledMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPlatformAddonEnabled>>,
+        TError,
+        SetPlatformAddonEnabledMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPlatformAddonEnabledMutationOptions(options), queryClient);
     }
 
 export type getPaymentRulesResponse200 = {
@@ -42951,6 +43474,135 @@ export const useMoveCatalogBoardItems = <TError = ErrorResponse,
       return useMutation(getMoveCatalogBoardItemsMutationOptions(options), queryClient);
     }
 
+export type setSubscriptionAddonResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type setSubscriptionAddonResponse202 = {
+  data: ErrorResponse
+  status: 202
+}
+
+export type setSubscriptionAddonResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setSubscriptionAddonResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setSubscriptionAddonResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setSubscriptionAddonResponseSuccess = (setSubscriptionAddonResponse200 | setSubscriptionAddonResponse202) & {
+  headers: Headers;
+};
+export type setSubscriptionAddonResponseError = (setSubscriptionAddonResponse400 | setSubscriptionAddonResponse404 | setSubscriptionAddonResponse500) & {
+  headers: Headers;
+};
+
+export type setSubscriptionAddonResponse = (setSubscriptionAddonResponseSuccess | setSubscriptionAddonResponseError)
+
+export const getSetSubscriptionAddonUrl = (code: string,) => {
+
+
+
+
+  return `/api/billing/addons/${code}`
+}
+
+/**
+ * Больше — сразу с доплатой по дням; меньше — со следующего периода. Место сотрудника (`EXTRA_SEAT`) — только на Бизнесе.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. На Бизнесе `PUT /api/billing/addons/EXTRA_SEAT {"quantity":1}` — потолок +1.
+ * 2. Негативный 400: то же на Старте — `ADDON_NOT_ON_TARIFF`.
+ * @summary Дополнение: количество
+ */
+export const setSubscriptionAddon = async (code: string,
+    setAddonRequest: SetAddonRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setSubscriptionAddonResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setSubscriptionAddonResponse>(getSetSubscriptionAddonUrl(code),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setAddonRequest)
+  }
+);}
+
+
+
+
+
+export const getSetSubscriptionAddonMutationKey = () => ['setSubscriptionAddon'] as const;
+
+export const getSetSubscriptionAddonMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSubscriptionAddon>>, TError,SetSubscriptionAddonMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setSubscriptionAddon>>, TError,SetSubscriptionAddonMutationVariables, TContext> => {
+
+const mutationKey = getSetSubscriptionAddonMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setSubscriptionAddon>>, SetSubscriptionAddonMutationVariables> = (props) => {
+          const {code,data} = props ?? {};
+
+          return  setSubscriptionAddon(code,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetSubscriptionAddonMutationResult = NonNullable<Awaited<ReturnType<typeof setSubscriptionAddon>>>
+    export type SetSubscriptionAddonMutationBody = SetAddonRequest
+    export type SetSubscriptionAddonMutationError = ErrorResponse
+    export type SetSubscriptionAddonMutationVariables = {code: string;data: SetAddonRequest}
+
+    /**
+ * @summary Дополнение: количество
+ */
+export const useSetSubscriptionAddon = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSubscriptionAddon>>, TError,SetSubscriptionAddonMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setSubscriptionAddon>>,
+        TError,
+        SetSubscriptionAddonMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetSubscriptionAddonMutationOptions(options), queryClient);
+    }
+
 export type getSavingsNormResponse200 = {
   data: SavingsNormDto
   status: 200
@@ -45789,6 +46441,254 @@ export const useCreatePlatformTenant = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getCreatePlatformTenantMutationOptions(options), queryClient);
+    }
+
+export type setPlatformSubscriptionTariffResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type setPlatformSubscriptionTariffResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setPlatformSubscriptionTariffResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setPlatformSubscriptionTariffResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setPlatformSubscriptionTariffResponseSuccess = (setPlatformSubscriptionTariffResponse200) & {
+  headers: Headers;
+};
+export type setPlatformSubscriptionTariffResponseError = (setPlatformSubscriptionTariffResponse400 | setPlatformSubscriptionTariffResponse404 | setPlatformSubscriptionTariffResponse500) & {
+  headers: Headers;
+};
+
+export type setPlatformSubscriptionTariffResponse = (setPlatformSubscriptionTariffResponseSuccess | setPlatformSubscriptionTariffResponseError)
+
+export const getSetPlatformSubscriptionTariffUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/tenants/${id}/subscription/tariff`
+}
+
+/**
+ * Сразу и без доплаты; дальше списывается цена нового тарифа. Корпорация — только так.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"to":"PRO"}` — тариф PRO, платежа нет.
+ * 2. Негативный 400: неизвестный код.
+ * @summary Тариф решением платформы
+ */
+export const setPlatformSubscriptionTariff = async (id: string,
+    changeTariffRequest: ChangeTariffRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformSubscriptionTariffResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setPlatformSubscriptionTariffResponse>(getSetPlatformSubscriptionTariffUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeTariffRequest)
+  }
+);}
+
+
+
+
+
+export const getSetPlatformSubscriptionTariffMutationKey = () => ['setPlatformSubscriptionTariff'] as const;
+
+export const getSetPlatformSubscriptionTariffMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformSubscriptionTariff>>, TError,SetPlatformSubscriptionTariffMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPlatformSubscriptionTariff>>, TError,SetPlatformSubscriptionTariffMutationVariables, TContext> => {
+
+const mutationKey = getSetPlatformSubscriptionTariffMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformSubscriptionTariff>>, SetPlatformSubscriptionTariffMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setPlatformSubscriptionTariff(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPlatformSubscriptionTariffMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformSubscriptionTariff>>>
+    export type SetPlatformSubscriptionTariffMutationBody = ChangeTariffRequest
+    export type SetPlatformSubscriptionTariffMutationError = ErrorResponse
+    export type SetPlatformSubscriptionTariffMutationVariables = {id: string;data: ChangeTariffRequest}
+
+    /**
+ * @summary Тариф решением платформы
+ */
+export const useSetPlatformSubscriptionTariff = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformSubscriptionTariff>>, TError,SetPlatformSubscriptionTariffMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPlatformSubscriptionTariff>>,
+        TError,
+        SetPlatformSubscriptionTariffMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPlatformSubscriptionTariffMutationOptions(options), queryClient);
+    }
+
+export type giftSubscriptionDaysResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type giftSubscriptionDaysResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type giftSubscriptionDaysResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type giftSubscriptionDaysResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type giftSubscriptionDaysResponseSuccess = (giftSubscriptionDaysResponse200) & {
+  headers: Headers;
+};
+export type giftSubscriptionDaysResponseError = (giftSubscriptionDaysResponse400 | giftSubscriptionDaysResponse404 | giftSubscriptionDaysResponse500) & {
+  headers: Headers;
+};
+
+export type giftSubscriptionDaysResponse = (giftSubscriptionDaysResponseSuccess | giftSubscriptionDaysResponseError)
+
+export const getGiftSubscriptionDaysUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/tenants/${id}/subscription/gift`
+}
+
+/**
+ * Сдвигает конец пробного или оплаченного периода на N дней (1–90); «только чтение» снимается. Причина обязательна, пишется в журнал.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"days":7,"reason":"Пилот"}` — `paidUntil` +7, строка в `gifts`.
+ * 2. Негативный 400: без причины.
+ * @summary Продлить без оплаты
+ */
+export const giftSubscriptionDays = async (id: string,
+    giftDaysRequest: GiftDaysRequest, options?: Parameters<typeof apiRequest>[1]): Promise<giftSubscriptionDaysResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<giftSubscriptionDaysResponse>(getGiftSubscriptionDaysUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(giftDaysRequest)
+  }
+);}
+
+
+
+
+
+export const getGiftSubscriptionDaysMutationKey = () => ['giftSubscriptionDays'] as const;
+
+export const getGiftSubscriptionDaysMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftSubscriptionDays>>, TError,GiftSubscriptionDaysMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof giftSubscriptionDays>>, TError,GiftSubscriptionDaysMutationVariables, TContext> => {
+
+const mutationKey = getGiftSubscriptionDaysMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof giftSubscriptionDays>>, GiftSubscriptionDaysMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  giftSubscriptionDays(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GiftSubscriptionDaysMutationResult = NonNullable<Awaited<ReturnType<typeof giftSubscriptionDays>>>
+    export type GiftSubscriptionDaysMutationBody = GiftDaysRequest
+    export type GiftSubscriptionDaysMutationError = ErrorResponse
+    export type GiftSubscriptionDaysMutationVariables = {id: string;data: GiftDaysRequest}
+
+    /**
+ * @summary Продлить без оплаты
+ */
+export const useGiftSubscriptionDays = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof giftSubscriptionDays>>, TError,GiftSubscriptionDaysMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof giftSubscriptionDays>>,
+        TError,
+        GiftSubscriptionDaysMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGiftSubscriptionDaysMutationOptions(options), queryClient);
     }
 
 export type listPlatformTenantAccountsResponse200 = {
@@ -78945,6 +79845,467 @@ export const useRestoreCatalogAlias = <TError = ErrorResponse,
       return useMutation(getRestoreCatalogAliasMutationOptions(options), queryClient);
     }
 
+export type changeSubscriptionTariffResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type changeSubscriptionTariffResponse202 = {
+  data: ErrorResponse
+  status: 202
+}
+
+export type changeSubscriptionTariffResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type changeSubscriptionTariffResponse402 = {
+  data: SubscriptionDto
+  status: 402
+}
+
+export type changeSubscriptionTariffResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type changeSubscriptionTariffResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type changeSubscriptionTariffResponseSuccess = (changeSubscriptionTariffResponse200 | changeSubscriptionTariffResponse202) & {
+  headers: Headers;
+};
+export type changeSubscriptionTariffResponseError = (changeSubscriptionTariffResponse400 | changeSubscriptionTariffResponse402 | changeSubscriptionTariffResponse404 | changeSubscriptionTariffResponse500) & {
+  headers: Headers;
+};
+
+export type changeSubscriptionTariffResponse = (changeSubscriptionTariffResponseSuccess | changeSubscriptionTariffResponseError)
+
+export const getChangeSubscriptionTariffUrl = () => {
+
+
+
+
+  return `/api/billing/tariff`
+}
+
+/**
+ * Повышение — доплата сразу, разделы и потолки после успешной доплаты; отказ банка — `PAYMENT_DECLINED`, тариф прежний. Понижение — `nextTariff`, действует со следующего списания. В пробном и в «только чтении» — сразу и без доплаты.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"to":"BUSINESS"}` с картой — тариф BUSINESS, в истории `UPGRADE`.
+ * 2. Негативный 400: тот же тариф — `SAME_TARIFF`.
+ * @summary Сменить тариф
+ */
+export const changeSubscriptionTariff = async (changeTariffRequest: ChangeTariffRequest, options?: Parameters<typeof apiRequest>[1]): Promise<changeSubscriptionTariffResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<changeSubscriptionTariffResponse>(getChangeSubscriptionTariffUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeTariffRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeSubscriptionTariffMutationKey = () => ['changeSubscriptionTariff'] as const;
+
+export const getChangeSubscriptionTariffMutationOptions = <TError = ErrorResponse | SubscriptionDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeSubscriptionTariff>>, TError,ChangeSubscriptionTariffMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeSubscriptionTariff>>, TError,ChangeSubscriptionTariffMutationVariables, TContext> => {
+
+const mutationKey = getChangeSubscriptionTariffMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeSubscriptionTariff>>, ChangeSubscriptionTariffMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  changeSubscriptionTariff(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeSubscriptionTariffMutationResult = NonNullable<Awaited<ReturnType<typeof changeSubscriptionTariff>>>
+    export type ChangeSubscriptionTariffMutationBody = ChangeTariffRequest
+    export type ChangeSubscriptionTariffMutationError = ErrorResponse | SubscriptionDto
+    export type ChangeSubscriptionTariffMutationVariables = {data: ChangeTariffRequest}
+
+    /**
+ * @summary Сменить тариф
+ */
+export const useChangeSubscriptionTariff = <TError = ErrorResponse | SubscriptionDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeSubscriptionTariff>>, TError,ChangeSubscriptionTariffMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeSubscriptionTariff>>,
+        TError,
+        ChangeSubscriptionTariffMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeSubscriptionTariffMutationOptions(options), queryClient);
+    }
+
+export type resumeRenewalResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type resumeRenewalResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type resumeRenewalResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type resumeRenewalResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type resumeRenewalResponseSuccess = (resumeRenewalResponse200) & {
+  headers: Headers;
+};
+export type resumeRenewalResponseError = (resumeRenewalResponse400 | resumeRenewalResponse404 | resumeRenewalResponse500) & {
+  headers: Headers;
+};
+
+export type resumeRenewalResponse = (resumeRenewalResponseSuccess | resumeRenewalResponseError)
+
+export const getResumeRenewalUrl = () => {
+
+
+
+
+  return `/api/billing/renewal/resume`
+}
+
+/**
+ * Отменённое продление снова включается до конца оплаченного периода.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. В `CANCELLED` — `ACTIVE`.
+ * 2. Негативный 409: в `ACTIVE` — `WRONG_STATE`.
+ * @summary Возобновить продление
+ */
+export const resumeRenewal = async ( options?: Parameters<typeof apiRequest>[1]): Promise<resumeRenewalResponse> => {
+
+  return apiRequest<resumeRenewalResponse>(getResumeRenewalUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getResumeRenewalMutationKey = () => ['resumeRenewal'] as const;
+
+export const getResumeRenewalMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeRenewal>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof resumeRenewal>>, TError,void, TContext> => {
+
+const mutationKey = getResumeRenewalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof resumeRenewal>>, void> = () => {
+
+
+          return  resumeRenewal(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ResumeRenewalMutationResult = NonNullable<Awaited<ReturnType<typeof resumeRenewal>>>
+
+    export type ResumeRenewalMutationError = ErrorResponse
+
+
+    /**
+ * @summary Возобновить продление
+ */
+export const useResumeRenewal = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof resumeRenewal>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof resumeRenewal>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getResumeRenewalMutationOptions(options), queryClient);
+    }
+
+export type cancelRenewalResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type cancelRenewalResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type cancelRenewalResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type cancelRenewalResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type cancelRenewalResponseSuccess = (cancelRenewalResponse200) & {
+  headers: Headers;
+};
+export type cancelRenewalResponseError = (cancelRenewalResponse400 | cancelRenewalResponse404 | cancelRenewalResponse500) & {
+  headers: Headers;
+};
+
+export type cancelRenewalResponse = (cancelRenewalResponseSuccess | cancelRenewalResponseError)
+
+export const getCancelRenewalUrl = () => {
+
+
+
+
+  return `/api/billing/renewal/cancel`
+}
+
+/**
+ * Тариф работает до конца оплаченного периода, дальше — «только чтение». Возобновить — до конца периода без нового списания.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. В `ACTIVE` — `CANCELLED`.
+ * 2. Негативный 409: в пробном — `WRONG_STATE`.
+ * @summary Отменить продление
+ */
+export const cancelRenewal = async ( options?: Parameters<typeof apiRequest>[1]): Promise<cancelRenewalResponse> => {
+
+  return apiRequest<cancelRenewalResponse>(getCancelRenewalUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelRenewalMutationKey = () => ['cancelRenewal'] as const;
+
+export const getCancelRenewalMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelRenewal>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelRenewal>>, TError,void, TContext> => {
+
+const mutationKey = getCancelRenewalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelRenewal>>, void> = () => {
+
+
+          return  cancelRenewal(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelRenewalMutationResult = NonNullable<Awaited<ReturnType<typeof cancelRenewal>>>
+
+    export type CancelRenewalMutationError = ErrorResponse
+
+
+    /**
+ * @summary Отменить продление
+ */
+export const useCancelRenewal = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelRenewal>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelRenewal>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCancelRenewalMutationOptions(options), queryClient);
+    }
+
+export type bindCardResponse200 = {
+  data: CardLinkDto
+  status: 200
+}
+
+export type bindCardResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type bindCardResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type bindCardResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type bindCardResponseSuccess = (bindCardResponse200) & {
+  headers: Headers;
+};
+export type bindCardResponseError = (bindCardResponse400 | bindCardResponse404 | bindCardResponse500) & {
+  headers: Headers;
+};
+
+export type bindCardResponse = (bindCardResponseSuccess | bindCardResponseError)
+
+export const getBindCardUrl = () => {
+
+
+
+
+  return `/api/billing/card`
+}
+
+/**
+ * Адрес страницы провайдера: карта вводится только там, к нам приходят токен и маска. После возврата — `/settings/subscription?card=ok|failed`. Новая карта в отсрочке или в «только чтении» сразу списывает долг.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Владельцем — открыть `url`, на заглушке карта `4242…` → `card=ok`, в подписке маска.
+ * 2. Карта `…0002` при списании — отказ банка.
+ * 3. Негативный 403: под сотрудником.
+ * @summary Привязать карту
+ */
+export const bindCard = async ( options?: Parameters<typeof apiRequest>[1]): Promise<bindCardResponse> => {
+
+  return apiRequest<bindCardResponse>(getBindCardUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBindCardMutationKey = () => ['bindCard'] as const;
+
+export const getBindCardMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bindCard>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof bindCard>>, TError,void, TContext> => {
+
+const mutationKey = getBindCardMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof bindCard>>, void> = () => {
+
+
+          return  bindCard(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BindCardMutationResult = NonNullable<Awaited<ReturnType<typeof bindCard>>>
+
+    export type BindCardMutationError = ErrorResponse
+
+
+    /**
+ * @summary Привязать карту
+ */
+export const useBindCard = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof bindCard>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof bindCard>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getBindCardMutationOptions(options), queryClient);
+    }
+
 export type getAnalyticsDemandHiddenResponse200 = {
   data: string[]
   status: 200
@@ -80464,6 +81825,278 @@ export function useListSections<TData = Awaited<ReturnType<typeof listSections>>
 
 
 
+export type getPlatformTenantSubscriptionResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type getPlatformTenantSubscriptionResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformTenantSubscriptionResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformTenantSubscriptionResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformTenantSubscriptionResponseSuccess = (getPlatformTenantSubscriptionResponse200) & {
+  headers: Headers;
+};
+export type getPlatformTenantSubscriptionResponseError = (getPlatformTenantSubscriptionResponse400 | getPlatformTenantSubscriptionResponse404 | getPlatformTenantSubscriptionResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformTenantSubscriptionResponse = (getPlatformTenantSubscriptionResponseSuccess | getPlatformTenantSubscriptionResponseError)
+
+export const getGetPlatformTenantSubscriptionUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/tenants/${id}/subscription`
+}
+
+/**
+ * То же, что видит владелец, и подаренные дни.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сотрудником платформы — `state`, `paidUntil`, `gifts`.
+ * 2. Негативный 403: тот же адрес под владельцем арендатора.
+ * @summary Подписка арендатора
+ */
+export const getPlatformTenantSubscription = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformTenantSubscriptionResponse> => {
+
+  return apiRequest<getPlatformTenantSubscriptionResponse>(getGetPlatformTenantSubscriptionUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformTenantSubscriptionQueryKey = (id: string,) => {
+    return [
+    `/api/tenant/platform/tenants/${id}/subscription`
+    ] as const;
+    }
+
+
+export const getGetPlatformTenantSubscriptionQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformTenantSubscriptionQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformTenantSubscription>>> = ({ signal }) => getPlatformTenantSubscription(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformTenantSubscriptionQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformTenantSubscription>>>
+export type GetPlatformTenantSubscriptionQueryError = ErrorResponse
+
+
+export function useGetPlatformTenantSubscription<TData = Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTenantSubscription>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTenantSubscription>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformTenantSubscription<TData = Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTenantSubscription>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTenantSubscription>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformTenantSubscription<TData = Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Подписка арендатора
+ */
+
+export function useGetPlatformTenantSubscription<TData = Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantSubscription>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformTenantSubscriptionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPlatformTenantPaymentsResponse200 = {
+  data: SubscriptionPaymentDto[]
+  status: 200
+}
+
+export type getPlatformTenantPaymentsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformTenantPaymentsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformTenantPaymentsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformTenantPaymentsResponseSuccess = (getPlatformTenantPaymentsResponse200) & {
+  headers: Headers;
+};
+export type getPlatformTenantPaymentsResponseError = (getPlatformTenantPaymentsResponse400 | getPlatformTenantPaymentsResponse404 | getPlatformTenantPaymentsResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformTenantPaymentsResponse = (getPlatformTenantPaymentsResponseSuccess | getPlatformTenantPaymentsResponseError)
+
+export const getGetPlatformTenantPaymentsUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/tenants/${id}/payments`
+}
+
+/**
+ * Последние 50 списаний.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сотрудником платформы — список.
+ * 2. Негативный 403: под владельцем.
+ * @summary Списания арендатора
+ */
+export const getPlatformTenantPayments = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformTenantPaymentsResponse> => {
+
+  return apiRequest<getPlatformTenantPaymentsResponse>(getGetPlatformTenantPaymentsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformTenantPaymentsQueryKey = (id: string,) => {
+    return [
+    `/api/tenant/platform/tenants/${id}/payments`
+    ] as const;
+    }
+
+
+export const getGetPlatformTenantPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformTenantPaymentsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformTenantPayments>>> = ({ signal }) => getPlatformTenantPayments(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformTenantPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformTenantPayments>>>
+export type GetPlatformTenantPaymentsQueryError = ErrorResponse
+
+
+export function useGetPlatformTenantPayments<TData = Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTenantPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTenantPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformTenantPayments<TData = Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTenantPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTenantPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformTenantPayments<TData = Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Списания арендатора
+ */
+
+export function useGetPlatformTenantPayments<TData = Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTenantPayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformTenantPaymentsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type listPlatformTenantLimitRefusalsResponse200 = {
   data: LimitRefusalCountDto[]
   status: 200
@@ -81310,6 +82943,142 @@ export function useListPlatformChannelShares<TData = Awaited<ReturnType<typeof l
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListPlatformChannelSharesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPlatformAddonsResponse200 = {
+  data: PlatformAddonDto[]
+  status: 200
+}
+
+export type getPlatformAddonsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformAddonsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformAddonsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformAddonsResponseSuccess = (getPlatformAddonsResponse200) & {
+  headers: Headers;
+};
+export type getPlatformAddonsResponseError = (getPlatformAddonsResponse400 | getPlatformAddonsResponse404 | getPlatformAddonsResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformAddonsResponse = (getPlatformAddonsResponseSuccess | getPlatformAddonsResponseError)
+
+export const getGetPlatformAddonsUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/addons`
+}
+
+/**
+ * Все дополнения тарифа с признаком `enabled`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сотрудником платформы — список, у `WHATSAPP_AI` `enabled: true`.
+ * 2. Негативный 403: под владельцем арендатора.
+ * @summary Дополнения: включены ли для всех
+ */
+export const getPlatformAddons = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformAddonsResponse> => {
+
+  return apiRequest<getPlatformAddonsResponse>(getGetPlatformAddonsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformAddonsQueryKey = () => {
+    return [
+    `/api/tenant/platform/addons`
+    ] as const;
+    }
+
+
+export const getGetPlatformAddonsQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformAddons>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformAddons>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformAddonsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformAddons>>> = ({ signal }) => getPlatformAddons({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformAddons>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformAddonsQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformAddons>>>
+export type GetPlatformAddonsQueryError = ErrorResponse
+
+
+export function useGetPlatformAddons<TData = Awaited<ReturnType<typeof getPlatformAddons>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformAddons>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformAddons>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformAddons>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformAddons<TData = Awaited<ReturnType<typeof getPlatformAddons>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformAddons>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformAddons>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformAddons>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformAddons<TData = Awaited<ReturnType<typeof getPlatformAddons>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformAddons>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Дополнения: включены ли для всех
+ */
+
+export function useGetPlatformAddons<TData = Awaited<ReturnType<typeof getPlatformAddons>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformAddons>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformAddonsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -85387,6 +87156,142 @@ export function useListPurchaseDirections<TData = Awaited<ReturnType<typeof list
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListPurchaseDirectionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPublicTariffsResponse200 = {
+  data: PublicTariffsDto
+  status: 200
+}
+
+export type getPublicTariffsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPublicTariffsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPublicTariffsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPublicTariffsResponseSuccess = (getPublicTariffsResponse200) & {
+  headers: Headers;
+};
+export type getPublicTariffsResponseError = (getPublicTariffsResponse400 | getPublicTariffsResponse404 | getPublicTariffsResponse500) & {
+  headers: Headers;
+};
+
+export type getPublicTariffsResponse = (getPublicTariffsResponseSuccess | getPublicTariffsResponseError)
+
+export const getGetPublicTariffsUrl = () => {
+
+
+
+
+  return `/api/public/tariffs`
+}
+
+/**
+ * Без входа: сайт показывает те же цены, что спишутся с карты. Тарифы по договору (без цены) не входят.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `curl /api/public/tariffs` без токена — START 15000, BUSINESS 30000, PRO 80000.
+ * 2. У `EXTRA_SEAT` в `tariffs` только `BUSINESS`.
+ * @summary Тарифы и дополнения с ценами
+ */
+export const getPublicTariffs = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getPublicTariffsResponse> => {
+
+  return apiRequest<getPublicTariffsResponse>(getGetPublicTariffsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPublicTariffsQueryKey = () => {
+    return [
+    `/api/public/tariffs`
+    ] as const;
+    }
+
+
+export const getGetPublicTariffsQueryOptions = <TData = Awaited<ReturnType<typeof getPublicTariffs>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTariffs>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPublicTariffsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPublicTariffs>>> = ({ signal }) => getPublicTariffs({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPublicTariffs>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPublicTariffsQueryResult = NonNullable<Awaited<ReturnType<typeof getPublicTariffs>>>
+export type GetPublicTariffsQueryError = ErrorResponse
+
+
+export function useGetPublicTariffs<TData = Awaited<ReturnType<typeof getPublicTariffs>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTariffs>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicTariffs>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicTariffs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicTariffs<TData = Awaited<ReturnType<typeof getPublicTariffs>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTariffs>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPublicTariffs>>,
+          TError,
+          Awaited<ReturnType<typeof getPublicTariffs>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPublicTariffs<TData = Awaited<ReturnType<typeof getPublicTariffs>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTariffs>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Тарифы и дополнения с ценами
+ */
+
+export function useGetPublicTariffs<TData = Awaited<ReturnType<typeof getPublicTariffs>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPublicTariffs>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPublicTariffsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -103227,6 +105132,557 @@ export function useGetCatalogAliasGroups<TData = Awaited<ReturnType<typeof getCa
 
 
 
+export type previewTariffChangeResponse200 = {
+  data: TariffChangeDto
+  status: 200
+}
+
+export type previewTariffChangeResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type previewTariffChangeResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type previewTariffChangeResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type previewTariffChangeResponseSuccess = (previewTariffChangeResponse200) & {
+  headers: Headers;
+};
+export type previewTariffChangeResponseError = (previewTariffChangeResponse400 | previewTariffChangeResponse404 | previewTariffChangeResponse500) & {
+  headers: Headers;
+};
+
+export type previewTariffChangeResponse = (previewTariffChangeResponseSuccess | previewTariffChangeResponseError)
+
+export const getPreviewTariffChangeUrl = (params: PreviewTariffChangeParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/billing/tariff-change?${stringifiedParams}` : `/api/billing/tariff-change`
+}
+
+/**
+ * Короткое «что откроется» и доплата: повышение — сразу с доплатой по дням, понижение — со следующего списания.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. На Старте с оплаченным периодом `?to=BUSINESS` — `UP`, `opens` содержит `warehouse`.
+ * 2. Негативный 400: `?to=CORPORATE` — `TARIFF_NOT_SELF_SERVICE`.
+ * @summary Что даст смена тарифа
+ */
+export const previewTariffChange = async (params: PreviewTariffChangeParams, options?: Parameters<typeof apiRequest>[1]): Promise<previewTariffChangeResponse> => {
+
+  return apiRequest<previewTariffChangeResponse>(getPreviewTariffChangeUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getPreviewTariffChangeQueryKey = (params?: PreviewTariffChangeParams,) => {
+    return [
+    `/api/billing/tariff-change`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getPreviewTariffChangeQueryOptions = <TData = Awaited<ReturnType<typeof previewTariffChange>>, TError = ErrorResponse>(params: PreviewTariffChangeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewTariffChange>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getPreviewTariffChangeQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof previewTariffChange>>> = ({ signal }) => previewTariffChange(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof previewTariffChange>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type PreviewTariffChangeQueryResult = NonNullable<Awaited<ReturnType<typeof previewTariffChange>>>
+export type PreviewTariffChangeQueryError = ErrorResponse
+
+
+export function usePreviewTariffChange<TData = Awaited<ReturnType<typeof previewTariffChange>>, TError = ErrorResponse>(
+ params: PreviewTariffChangeParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewTariffChange>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewTariffChange>>,
+          TError,
+          Awaited<ReturnType<typeof previewTariffChange>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewTariffChange<TData = Awaited<ReturnType<typeof previewTariffChange>>, TError = ErrorResponse>(
+ params: PreviewTariffChangeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewTariffChange>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof previewTariffChange>>,
+          TError,
+          Awaited<ReturnType<typeof previewTariffChange>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function usePreviewTariffChange<TData = Awaited<ReturnType<typeof previewTariffChange>>, TError = ErrorResponse>(
+ params: PreviewTariffChangeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewTariffChange>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Что даст смена тарифа
+ */
+
+export function usePreviewTariffChange<TData = Awaited<ReturnType<typeof previewTariffChange>>, TError = ErrorResponse>(
+ params: PreviewTariffChangeParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof previewTariffChange>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getPreviewTariffChangeQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getSubscriptionResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type getSubscriptionResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getSubscriptionResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getSubscriptionResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getSubscriptionResponseSuccess = (getSubscriptionResponse200) & {
+  headers: Headers;
+};
+export type getSubscriptionResponseError = (getSubscriptionResponse400 | getSubscriptionResponse404 | getSubscriptionResponse500) & {
+  headers: Headers;
+};
+
+export type getSubscriptionResponse = (getSubscriptionResponseSuccess | getSubscriptionResponseError)
+
+export const getGetSubscriptionUrl = () => {
+
+
+
+
+  return `/api/billing/subscription`
+}
+
+/**
+ * Тариф, оплачено до, следующее списание, карта (маска), дополнения, занято из потолка.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти владельцем — `state = TRIAL` у нового магазина.
+ * 2. Негативный 403: тот же запрос под сотрудником.
+ * @summary Подписка своего арендатора
+ */
+export const getSubscription = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getSubscriptionResponse> => {
+
+  return apiRequest<getSubscriptionResponse>(getGetSubscriptionUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSubscriptionQueryKey = () => {
+    return [
+    `/api/billing/subscription`
+    ] as const;
+    }
+
+
+export const getGetSubscriptionQueryOptions = <TData = Awaited<ReturnType<typeof getSubscription>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSubscriptionQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSubscription>>> = ({ signal }) => getSubscription({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSubscriptionQueryResult = NonNullable<Awaited<ReturnType<typeof getSubscription>>>
+export type GetSubscriptionQueryError = ErrorResponse
+
+
+export function useGetSubscription<TData = Awaited<ReturnType<typeof getSubscription>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscription>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscription>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSubscription<TData = Awaited<ReturnType<typeof getSubscription>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscription>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscription>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSubscription<TData = Awaited<ReturnType<typeof getSubscription>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Подписка своего арендатора
+ */
+
+export function useGetSubscription<TData = Awaited<ReturnType<typeof getSubscription>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscription>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSubscriptionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getBillingStandingResponse200 = {
+  data: BillingStandingDto
+  status: 200
+}
+
+export type getBillingStandingResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getBillingStandingResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getBillingStandingResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getBillingStandingResponseSuccess = (getBillingStandingResponse200) & {
+  headers: Headers;
+};
+export type getBillingStandingResponseError = (getBillingStandingResponse400 | getBillingStandingResponse404 | getBillingStandingResponse500) & {
+  headers: Headers;
+};
+
+export type getBillingStandingResponse = (getBillingStandingResponseSuccess | getBillingStandingResponseError)
+
+export const getGetBillingStandingUrl = () => {
+
+
+
+
+  return `/api/billing/standing`
+}
+
+/**
+ * Видна всем сотрудникам, без сумм: рабочее место показывает «осталось N дней» и «оплата не прошла». Оплата выключена — `enabled = false`, плашки прежние.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти любым сотрудником — `state` и `trialEndsOn`.
+ * 2. Негативный: без токена — 401.
+ * @summary Подписка для плашек
+ */
+export const getBillingStanding = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getBillingStandingResponse> => {
+
+  return apiRequest<getBillingStandingResponse>(getGetBillingStandingUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetBillingStandingQueryKey = () => {
+    return [
+    `/api/billing/standing`
+    ] as const;
+    }
+
+
+export const getGetBillingStandingQueryOptions = <TData = Awaited<ReturnType<typeof getBillingStanding>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingStanding>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetBillingStandingQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getBillingStanding>>> = ({ signal }) => getBillingStanding({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getBillingStanding>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetBillingStandingQueryResult = NonNullable<Awaited<ReturnType<typeof getBillingStanding>>>
+export type GetBillingStandingQueryError = ErrorResponse
+
+
+export function useGetBillingStanding<TData = Awaited<ReturnType<typeof getBillingStanding>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingStanding>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillingStanding>>,
+          TError,
+          Awaited<ReturnType<typeof getBillingStanding>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBillingStanding<TData = Awaited<ReturnType<typeof getBillingStanding>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingStanding>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getBillingStanding>>,
+          TError,
+          Awaited<ReturnType<typeof getBillingStanding>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetBillingStanding<TData = Awaited<ReturnType<typeof getBillingStanding>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingStanding>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Подписка для плашек
+ */
+
+export function useGetBillingStanding<TData = Awaited<ReturnType<typeof getBillingStanding>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getBillingStanding>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetBillingStandingQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getSubscriptionPaymentsResponse200 = {
+  data: SubscriptionPaymentDto[]
+  status: 200
+}
+
+export type getSubscriptionPaymentsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getSubscriptionPaymentsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getSubscriptionPaymentsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getSubscriptionPaymentsResponseSuccess = (getSubscriptionPaymentsResponse200) & {
+  headers: Headers;
+};
+export type getSubscriptionPaymentsResponseError = (getSubscriptionPaymentsResponse400 | getSubscriptionPaymentsResponse404 | getSubscriptionPaymentsResponse500) & {
+  headers: Headers;
+};
+
+export type getSubscriptionPaymentsResponse = (getSubscriptionPaymentsResponseSuccess | getSubscriptionPaymentsResponseError)
+
+export const getGetSubscriptionPaymentsUrl = () => {
+
+
+
+
+  return `/api/billing/payments`
+}
+
+/**
+ * Последние 50 списаний с чеком провайдера.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Владельцем после привязки карты и списания — строка `PAID` с `receiptUrl`.
+ * 2. Негативный 403: под сотрудником.
+ * @summary История списаний
+ */
+export const getSubscriptionPayments = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getSubscriptionPaymentsResponse> => {
+
+  return apiRequest<getSubscriptionPaymentsResponse>(getGetSubscriptionPaymentsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSubscriptionPaymentsQueryKey = () => {
+    return [
+    `/api/billing/payments`
+    ] as const;
+    }
+
+
+export const getGetSubscriptionPaymentsQueryOptions = <TData = Awaited<ReturnType<typeof getSubscriptionPayments>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptionPayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSubscriptionPaymentsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSubscriptionPayments>>> = ({ signal }) => getSubscriptionPayments({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSubscriptionPayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSubscriptionPaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof getSubscriptionPayments>>>
+export type GetSubscriptionPaymentsQueryError = ErrorResponse
+
+
+export function useGetSubscriptionPayments<TData = Awaited<ReturnType<typeof getSubscriptionPayments>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptionPayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscriptionPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscriptionPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSubscriptionPayments<TData = Awaited<ReturnType<typeof getSubscriptionPayments>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptionPayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSubscriptionPayments>>,
+          TError,
+          Awaited<ReturnType<typeof getSubscriptionPayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSubscriptionPayments<TData = Awaited<ReturnType<typeof getSubscriptionPayments>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptionPayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary История списаний
+ */
+
+export function useGetSubscriptionPayments<TData = Awaited<ReturnType<typeof getSubscriptionPayments>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSubscriptionPayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSubscriptionPaymentsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getAuditEventsResponse200 = {
   data: PageResponseAuditEventDto
   status: 200
@@ -110387,4 +112843,113 @@ export const useDeleteCatalogAlias = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getDeleteCatalogAliasMutationOptions(options), queryClient);
+    }
+
+export type keepSubscriptionTariffResponse200 = {
+  data: SubscriptionDto
+  status: 200
+}
+
+export type keepSubscriptionTariffResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type keepSubscriptionTariffResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type keepSubscriptionTariffResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type keepSubscriptionTariffResponseSuccess = (keepSubscriptionTariffResponse200) & {
+  headers: Headers;
+};
+export type keepSubscriptionTariffResponseError = (keepSubscriptionTariffResponse400 | keepSubscriptionTariffResponse404 | keepSubscriptionTariffResponse500) & {
+  headers: Headers;
+};
+
+export type keepSubscriptionTariffResponse = (keepSubscriptionTariffResponseSuccess | keepSubscriptionTariffResponseError)
+
+export const getKeepSubscriptionTariffUrl = () => {
+
+
+
+
+  return `/api/billing/tariff/next`
+}
+
+/**
+ * Понижение, назначенное на следующий период, снимается до его начала.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. После понижения — `nextTariff` пуст.
+ * 2. Негативный 403: под сотрудником.
+ * @summary Отменить понижение
+ */
+export const keepSubscriptionTariff = async ( options?: Parameters<typeof apiRequest>[1]): Promise<keepSubscriptionTariffResponse> => {
+
+  return apiRequest<keepSubscriptionTariffResponse>(getKeepSubscriptionTariffUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getKeepSubscriptionTariffMutationKey = () => ['keepSubscriptionTariff'] as const;
+
+export const getKeepSubscriptionTariffMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof keepSubscriptionTariff>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof keepSubscriptionTariff>>, TError,void, TContext> => {
+
+const mutationKey = getKeepSubscriptionTariffMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof keepSubscriptionTariff>>, void> = () => {
+
+
+          return  keepSubscriptionTariff(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type KeepSubscriptionTariffMutationResult = NonNullable<Awaited<ReturnType<typeof keepSubscriptionTariff>>>
+
+    export type KeepSubscriptionTariffMutationError = ErrorResponse
+
+
+    /**
+ * @summary Отменить понижение
+ */
+export const useKeepSubscriptionTariff = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof keepSubscriptionTariff>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof keepSubscriptionTariff>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getKeepSubscriptionTariffMutationOptions(options), queryClient);
     }
