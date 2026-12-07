@@ -41,15 +41,15 @@ describe('Logo', () => {
   it('рядом с надписью знак берёт другой файл, а не тот же с обрезанным словом', () => {
     // Иначе «Q-Order» читалось бы дважды подряд — картинкой и подписью.
     const full = render(<Logo />).container.querySelector('img');
-    const mark = render(<Logo variant="mark" />).container.querySelector('img');
+    const links = render(<Logo variant="links" />).container.querySelector('img');
 
-    expect(mark).toHaveAttribute('data-qo-logo-variant', 'mark');
-    expect(mark?.getAttribute('src')).not.toBe(full?.getAttribute('src'));
+    expect(links).toHaveAttribute('data-qo-logo-variant', 'links');
+    expect(links?.getAttribute('src')).not.toBe(full?.getAttribute('src'));
   });
 
   it('в ожидании знак берёт анимированный файл', () => {
-    const still = render(<Logo variant="mark" />).container.querySelector('img');
-    const waiting = render(<Logo variant="mark" animated />).container.querySelector('img');
+    const still = render(<Logo variant="links" />).container.querySelector('img');
+    const waiting = render(<Logo variant="links" animated />).container.querySelector('img');
 
     expect(waiting?.getAttribute('src')).not.toBe(still?.getAttribute('src'));
   });

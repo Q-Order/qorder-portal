@@ -72,8 +72,6 @@
       "debt": "Қарыз"
     },
     "sectionsTitle": "Бөлімдер",
-    "menu": "Мәзір",
-    "sectionsNav": "Бөлімдер",
     "sectionsRail": "Кабинет бөлімдері",
     "supplier": "Жеткізуші",
     "supplierChoose": "таңдау",
@@ -1343,7 +1341,12 @@
     "emptyTitle": "Әзірге сұрақ жоқ",
     "tabQuestionsNote_one": "{{count}} сұрақ",
     "tabQuestionsNote_other": "{{count}} сұрақ",
-    "discussedItem": "Не туралы сұрадыңыз"
+    "discussedItem": "Не туралы сұрадыңыз",
+    "attachPhoto": "Сурет тіркеу",
+    "removePhoto": "Суретті алып тастау",
+    "photo": "Сурет",
+    "photoFailed": "Сурет жүктелмеді — оны алып тастап, қайта көріңіз (JPEG, PNG немесе WebP, 5 МБ-қа дейін)",
+    "attachmentGone": "Сурет мерзімі өткендіктен жойылды"
   },
   "reviews": {
     "rejectReasons": {
@@ -1402,7 +1405,8 @@
       "linkLabel": "Фотоға сілтеме",
       "linkAdd": "Қосу",
       "linkHint": "Google Диск, Dropbox немесе OneDrive: фотоны ашыңыз → «Бөлісу» → «Сілтемесі бар барлығы» → «Сілтемені көшіру».",
-      "notCloud": "Google Диск, Dropbox немесе OneDrive-тағы фотоға сілтеме қажет — суреттің өзін ашып, сілтемесін көшіріңіз."
+      "notCloud": "Google Диск, Dropbox немесе OneDrive-тағы фотоға сілтеме қажет — суреттің өзін ашып, сілтемесін көшіріңіз.",
+      "linkFailed": "Сілтеме бойынша суретті алу мүмкін болмады — қайталап көріңіз немесе файлды таңдаңыз"
     },
     "word": {
       "1": "Өте нашар",

@@ -16,9 +16,6 @@ export interface FieldRule {
 }
 
 export const rules = {
-  ChooseStorageRequest: {
-    provider: { required: true },
-  },
   UpdateStaffRolesRequest: {
 
   },
@@ -48,9 +45,15 @@ export const rules = {
   SaveRoleRequest: {
     name: { required: true, maxLength: 64, example: "Старший кладовщик" },
   },
+  SetTrialDaysRequest: {
+
+  },
   TenantDetailsRequest: {
     name: { required: true, minLength: 1, example: "ТОО Поставщик" },
     binIin: { required: false, pattern: /^(?:\d{12}|)$/, example: "210840005678" },
+  },
+  SetTestTenantRequest: {
+
   },
   SetTenantStatusRequest: {
     status: { required: true, example: "SUSPENDED" },
@@ -92,9 +95,6 @@ export const rules = {
     answer: { required: false, maxLength: 1000 },
   },
   SetAddonEnabledRequest: {
-
-  },
-  UpdateWhatsappPackageRequest: {
 
   },
   UpdateMessengerRulesRequest: {
@@ -592,12 +592,6 @@ export const rules = {
     bodyKk: { required: false, maxLength: 2000 },
     feature: { required: false },
     featureKey: { required: false, maxLength: 32, example: "catalog" },
-  },
-  IssueServiceInvoiceRequest: {
-    currency: { required: true, pattern: /^(?:[A-Z]{3})$/ },
-  },
-  CancelServiceRequestRequest: {
-    reason: { required: true, maxLength: 512 },
   },
   SendFeedbackRequest: {
     text: { required: true, maxLength: 2000, example: "Хочу видеть остаток по размерам сразу в списке" },

@@ -72,8 +72,6 @@
       "debt": "Debt"
     },
     "sectionsTitle": "Sections",
-    "menu": "Menu",
-    "sectionsNav": "Sections",
     "sectionsRail": "Account sections",
     "supplier": "Supplier",
     "supplierChoose": "choose",
@@ -1343,7 +1341,12 @@
     "emptyTitle": "No questions yet",
     "tabQuestionsNote_one": "{{count}} question",
     "tabQuestionsNote_other": "{{count}} questions",
-    "discussedItem": "You asked about"
+    "discussedItem": "You asked about",
+    "attachPhoto": "Attach photo",
+    "removePhoto": "Remove photo",
+    "photo": "Photo",
+    "photoFailed": "The photo did not upload — remove it and try again (JPEG, PNG or WebP up to 5 MB)",
+    "attachmentGone": "The photo was deleted after its storage period"
   },
   "reviews": {
     "rejectReasons": {
@@ -1402,7 +1405,8 @@
       "linkLabel": "Link to the photo",
       "linkAdd": "Add",
       "linkHint": "Google Drive, Dropbox or OneDrive: open the photo → Share → Anyone with the link → Copy link.",
-      "notCloud": "Use a link to a photo in Google Drive, Dropbox or OneDrive — open the photo itself and copy its link."
+      "notCloud": "Use a link to a photo in Google Drive, Dropbox or OneDrive — open the photo itself and copy its link.",
+      "linkFailed": "Could not fetch the photo from the link — try again or choose a file"
     },
     "word": {
       "1": "Terrible",

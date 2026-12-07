@@ -7,7 +7,7 @@ import { getConfig } from '../../config';
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
 import { HomeCart, HomeCatalog, HomeDelivery, HomeHouse, HomeMessages } from '../home/homeIcons';
-import { Link, Navigate, NavLink, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
+import { Link, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { HomePage } from '../home/HomePage';
 import { NotificationsPage } from '../notifications/NotificationsBell';
 import { AddedToast, CartPanel } from '../cart/CartPanel';
@@ -31,9 +31,6 @@ import {
 } from '../../api/generated';
 import { currentViewer } from '../../auth/oidcConfig';
 import { ActivationBanner } from './ActivationBanner';
-import { FontScalePicker } from './FontScale';
-import { ThemeToggle } from './ThemeToggle';
-import { LanguagePicker } from './LanguagePicker';
 import { HelpGuide } from './HelpGuide';
 import { FirstSteps } from './FirstSteps';
 import { ShopsDialog, useShops } from './Shops';
@@ -41,22 +38,18 @@ import { AgeGateDialog } from '../cart/ageGate';
 import { StaffBanner } from './StaffBanner';
 import { PickupPointPicker } from './layouts/PickupPointPicker';
 import { telLink } from './shopHours';
-import { isActive, useMainSections, useMoreSections, type Section } from './sections';
 import { ClientBar } from './layouts/ClientBar';
 import { useSupplier } from '../../supplier/useSupplier';
 import { useSupplierAccess } from '../../supplier/useSupplierAccess';
 import { PhoneGate } from '../phone/PhoneGate';
 import { SupplierCurrencyScope } from '../../supplier/SupplierCurrency';
 import { SupplierTheme } from '../../supplier/SupplierTheme';
-import { useCabinetDesign, type TemplateStyle } from '../../supplier/cabinetDesign';
+import { useCabinetDesign } from '../../supplier/cabinetDesign';
 import { MotionLevelContext, useMotionLevel } from '../../ui/motion/motionLevel';
 import { BackgroundLayer } from '../../ui/motion/BackgroundLayer';
 import { attachPointerFx, pointerFxEnabled } from '../../ui/motion/pointerFx';
 import { ShopAnnounceBar } from './AnnounceBar';
 import { OccasionRibbon } from './OccasionRibbon';
-import { navItemClass } from '../../supplier/templateLook';
-import { Logo } from '../../ui/Logo';
-import { Sheet } from '../../ui/Sheet';
 import { CART_TARGET } from '../../ui/flyToCart';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { cn } from '../../ui/cn';
@@ -139,9 +132,9 @@ function useOthersUnread(): number {
  * блоком колонки — магазинов у клиента бывает несколько, и у каждого свой
  * каталог, цены и корзина.
  *
- * На мониторе колонка разделов стоит слева всегда, и кнопка «Меню» её
- * складывает. На телефоне колонки нет: главные разделы стоят в нижнем меню
- * под большим пальцем, а остальные открывает тот же лист, что и «Меню».
+ * На мониторе колонка разделов стоит слева всегда. На телефоне колонки нет:
+ * главные разделы стоят в нижнем меню под большим пальцем, а остальные —
+ * на странице «Ещё» (`/more`).
  *
  * Корзина на мониторе — третья колонка, а не липкая полоса внизу: полоса
  * поверх широкого экрана закрывает последнюю строку витрины ради суммы,
@@ -150,7 +143,6 @@ function useOthersUnread(): number {
 export function Shell() {
   const { t } = useTranslation();
   const navigate = useNavigate();
-  const [opened, setOpened] = useState(false);
   const [shopsOpen, setShopsOpen] = useState(false);
   // Язык уже выбран (в этом браузере или в учётной записи) — можно спрашивать город.
   const [languageDone, setLanguageDone] = useState(languageChosen);
@@ -175,8 +167,6 @@ export function Shell() {
   }, [location.pathname, navigation, sameModel]);
   const others = useOthersUnread();
   const { activated, ready } = useSupplierAccess();
-  const { sections: mainSections } = useMainSections(ready);
-  const moreSections = useMoreSections(ready);
   const { list, supplierId, select } = useShopsSwitch();
   // Единственный магазин выбирается сам и на экранах без `RequireSupplier` («Сообщения»,
   // «Ещё», «Поставщики»): открытые первыми по ссылке, они показывали в шапке «Поставщик».
@@ -237,7 +227,6 @@ export function Shell() {
    */
   function switchShop(id: string) {
     setShopsOpen(false);
-    setOpened(false);
     if (id === supplierId) return;
     const name = list.find((supplier) => supplier.supplierId === id)?.name ?? '';
     select(id);
@@ -333,44 +322,6 @@ export function Shell() {
       {design.occasion && (
         <OccasionRibbon occasion={design.occasion} shop={list.find((supplier) => supplier.supplierId === supplierId)?.name} />
       )}
-
-      <Sheet open={opened && !(wide && layout === 'side')} onOpenChange={setOpened} title={t('shell.menu')} side="left">
-        {/*
-          Язык и размер шрифта — первой строкой: на телефоне фирменной полосы
-          шапки нет, и другого места для переключателей там не остаётся.
-        */}
-        <div className="flex items-center justify-between gap-2 pb-2">
-          <LanguagePicker />
-          <div className="flex items-center gap-1">
-            <ThemeToggle />
-            <FontScalePicker />
-          </div>
-        </div>
-
-        <nav aria-label={t('shell.sectionsNav')} className="flex flex-col gap-1">
-          {[...mainSections, ...moreSections].map((section) => (
-            <SectionLink
-              key={section.path}
-              section={section}
-              current={location.pathname}
-              badge={section.path === '/profile' ? others : undefined}
-              onFollow={() => setOpened(false)}
-            />
-          ))}
-        </nav>
-
-        {/*
-          Знак системы — подвалом под разделами: с телефона человек попал сюда
-          по присланной ссылке и спрашивает, чья это система. Меню — верное
-          для этого место: открывают его не в спешке.
-        */}
-        <div
-          data-testid="menu-logo"
-          className="mt-6 flex flex-col items-center gap-1 border-t border-hairline pt-4"
-        >
-          <SystemMark />
-        </div>
-      </Sheet>
 
       <ShopsDialog
         open={shopsOpen}
@@ -517,37 +468,9 @@ function useShopsSwitch() {
 
 
 
-/**
- * Знак системы с лозунгом: «чья это система» и «что она делает».
- *
- * Пока идёт первая загрузка, знак «дышит». Первая — значит запрос в полёте,
- * а данных у него ещё нет: тихое обновление уже показанного не считается,
- * иначе знак двигался бы почти всё время.
- */
-function SystemMark() {
-  const { t } = useTranslation();
-  const loading = useIsFetching({ predicate: (query) => query.state.data === undefined }) > 0;
-  return (
-    <>
-      <div className="flex items-center gap-2">
-        <Logo variant="mark" decorative animated={loading} className="h-6" />
-        <span className="text-caption font-medium tracking-[-0.01em] text-ink-subtle">
-          Q-Order
-        </span>
-      </div>
-      <p className="text-center text-2xs leading-4 text-ink-faint">{t('brand.tagline')}</p>
-    </>
-  );
-}
 
 
 
-/**
- * Нижнее меню телефона: «Главная», «Сообщения» (заявки, вопросы, отзывы), витрина, корзина и «Ещё».
- *
- * Под большим пальцем — то, за чем приходят каждый раз. «Ещё» открывает тот
- * же лист, что и «Меню» в шапке: одно место для всех остальных разделов.
- */
 /** Свой знак каталога: четыре плитки витрины, одна — фирменная оранжевая (макеты «Кабинет клиента 2.0»). */
 /**
  * «Главная» горит только на себе: в «Моих заявках», «Акциях», «Избранном», «Новинках» — ни один пункт
@@ -668,82 +591,3 @@ function PhoneExtras({ ready }: { ready: boolean }) {
 }
 
 
-/**
- * Раздел в списке.
- *
- * Ссылкой, а не кнопкой: раздел открывают в соседней вкладке и присылают
- * ссылкой коллеге. Выбранный назван выбранным (`aria-current`), а не только
- * залит цветом магазина: цвет читает не всякий.
- */
-function SectionLink({
-  section,
-  current,
-  badge,
-  badgeLabel,
-  large = false,
-  designed = false,
-  nav = 'pill',
-  onFollow,
-}: {
-  section: Section;
-  current: string;
-  badge?: number;
-  /** Имя числа для диктора; по умолчанию — «непрочитанных». */
-  badgeLabel?: string;
-  /** Главный раздел колонки — крупнее тех, что под «Ещё». */
-  large?: boolean;
-  /** Пункт колонки шаблона: 44 точки, выбранный — по виду пункта шаблона, как в макете. */
-  designed?: boolean;
-  nav?: TemplateStyle['nav'];
-  onFollow?: () => void;
-}) {
-  const { t } = useTranslation();
-  const Icon = section.icon;
-  const active = isActive(section, current);
-
-  return (
-    <NavLink
-      to={section.path}
-      onClick={onFollow}
-      aria-current={active ? 'page' : undefined}
-      className={cn(
-        // Высота задана снизу, а не намертво: «Доставка и самовывоз» при
-        // крупном шрифте переносится второй строкой.
-        'flex items-center gap-3.5 px-3.5 py-2 text-left',
-        'transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-        designed
-          ? cn(
-            // Как в макете: пункты колонки шаблона — 14 точек, в одну строку,
-            // значок 18 точек.
-            'min-h-11 gap-3 whitespace-nowrap text-sm',
-            navItemClass(nav, active, true),
-          )
-          : cn(
-            'rounded-[var(--radius-control)]',
-            large ? 'min-h-13 text-base font-medium' : 'min-h-11 text-body',
-            active
-              ? 'bg-accent text-on-accent'
-              : cn(large ? 'text-ink' : 'text-ink-muted', 'hover:bg-ink/5 hover:text-ink'),
-          ),
-      )}
-    >
-      <Icon aria-hidden="true" className={designed ? 'size-[18px] shrink-0' : 'size-5 shrink-0'} />
-      {t(`shell.sections.${section.key}`)}
-      {badge !== undefined && badge > 0 && (
-        // Роль и имя со словом: голое число диктор произнёс бы без единицы.
-        <span
-          role="img"
-          aria-label={badgeLabel ?? t('shell.unread', { count: badge })}
-          className={cn(
-            'ml-auto inline-flex items-center justify-center rounded-[var(--radius-pill)] font-bold',
-            designed
-              ? 'h-[22px] min-w-[22px] bg-sale px-[7px] text-2xs font-extrabold text-on-sale'
-              : cn('h-6.5 min-w-6.5 px-2 text-caption', active ? 'bg-on-accent text-accent' : 'bg-accent text-on-accent'),
-          )}
-        >
-          {badge}
-        </span>
-      )}
-    </NavLink>
-  );
-}

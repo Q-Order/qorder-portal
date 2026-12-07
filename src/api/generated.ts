@@ -104,44 +104,6 @@ export interface ErrorResponse {
   errors?: FieldError[];
 }
 
-export type ChooseStorageRequestProvider = typeof ChooseStorageRequestProvider[keyof typeof ChooseStorageRequestProvider];
-
-
-export const ChooseStorageRequestProvider = {
-  NONE: 'NONE',
-  QORDER_S3: 'QORDER_S3',
-  GOOGLE_DRIVE: 'GOOGLE_DRIVE',
-} as const;
-
-export interface ChooseStorageRequest {
-  provider: ChooseStorageRequestProvider;
-}
-
-export interface S3Prices {
-  gbMonth?: number;
-  per1000Views?: number;
-  egressGb?: number;
-}
-
-export type StorageSettingsDtoProvider = typeof StorageSettingsDtoProvider[keyof typeof StorageSettingsDtoProvider];
-
-
-export const StorageSettingsDtoProvider = {
-  NONE: 'NONE',
-  QORDER_S3: 'QORDER_S3',
-  GOOGLE_DRIVE: 'GOOGLE_DRIVE',
-} as const;
-
-export interface StorageSettingsDto {
-  provider?: StorageSettingsDtoProvider;
-  canUpload?: boolean;
-  googleEmail?: string;
-  connectedAt?: string;
-  googleFailed?: boolean;
-  linkExpiresAt?: string;
-  s3Prices?: S3Prices;
-}
-
 /**
  * Роли сотрудника целиком
  */
@@ -307,6 +269,18 @@ export interface UpdateSellerDetailsRequest {
      * @pattern INCLUDED|ON_TOP
      */
   goodsVatMode?: UpdateSellerDetailsRequestGoodsVatMode;
+  /**
+     * Широта адреса продавца на карте; задаётся вместе с долготой, пусто — не указана
+     * @minimum -90
+     * @maximum 90
+     */
+  latitude?: number;
+  /**
+     * Долгота адреса продавца на карте; задаётся вместе с широтой
+     * @minimum -180
+     * @maximum 180
+     */
+  longitude?: number;
 }
 
 export type SellerDetailsDtoGoodsVatMode = typeof SellerDetailsDtoGoodsVatMode[keyof typeof SellerDetailsDtoGoodsVatMode];
@@ -337,6 +311,8 @@ export interface SellerDetailsDto {
   bankAccount?: string;
   bankKbe?: string;
   goodsVatMode?: SellerDetailsDtoGoodsVatMode;
+  latitude?: number;
+  longitude?: number;
 }
 
 /**
@@ -440,6 +416,30 @@ export interface PortalStockDisplayDto {
 }
 
 /**
+ * Срок пробного периода для всех
+ */
+export interface SetTrialDaysRequest {
+  /**
+     * Дней пробного периода у новой регистрации
+     * @minimum 1
+     * @maximum 3650
+     */
+  days: number;
+  /** Сдвинуть срок и тем, у кого пробный ещё идёт, на разницу со старым значением; истёкших и платных не трогает */
+  applyToCurrent?: boolean;
+}
+
+/**
+ * Срок пробного периода для всех
+ */
+export interface TrialDaysDto {
+  /** Дней пробного периода у новой регистрации */
+  days: number;
+  /** Скольким арендаторам с пробным сдвинут срок; только в ответе на изменение с applyToCurrent */
+  changed?: number;
+}
+
+/**
  * Название и БИН либо ИИН арендатора
  */
 export interface TenantDetailsRequest {
@@ -489,6 +489,16 @@ export interface PlatformTenantDto {
   trialEndsAt?: string;
   /** Индивидуальная цена в месяц, тенге, вместо цены тарифа; пусто — цена тарифа */
   customPriceKzt?: number;
+  /** Тестовый: не списывается, удаляется вместе со всеми данными в любой момент */
+  test: boolean;
+}
+
+/**
+ * Пометить арендатора тестовым или снять пометку
+ */
+export interface SetTestTenantRequest {
+  /** Тестовый: не списывается, удаляется со всеми данными */
+  test: boolean;
 }
 
 /**
@@ -1031,48 +1041,6 @@ export interface PaymentRulesDto {
   delivery: PaymentRulesDtoDelivery;
   /** Самовывоз: заранее или при получении */
   pickup: PaymentRulesDtoPickup;
-}
-
-export interface UpdateWhatsappPackageRequest {
-  enabled?: boolean;
-}
-
-export type ServiceRequestDtoServicePackage = typeof ServiceRequestDtoServicePackage[keyof typeof ServiceRequestDtoServicePackage];
-
-
-export const ServiceRequestDtoServicePackage = {
-  WHATSAPP_INTAKE: 'WHATSAPP_INTAKE',
-} as const;
-
-export type ServiceRequestDtoStatus = typeof ServiceRequestDtoStatus[keyof typeof ServiceRequestDtoStatus];
-
-
-export const ServiceRequestDtoStatus = {
-  REQUESTED: 'REQUESTED',
-  INVOICED: 'INVOICED',
-  PAID: 'PAID',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface ServiceRequestDto {
-  id?: string;
-  servicePackage?: ServiceRequestDtoServicePackage;
-  status?: ServiceRequestDtoStatus;
-  requestedAt?: string;
-  invoiceNumber?: string;
-  invoicedAt?: string;
-  amount?: number;
-  vatRate?: number;
-  vatAmount?: number;
-  total?: number;
-  currency?: string;
-  paidAt?: string;
-  seller?: PlatformSettingsDto;
-}
-
-export interface WhatsappPackageDto {
-  enabled?: boolean;
-  request?: ServiceRequestDto;
 }
 
 /**
@@ -5828,6 +5796,11 @@ export interface AssigneeDto {
   photoUrl?: string;
 }
 
+export interface Attachment {
+  id?: string;
+  url?: string;
+}
+
 /**
  * MATCH — совпало, MISMATCH — у позиции другое (actual), UNKNOWN — свойства у позиции нет
  */
@@ -6282,6 +6255,7 @@ export interface InquiryMessageDto {
   itemName?: string;
   createdAt?: string;
   itemImageUrl?: string;
+  attachments?: Attachment[];
 }
 
 export interface InquiryThreadDto {
@@ -8823,11 +8797,6 @@ export interface KeycloakLoginCodeDto {
   code: PhoneCodeDto;
 }
 
-export interface ConnectLinkDto {
-  url?: string;
-  expiresAt?: string;
-}
-
 /**
  * Новый сотрудник арендатора
  */
@@ -8882,13 +8851,13 @@ export interface ChangeTariffRequest {
 }
 
 /**
- * Продлить без оплаты
+ * Продлить без оплаты или сократить пробный период
  */
 export interface GiftDaysRequest {
   /**
-     * Дней
-     * @minimum 1
-     * @maximum 90
+     * Дней: больше нуля — продлить, меньше — сократить пробный
+     * @minimum -3650
+     * @maximum 3650
      */
   days: number;
   /**
@@ -9025,23 +8994,6 @@ export interface NewsDto {
   read: boolean;
   /** Кому: пусто — всем арендаторам (только платформе) */
   tenantIds?: string[];
-}
-
-export interface IssueServiceInvoiceRequest {
-  /** @minimum 0.01 */
-  amount: number;
-  /** @minimum 0 */
-  vatRate?: number;
-  /** @pattern [A-Z]{3} */
-  currency: string;
-}
-
-export interface CancelServiceRequestRequest {
-  /**
-     * @minLength 0
-     * @maxLength 512
-     */
-  reason: string;
 }
 
 /**
@@ -10072,6 +10024,21 @@ export interface AskQuestionRequest {
      * @maxLength 2000
      */
   text: string;
+  /**
+     * Фото к вопросу: id из POST /api/portal/questions/attachments, до трёх
+     * @minItems 0
+     * @maxItems 3
+     */
+  attachmentIds?: string[];
+}
+
+/**
+ * Фото к сообщению ветки
+ */
+export interface QuestionAttachment {
+  id: string;
+  /** GET со входом клиента: /api/portal/questions/{ветка}/attachments/{id}. Пусто сразу после загрузки: ветки ещё нет, превью — из файла в браузере */
+  url?: string;
 }
 
 /**
@@ -10090,6 +10057,8 @@ export interface QuestionMessageDto {
   itemName?: string;
   /** Когда пришло сообщение */
   createdAt: string;
+  /** Фото к сообщению. Адрес отдаёт байты только со входом этого клиента */
+  attachments: QuestionAttachment[];
 }
 
 /**
@@ -10172,6 +10141,14 @@ export interface AccountDto {
   invitationLive?: boolean;
   /** Город, который клиент указал в кабинете: место справочника на русском или вписанное текстом. Пусто — не указан. Заполняется только в списке клиентов */
   cityName?: string;
+  /** Когда клиент скрыл этого поставщика у себя в кабинете. Пусто — не скрывал. Заполняется только в списке клиентов */
+  hiddenAt?: string;
+  /** Когда выписано последнее неотозванное приглашение ждущей входа записи. Заполняется только в списке клиентов у записей со статусом INVITED */
+  invitedAt?: string;
+  /** До какого момента действует ссылка этого приглашения; в прошлом — истекла. Заполняется только в списке клиентов у записей со статусом INVITED */
+  invitationExpiresAt?: string;
+  /** Когда клиент последний раз заходил в кабинет, с точностью до часа. Пусто — не заходил с появления отметки. Заполняется только в списке клиентов */
+  lastSeenAt?: string;
 }
 
 /**
@@ -11849,6 +11826,12 @@ export interface AnswerInquiryRequest {
      * @maxLength 2000
      */
   text: string;
+  /**
+     * Фото к ответу: id из POST /api/drafts/inquiry-attachments, до трёх
+     * @minItems 0
+     * @maxItems 3
+     */
+  attachmentIds?: string[];
 }
 
 /**
@@ -12997,6 +12980,10 @@ export interface ExchangeOrderAck {
   documentDate?: string;
 }
 
+export interface StorageSettingsDto {
+  canUpload: boolean;
+}
+
 /**
  * Последний вход сотрудника
  */
@@ -13094,37 +13081,6 @@ export interface TariffDto {
   customerLimit?: number;
 }
 
-export type PlatformServiceRequestDtoServicePackage = typeof PlatformServiceRequestDtoServicePackage[keyof typeof PlatformServiceRequestDtoServicePackage];
-
-
-export const PlatformServiceRequestDtoServicePackage = {
-  WHATSAPP_INTAKE: 'WHATSAPP_INTAKE',
-} as const;
-
-export type PlatformServiceRequestDtoStatus = typeof PlatformServiceRequestDtoStatus[keyof typeof PlatformServiceRequestDtoStatus];
-
-
-export const PlatformServiceRequestDtoStatus = {
-  REQUESTED: 'REQUESTED',
-  INVOICED: 'INVOICED',
-  PAID: 'PAID',
-  CANCELLED: 'CANCELLED',
-} as const;
-
-export interface PlatformServiceRequestDto {
-  id?: string;
-  tenantId?: string;
-  tenantName?: string;
-  servicePackage?: PlatformServiceRequestDtoServicePackage;
-  status?: PlatformServiceRequestDtoStatus;
-  requestedAt?: string;
-  invoiceNumber?: string;
-  invoicedAt?: string;
-  total?: number;
-  currency?: string;
-  paidAt?: string;
-}
-
 /**
  * Цепочка приглашений за период
  */
@@ -13157,6 +13113,10 @@ export interface PlatformChannelShareDto {
   portalDrafts: number;
   /** Доля кабинета, % */
   portalShare: number;
+}
+
+export interface WhatsappPackageDto {
+  enabled?: boolean;
 }
 
 /**
@@ -13195,6 +13155,18 @@ export const MyStandingDtoHiddenFeaturesItem = {
 } as const;
 
 /**
+ * Объём аналитики по тарифу: BASIC — «Кратко», «Продажи», «Товары», «Клиенты», «Оплаты» за этот и прошлый месяц; FULL — всё
+ */
+export type MyStandingDtoAnalyticsTier = typeof MyStandingDtoAnalyticsTier[keyof typeof MyStandingDtoAnalyticsTier];
+
+
+export const MyStandingDtoAnalyticsTier = {
+  NONE: 'NONE',
+  BASIC: 'BASIC',
+  FULL: 'FULL',
+} as const;
+
+/**
  * Состояние своего арендатора
  */
 export interface MyStandingDto {
@@ -13208,6 +13180,12 @@ export interface MyStandingDto {
   trialEndsAt?: string;
   /** Разделы, которые платформа скрыла арендатору (пилотный набор): их нет в меню. Права не меняются */
   hiddenFeatures: MyStandingDtoHiddenFeaturesItem[];
+  /** Объём аналитики по тарифу: BASIC — «Кратко», «Продажи», «Товары», «Клиенты», «Оплаты» за этот и прошлый месяц; FULL — всё */
+  analyticsTier: MyStandingDtoAnalyticsTier;
+  /** Мест сотрудников по тарифу вместе с владельцем (водители не в счёт); пусто — без ограничения. Не зависит от того, включена ли оплата картой */
+  staffLimit?: number;
+  /** Занято мест сотрудников */
+  staffUsed: number;
 }
 
 /**
@@ -15104,7 +15082,7 @@ export interface MessagePreviewDto {
  */
 export interface CustomerAvatarDto {
   /**
-     * Временная публичная ссылка на фото в WhatsApp; `null` — фото нет, клиент его скрыл или заявка не из мессенджера. Не хранить: ссылка протухает
+     * Адрес закрытой копии фото (только со входом); `null` — фото нет, клиент его скрыл или заявка не из мессенджера
      * @nullable
      */
   url?: string | null;
@@ -15324,7 +15302,7 @@ export interface MessengerContactDto {
  * Фото клиента из WhatsApp
  */
 export interface ContactAvatarDto {
-  /** Временная публичная ссылка на фото; пусто — фото нет. Не хранить: ссылка протухает */
+  /** Адрес закрытой копии фото (только со входом); пусто — фото нет */
   url?: string;
 }
 
@@ -17054,6 +17032,10 @@ export type AddPortalReviewPhotoBody = {
   file: Blob | File;
 };
 
+export type UploadPortalQuestionAttachmentBody = {
+  file: Blob | File;
+};
+
 export type AddPortalFavoritesToCartParams = {
 /**
  * Режим строки корзины: RETAIL — всегда розничная цена; WHOLESALE — опт модели со ступенями (недобор до ступени — розница с подсказкой)
@@ -17232,6 +17214,10 @@ export type SendTransportReceiptFileBody = {
   file: Blob | File;
 };
 
+export type UploadInquiryAttachmentBody = {
+  file: Blob | File;
+};
+
 export type ListDeliveryRunsParams = {
 date?: string;
 };
@@ -17357,6 +17343,7 @@ export type GetMyOnboarding200Item = typeof GetMyOnboarding200Item[keyof typeof 
 export const GetMyOnboarding200Item = {
   LEGACY: 'LEGACY',
   CELEBRATED: 'CELEBRATED',
+  START_SEEN: 'START_SEEN',
   TOUR_ORDER_FLOW: 'TOUR_ORDER_FLOW',
   TOUR_QUEUE: 'TOUR_QUEUE',
   TOUR_STOCK: 'TOUR_STOCK',
@@ -17366,6 +17353,11 @@ export const GetMyOnboarding200Item = {
   ACT_QUEUE: 'ACT_QUEUE',
   ACT_STOCK: 'ACT_STOCK',
   ACT_DELIVERY: 'ACT_DELIVERY',
+  TOUR_WAREHOUSE_SETUP: 'TOUR_WAREHOUSE_SETUP',
+  TOUR_PURCHASES: 'TOUR_PURCHASES',
+  TOUR_DEBTS: 'TOUR_DEBTS',
+  TOUR_PROMOTIONS: 'TOUR_PROMOTIONS',
+  TOUR_ANALYTICS: 'TOUR_ANALYTICS',
 } as const;
 
 export type ListUnansweredBySeller200 = {[key: string]: number};
@@ -17810,7 +17802,7 @@ lng: number;
 
 export type GetFileParams = {
 /**
- * Ширина копии снимка Google Диска, 64…2560; пусто — копия по умолчанию (1600). Плитке витрины хватает 480, строке — 160
+ * Ширина копии снимка, 64…2560: отдаётся самая узкая WebP-копия (320, 800, 1600) не уже запрошенной, нет такой — оригинал. Плитке витрины хватает 480, строке — 160
  */
 w?: number;
 };
@@ -19876,265 +19868,6 @@ export const useCommerceMlExchange1 = <TError = ErrorResponse | string,
       return useMutation(getCommerceMlExchange1MutationOptions(options), queryClient);
     }
 
-export type getStorageResponse200 = {
-  data: StorageSettingsDto
-  status: 200
-}
-
-export type getStorageResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type getStorageResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type getStorageResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type getStorageResponseSuccess = (getStorageResponse200) & {
-  headers: Headers;
-};
-export type getStorageResponseError = (getStorageResponse400 | getStorageResponse404 | getStorageResponse500) & {
-  headers: Headers;
-};
-
-export type getStorageResponse = (getStorageResponseSuccess | getStorageResponseError)
-
-export const getGetStorageUrl = () => {
-
-
-
-
-  return `/api/tenant/storage`
-}
-
-/**
- * Файлы в базе не хранятся: без выбранного хранилища загрузить файл нельзя, снимки добавляются ссылкой. Платформа читает хранилище арендатора, назвав его заголовком `X-QO-Tenant`.
- *
- * **Как проверить вручную**
- *
- * 1. Войти администратором (`77010000101`) — у нового арендатора `provider = NONE`, `canUpload = false`, расценки S3 видны.
- * 2. Негативный 403: тот же запрос под менеджером (`77010000102`).
- * @summary Хранилище файлов арендатора
- */
-export const getStorage = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getStorageResponse> => {
-
-  return apiRequest<getStorageResponse>(getGetStorageUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetStorageQueryKey = () => {
-    return [
-    `/api/tenant/storage`
-    ] as const;
-    }
-
-
-export const getGetStorageQueryOptions = <TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetStorageQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorage>>> = ({ signal }) => getStorage({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetStorageQueryResult = NonNullable<Awaited<ReturnType<typeof getStorage>>>
-export type GetStorageQueryError = ErrorResponse
-
-
-export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getStorage>>,
-          TError,
-          Awaited<ReturnType<typeof getStorage>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getStorage>>,
-          TError,
-          Awaited<ReturnType<typeof getStorage>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Хранилище файлов арендатора
- */
-
-export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetStorageQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type chooseStorageResponse200 = {
-  data: StorageSettingsDto
-  status: 200
-}
-
-export type chooseStorageResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type chooseStorageResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type chooseStorageResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type chooseStorageResponseSuccess = (chooseStorageResponse200) & {
-  headers: Headers;
-};
-export type chooseStorageResponseError = (chooseStorageResponse400 | chooseStorageResponse404 | chooseStorageResponse500) & {
-  headers: Headers;
-};
-
-export type chooseStorageResponse = (chooseStorageResponseSuccess | chooseStorageResponseError)
-
-export const getChooseStorageUrl = () => {
-
-
-
-
-  return `/api/tenant/storage`
-}
-
-/**
- * `NONE` или `QORDER_S3`. Google Диск выбирается только ссылкой подключения — ответ `STORAGE_GOOGLE_REQUIRES_LINK`. Выбор другого хранилища отключает подключённый Диск: файлы на нём остаются, новые туда не уходят.
- *
- * **Как проверить вручную**
- *
- * 1. Отправить `{"provider":"QORDER_S3"}` — `canUpload = false`: S3 Q-Order пока не подключён, загрузка ответит `STORAGE_S3_NOT_CONNECTED`.
- * 2. Негативный 400: `{"provider":"GOOGLE_DRIVE"}`.
- * @summary Выбрать хранилище файлов
- */
-export const chooseStorage = async (chooseStorageRequest: ChooseStorageRequest, options?: Parameters<typeof apiRequest>[1]): Promise<chooseStorageResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<chooseStorageResponse>(getChooseStorageUrl(),
-  {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(chooseStorageRequest)
-  }
-);}
-
-
-
-
-
-export const getChooseStorageMutationKey = () => ['chooseStorage'] as const;
-
-export const getChooseStorageMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chooseStorage>>, TError,ChooseStorageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof chooseStorage>>, TError,ChooseStorageMutationVariables, TContext> => {
-
-const mutationKey = getChooseStorageMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chooseStorage>>, ChooseStorageMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  chooseStorage(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ChooseStorageMutationResult = NonNullable<Awaited<ReturnType<typeof chooseStorage>>>
-    export type ChooseStorageMutationBody = ChooseStorageRequest
-    export type ChooseStorageMutationError = ErrorResponse
-    export type ChooseStorageMutationVariables = {data: ChooseStorageRequest}
-
-    /**
- * @summary Выбрать хранилище файлов
- */
-export const useChooseStorage = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chooseStorage>>, TError,ChooseStorageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof chooseStorage>>,
-        TError,
-        ChooseStorageMutationVariables,
-        TContext
-      > => {
-      return useMutation(getChooseStorageMutationOptions(options), queryClient);
-    }
-
 export type updateStaffRolesResponse200 = {
   data: StaffMemberDto
   status: 200
@@ -21537,6 +21270,266 @@ export const useSetPortalStockDisplay = <TError = ErrorResponse,
       return useMutation(getSetPortalStockDisplayMutationOptions(options), queryClient);
     }
 
+export type getPlatformTrialDaysResponse200 = {
+  data: TrialDaysDto
+  status: 200
+}
+
+export type getPlatformTrialDaysResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformTrialDaysResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformTrialDaysResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformTrialDaysResponseSuccess = (getPlatformTrialDaysResponse200) & {
+  headers: Headers;
+};
+export type getPlatformTrialDaysResponseError = (getPlatformTrialDaysResponse400 | getPlatformTrialDaysResponse404 | getPlatformTrialDaysResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformTrialDaysResponse = (getPlatformTrialDaysResponseSuccess | getPlatformTrialDaysResponseError)
+
+export const getGetPlatformTrialDaysUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/trial-days`
+}
+
+/**
+ * Сколько дней пробного получает новая регистрация (самоподключение).
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сотрудником платформы — `days` (по умолчанию 5).
+ * 2. Негативный 403: администратором арендатора.
+ * @summary Срок пробного периода для всех
+ */
+export const getPlatformTrialDays = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformTrialDaysResponse> => {
+
+  return apiRequest<getPlatformTrialDaysResponse>(getGetPlatformTrialDaysUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformTrialDaysQueryKey = () => {
+    return [
+    `/api/tenant/platform/trial-days`
+    ] as const;
+    }
+
+
+export const getGetPlatformTrialDaysQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformTrialDays>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTrialDays>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformTrialDaysQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformTrialDays>>> = ({ signal }) => getPlatformTrialDays({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformTrialDays>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformTrialDaysQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformTrialDays>>>
+export type GetPlatformTrialDaysQueryError = ErrorResponse
+
+
+export function useGetPlatformTrialDays<TData = Awaited<ReturnType<typeof getPlatformTrialDays>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTrialDays>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTrialDays>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTrialDays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformTrialDays<TData = Awaited<ReturnType<typeof getPlatformTrialDays>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTrialDays>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformTrialDays>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformTrialDays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformTrialDays<TData = Awaited<ReturnType<typeof getPlatformTrialDays>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTrialDays>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Срок пробного периода для всех
+ */
+
+export function useGetPlatformTrialDays<TData = Awaited<ReturnType<typeof getPlatformTrialDays>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformTrialDays>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformTrialDaysQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type setPlatformTrialDaysResponse200 = {
+  data: TrialDaysDto
+  status: 200
+}
+
+export type setPlatformTrialDaysResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setPlatformTrialDaysResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setPlatformTrialDaysResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setPlatformTrialDaysResponseSuccess = (setPlatformTrialDaysResponse200) & {
+  headers: Headers;
+};
+export type setPlatformTrialDaysResponseError = (setPlatformTrialDaysResponse400 | setPlatformTrialDaysResponse404 | setPlatformTrialDaysResponse500) & {
+  headers: Headers;
+};
+
+export type setPlatformTrialDaysResponse = (setPlatformTrialDaysResponseSuccess | setPlatformTrialDaysResponseError)
+
+export const getSetPlatformTrialDaysUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/trial-days`
+}
+
+/**
+ * Новый срок действует на регистрации после сохранения. С `applyToCurrent` конец пробного у тех, у кого он ещё идёт, сдвигается на разницу со старым сроком — подаренные вручную дни сохраняются. Истёкший пробный и платных (пробный снят) не трогает; ставший прошлым включит «только чтение» в течение часа.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"days":14}` — `days: 14`, у новой регистрации пробный на 14 дней, текущие не тронуты.
+ * 2. `{"days":7,"applyToCurrent":true}` — у текущих срок −7 дней, в ответе `changed`.
+ * 3. Негативный 400: `{"days":0}`. Негативный 403: администратором арендатора.
+ * @summary Изменить срок пробного периода для всех
+ */
+export const setPlatformTrialDays = async (setTrialDaysRequest: SetTrialDaysRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformTrialDaysResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setPlatformTrialDaysResponse>(getSetPlatformTrialDaysUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setTrialDaysRequest)
+  }
+);}
+
+
+
+
+
+export const getSetPlatformTrialDaysMutationKey = () => ['setPlatformTrialDays'] as const;
+
+export const getSetPlatformTrialDaysMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTrialDays>>, TError,SetPlatformTrialDaysMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPlatformTrialDays>>, TError,SetPlatformTrialDaysMutationVariables, TContext> => {
+
+const mutationKey = getSetPlatformTrialDaysMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformTrialDays>>, SetPlatformTrialDaysMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setPlatformTrialDays(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPlatformTrialDaysMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformTrialDays>>>
+    export type SetPlatformTrialDaysMutationBody = SetTrialDaysRequest
+    export type SetPlatformTrialDaysMutationError = ErrorResponse
+    export type SetPlatformTrialDaysMutationVariables = {data: SetTrialDaysRequest}
+
+    /**
+ * @summary Изменить срок пробного периода для всех
+ */
+export const useSetPlatformTrialDays = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTrialDays>>, TError,SetPlatformTrialDaysMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPlatformTrialDays>>,
+        TError,
+        SetPlatformTrialDaysMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPlatformTrialDaysMutationOptions(options), queryClient);
+    }
+
 export type updatePlatformTenantResponse200 = {
   data: PlatformTenantDto
   status: 200
@@ -21788,6 +21781,136 @@ export const useDeletePlatformTenant = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getDeletePlatformTenantMutationOptions(options), queryClient);
+    }
+
+export type setPlatformTenantTestResponse204 = {
+  data: void
+  status: 204
+}
+
+export type setPlatformTenantTestResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setPlatformTenantTestResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setPlatformTenantTestResponse409 = {
+  data: void
+  status: 409
+}
+
+export type setPlatformTenantTestResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setPlatformTenantTestResponseSuccess = (setPlatformTenantTestResponse204) & {
+  headers: Headers;
+};
+export type setPlatformTenantTestResponseError = (setPlatformTenantTestResponse400 | setPlatformTenantTestResponse404 | setPlatformTenantTestResponse409 | setPlatformTenantTestResponse500) & {
+  headers: Headers;
+};
+
+export type setPlatformTenantTestResponse = (setPlatformTenantTestResponseSuccess | setPlatformTenantTestResponseError)
+
+export const getSetPlatformTenantTestUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/tenants/${id}/test`
+}
+
+/**
+ * Тестовому не списывают (период продлевается без платежа), его можно удалить со всеми данными даже после активации. Снятие пометки возвращает обычные правила.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"test":true}` — 204, в списке арендаторов `test: true`.
+ * 2. Негативный 409 `TENANT_HAS_PAYMENTS`: у арендатора есть прошедшая оплата.
+ * 3. Негативный 404: другой идентификатор.
+ * @summary Пометить арендатора тестовым
+ */
+export const setPlatformTenantTest = async (id: string,
+    setTestTenantRequest: SetTestTenantRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformTenantTestResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setPlatformTenantTestResponse>(getSetPlatformTenantTestUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setTestTenantRequest)
+  }
+);}
+
+
+
+
+
+export const getSetPlatformTenantTestMutationKey = () => ['setPlatformTenantTest'] as const;
+
+export const getSetPlatformTenantTestMutationOptions = <TError = ErrorResponse | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantTest>>, TError,SetPlatformTenantTestMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantTest>>, TError,SetPlatformTenantTestMutationVariables, TContext> => {
+
+const mutationKey = getSetPlatformTenantTestMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformTenantTest>>, SetPlatformTenantTestMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setPlatformTenantTest(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPlatformTenantTestMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformTenantTest>>>
+    export type SetPlatformTenantTestMutationBody = SetTestTenantRequest
+    export type SetPlatformTenantTestMutationError = ErrorResponse | void
+    export type SetPlatformTenantTestMutationVariables = {id: string;data: SetTestTenantRequest}
+
+    /**
+ * @summary Пометить арендатора тестовым
+ */
+export const useSetPlatformTenantTest = <TError = ErrorResponse | void,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantTest>>, TError,SetPlatformTenantTestMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPlatformTenantTest>>,
+        TError,
+        SetPlatformTenantTestMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPlatformTenantTestMutationOptions(options), queryClient);
     }
 
 export type setPlatformTenantStatusResponse200 = {
@@ -23601,270 +23724,6 @@ export const useSetPaymentRules = <TError = ErrorResponse,
       return useMutation(getSetPaymentRulesMutationOptions(options), queryClient);
     }
 
-export type getWhatsappPackageResponse200 = {
-  data: WhatsappPackageDto
-  status: 200
-}
-
-export type getWhatsappPackageResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type getWhatsappPackageResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type getWhatsappPackageResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type getWhatsappPackageResponseSuccess = (getWhatsappPackageResponse200) & {
-  headers: Headers;
-};
-export type getWhatsappPackageResponseError = (getWhatsappPackageResponse400 | getWhatsappPackageResponse404 | getWhatsappPackageResponse500) & {
-  headers: Headers;
-};
-
-export type getWhatsappPackageResponse = (getWhatsappPackageResponseSuccess | getWhatsappPackageResponseError)
-
-export const getGetWhatsappPackageUrl = () => {
-
-
-
-
-  return `/api/tenant/packages/whatsapp`
-}
-
-/**
- * Кабинет клиента работает у арендатора по умолчанию; приём заявок из мессенджера с разбором текста — отдельный платный пакет. Состояние показывается администратору арендатора, потому что без него он ищет неполадку в подключении номера, тогда как номер тут ни при чём: сообщения не принимаются вовсе.
- *
- * **Как проверить вручную**
- *
- * 1. Войти администратором (`77010000101`), вызвать метод — у нового арендатора придёт `false`: пакет не подключён, и это обычное состояние, а не признак неполадки.
- * 2. Негативный 403: тот же запрос под менеджером (`77010000102`) — он с пакетом ничего не делает, а знание о том, за что платит компания, к работе с заявками не относится.
- * @summary Подключён ли приём из мессенджера
- */
-export const getWhatsappPackage = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getWhatsappPackageResponse> => {
-
-  return apiRequest<getWhatsappPackageResponse>(getGetWhatsappPackageUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetWhatsappPackageQueryKey = () => {
-    return [
-    `/api/tenant/packages/whatsapp`
-    ] as const;
-    }
-
-
-export const getGetWhatsappPackageQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappPackageQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappPackage>>> = ({ signal }) => getWhatsappPackage({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetWhatsappPackageQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappPackage>>>
-export type GetWhatsappPackageQueryError = ErrorResponse
-
-
-export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getWhatsappPackage>>,
-          TError,
-          Awaited<ReturnType<typeof getWhatsappPackage>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getWhatsappPackage>>,
-          TError,
-          Awaited<ReturnType<typeof getWhatsappPackage>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Подключён ли приём из мессенджера
- */
-
-export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetWhatsappPackageQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type setWhatsappPackageResponse200 = {
-  data: WhatsappPackageDto
-  status: 200
-}
-
-export type setWhatsappPackageResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type setWhatsappPackageResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type setWhatsappPackageResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type setWhatsappPackageResponseSuccess = (setWhatsappPackageResponse200) & {
-  headers: Headers;
-};
-export type setWhatsappPackageResponseError = (setWhatsappPackageResponse400 | setWhatsappPackageResponse404 | setWhatsappPackageResponse500) & {
-  headers: Headers;
-};
-
-export type setWhatsappPackageResponse = (setWhatsappPackageResponseSuccess | setWhatsappPackageResponseError)
-
-export const getSetWhatsappPackageUrl = () => {
-
-
-
-
-  return `/api/tenant/packages/whatsapp`
-}
-
-/**
- * Действие платформы, а не арендатора: пакет платный, счёт за него выставляется вне системы, и включает его тот, кто продал. Администратору арендатора метод недоступен — иначе платная возможность включается бесплатно.
- *
- * Подключение и отключение — одно действие в две стороны: отдельного адреса на отключение нет, иначе к одному полю вели бы два пути.
- *
- * Арендатор берётся из токена, а не из тела: адрес, принимающий чужой идентификатор, стал бы действием над любым арендатором по выбору вызывающего.
- *
- * **Как проверить вручную**
- *
- * 1. Войти администратором платформы, отправить `{"enabled": true}` — ответ `{"enabled": true}`. Прислать вебхук на канал этого арендатора: сообщение принимается и попадает в окно сборки.
- * 2. Отправить `{"enabled": false}` и повторить вебхук — 404, и сообщение не сохранено.
- * 3. Негативный 403: то же тело под администратором арендатора (`77010000101`).
- * @summary Подключить приём из мессенджера
- */
-export const setWhatsappPackage = async (updateWhatsappPackageRequest: UpdateWhatsappPackageRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setWhatsappPackageResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<setWhatsappPackageResponse>(getSetWhatsappPackageUrl(),
-  {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateWhatsappPackageRequest)
-  }
-);}
-
-
-
-
-
-export const getSetWhatsappPackageMutationKey = () => ['setWhatsappPackage'] as const;
-
-export const getSetWhatsappPackageMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWhatsappPackage>>, TError,SetWhatsappPackageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof setWhatsappPackage>>, TError,SetWhatsappPackageMutationVariables, TContext> => {
-
-const mutationKey = getSetWhatsappPackageMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setWhatsappPackage>>, SetWhatsappPackageMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  setWhatsappPackage(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SetWhatsappPackageMutationResult = NonNullable<Awaited<ReturnType<typeof setWhatsappPackage>>>
-    export type SetWhatsappPackageMutationBody = UpdateWhatsappPackageRequest
-    export type SetWhatsappPackageMutationError = ErrorResponse
-    export type SetWhatsappPackageMutationVariables = {data: UpdateWhatsappPackageRequest}
-
-    /**
- * @summary Подключить приём из мессенджера
- */
-export const useSetWhatsappPackage = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setWhatsappPackage>>, TError,SetWhatsappPackageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof setWhatsappPackage>>,
-        TError,
-        SetWhatsappPackageMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSetWhatsappPackageMutationOptions(options), queryClient);
-    }
-
 export type getMessengerRulesResponse200 = {
   data: MessengerRulesDto
   status: 200
@@ -24573,7 +24432,7 @@ export const getUploadMyPhotoUrl = () => {
 }
 
 /**
- * Кладёт фото в хранилище арендатора и заменяет прежнее — оно снимается из хранилища. JPEG, PNG или WebP до 5 МБ; тип — по содержимому файла, а не по заголовку. Фото видно только внутри кабинета. Без хранилища — отказ хранилища (`STORAGE_NOT_CONFIGURED`); показывать ли кнопку, говорит `canUploadFiles` в профиле.
+ * Кладёт фото в хранилище арендатора и заменяет прежнее — оно снимается из хранилища. JPEG, PNG или WebP до 5 МБ; тип — по содержимому файла, а не по заголовку. Фото видно только внутри кабинета. Без хранилища — отказ хранилища (`STORAGE_S3_NOT_CONNECTED`); показывать ли кнопку, говорит `canUploadFiles` в профиле.
  *
  * **Как проверить вручную**
  *
@@ -25846,7 +25705,7 @@ export const getUploadCabinetPhotoUrl = () => {
  *
  * 1. Подключить Google Диск в «Хранилище», отправить JPEG полем `file` — в ответе `fileId` и `url`.
  * 2. Опубликовать дизайн с `"photo": {"fileId": "…"}` — `GET` вернёт то же фото.
- * 3. Негативный 409: без подключённого хранилища — `STORAGE_NOT_CONFIGURED`.
+ * 3. Негативный 409: без подключённого хранилища — `STORAGE_S3_NOT_CONNECTED`.
  * 4. Негативный 413: файл больше 8 МБ.
  * 5. Негативный 403: менеджером без права «Дизайн кабинета».
  * @summary Загрузить фото фона кабинета клиента
@@ -41688,9 +41547,9 @@ export const getUploadItemVideoUrl = (itemId: string,) => {
 }
 
 /**
- * Ролик уходит в хранилище арендатора (Google Диск, папка «Каталог/<артикул>») потоком, а в карточку встаёт медиа с `kind` = `VIDEO`, `source` = `UPLOAD` и `url` — адресом просмотрщика Диска `https://drive.google.com/file/d/…/preview`: так же, как ролик, вставленный ссылкой на Диск.
+ * Ролик уходит в хранилище платформы (бакет R2, ключ `t/<арендатор>/catalog/<артикул>/…`) потоком, а в карточку встаёт медиа с `kind` = `VIDEO`, `source` = `UPLOAD` и `url` — адресом файла в CDN `https://img.qorder-cdn.com/…`.
  *
- * Тело запроса — сам файл, без `multipart`: ролик весит сотни мегабайт, и разбор формы держал бы его на сервере целиком. Обязателен `Content-Length`. До 200 МБ, только MP4, MOV и WebM — по первым байтам файла, а не по заголовку. Google показывает ролик через несколько минут после загрузки, пока готовит его к показу.
+ * Тело запроса — сам файл, без `multipart`: ролик весит сотни мегабайт, и разбор формы держал бы его на сервере целиком. Обязателен `Content-Length`. До 200 МБ, только MP4, MOV и WebM — по первым байтам файла, а не по заголовку. Ролик доступен сразу: подготовки к показу у бакета нет.
  *
  * **Как проверить вручную**
  *
@@ -41698,7 +41557,7 @@ export const getUploadItemVideoUrl = (itemId: string,) => {
  * 2. Отправить `PUT` с телом — файлом MP4 и `Content-Type: video/mp4`. Ответ 201: `kind` = `VIDEO`, `source` = `UPLOAD`.
  * 3. Негативный 415 `CATALOG_VIDEO_UNSUPPORTED`: текстовый файл с заголовком `video/mp4`.
  * 4. Негативный 413 `CATALOG_VIDEO_TOO_LARGE`: файл больше 200 МБ.
- * 5. Негативный 409 `STORAGE_NOT_CONFIGURED`: у арендатора не выбрано хранилище.
+ * 5. Негативный 409 `STORAGE_S3_NOT_CONNECTED`: бакет платформы не настроен.
  * @summary Загрузить ролик позиции файлом
  */
 export const uploadItemVideo = async (itemId: string,
@@ -44904,224 +44763,6 @@ export const useReceiveWahaEvent = <TError = ErrorResponse,
       return useMutation(getReceiveWahaEventMutationOptions(options), queryClient);
     }
 
-export type issueStorageLinkResponse201 = {
-  data: ConnectLinkDto
-  status: 201
-}
-
-export type issueStorageLinkResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type issueStorageLinkResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type issueStorageLinkResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type issueStorageLinkResponseSuccess = (issueStorageLinkResponse201) & {
-  headers: Headers;
-};
-export type issueStorageLinkResponseError = (issueStorageLinkResponse400 | issueStorageLinkResponse404 | issueStorageLinkResponse500) & {
-  headers: Headers;
-};
-
-export type issueStorageLinkResponse = (issueStorageLinkResponseSuccess | issueStorageLinkResponseError)
-
-export const getIssueStorageLinkUrl = () => {
-
-
-
-
-  return `/api/tenant/storage/google/link`
-}
-
-/**
- * Одноразовая ссылка на 72 часа. Её открывает владелец Google-аккаунта магазина — без входа в Q-Order — и нажимает «Разрешить». Нужна и платформе: admin выдаёт ссылку с заголовком `X-QO-Tenant` и пересылает её арендатору. Новая ссылка гасит прежнюю неиспользованную. Доступ запрашивается только к файлам, которые создаёт Q-Order (`drive.file`), а не ко всему Диску.
- *
- * **Как проверить вручную**
- *
- * 1. Вызвать метод администратором — `201`, в ответе `url` и `expiresAt`; открыть `url` в браузере — окно согласия Google.
- * 2. Негативный 403: тот же запрос под менеджером (`77010000102`).
- * @summary Выдать ссылку подключения Google Диска
- */
-export const issueStorageLink = async ( options?: Parameters<typeof apiRequest>[1]): Promise<issueStorageLinkResponse> => {
-
-  return apiRequest<issueStorageLinkResponse>(getIssueStorageLinkUrl(),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
-
-export const getIssueStorageLinkMutationKey = () => ['issueStorageLink'] as const;
-
-export const getIssueStorageLinkMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueStorageLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof issueStorageLink>>, TError,void, TContext> => {
-
-const mutationKey = getIssueStorageLinkMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof issueStorageLink>>, void> = () => {
-
-
-          return  issueStorageLink(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type IssueStorageLinkMutationResult = NonNullable<Awaited<ReturnType<typeof issueStorageLink>>>
-
-    export type IssueStorageLinkMutationError = ErrorResponse
-
-
-    /**
- * @summary Выдать ссылку подключения Google Диска
- */
-export const useIssueStorageLink = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueStorageLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof issueStorageLink>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getIssueStorageLinkMutationOptions(options), queryClient);
-    }
-
-export type revokeStorageLinkResponse204 = {
-  data: void
-  status: 204
-}
-
-export type revokeStorageLinkResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type revokeStorageLinkResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type revokeStorageLinkResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type revokeStorageLinkResponseSuccess = (revokeStorageLinkResponse204) & {
-  headers: Headers;
-};
-export type revokeStorageLinkResponseError = (revokeStorageLinkResponse400 | revokeStorageLinkResponse404 | revokeStorageLinkResponse500) & {
-  headers: Headers;
-};
-
-export type revokeStorageLinkResponse = (revokeStorageLinkResponseSuccess | revokeStorageLinkResponseError)
-
-export const getRevokeStorageLinkUrl = () => {
-
-
-
-
-  return `/api/tenant/storage/google/link`
-}
-
-/**
- * Если ссылка ушла не тому человеку. Уже подключённый Диск не трогается.
- *
- * **Как проверить вручную**
- *
- * 1. Выдать ссылку, вызвать метод — `204`; открыть ссылку — страница «Ссылка недействительна».
- * 2. Негативный 403: тот же запрос под менеджером (`77010000102`).
- * @summary Отозвать ссылку подключения
- */
-export const revokeStorageLink = async ( options?: Parameters<typeof apiRequest>[1]): Promise<revokeStorageLinkResponse> => {
-
-  return apiRequest<revokeStorageLinkResponse>(getRevokeStorageLinkUrl(),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getRevokeStorageLinkMutationKey = () => ['revokeStorageLink'] as const;
-
-export const getRevokeStorageLinkMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeStorageLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof revokeStorageLink>>, TError,void, TContext> => {
-
-const mutationKey = getRevokeStorageLinkMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof revokeStorageLink>>, void> = () => {
-
-
-          return  revokeStorageLink(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RevokeStorageLinkMutationResult = NonNullable<Awaited<ReturnType<typeof revokeStorageLink>>>
-
-    export type RevokeStorageLinkMutationError = ErrorResponse
-
-
-    /**
- * @summary Отозвать ссылку подключения
- */
-export const useRevokeStorageLink = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof revokeStorageLink>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof revokeStorageLink>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getRevokeStorageLinkMutationOptions(options), queryClient);
-    }
-
 export type listStaffResponse200 = {
   data: StaffMemberDto[]
   status: 200
@@ -46605,7 +46246,7 @@ export const getGiftSubscriptionDaysUrl = (id: string,) => {
 }
 
 /**
- * Сдвигает конец пробного или оплаченного периода на N дней (1–90); «только чтение» снимается. Причина обязательна, пишется в журнал.
+ * Сдвигает конец пробного или оплаченного периода на N дней (1–3650); «только чтение» снимается. Оплата картой выключена — продлевается пробный период арендатора; без пробного — 409. Отрицательные дни сокращают пробный от его конца (ошибочно подаренное): только в пробном (иначе 409 `WRONG_STATE`) и не раньше завтра (иначе 409 `TRIAL_CUT_TOO_FAR`). Причина обязательна, пишется в журнал.
  *
  * **Как проверить вручную**
  *
@@ -47614,491 +47255,6 @@ export const usePublishNews = <TError = ErrorResponse | NewsDto,
         TContext
       > => {
       return useMutation(getPublishNewsMutationOptions(options), queryClient);
-    }
-
-export type requestWhatsappPackageResponse200 = {
-  data: WhatsappPackageDto
-  status: 200
-}
-
-export type requestWhatsappPackageResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type requestWhatsappPackageResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type requestWhatsappPackageResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type requestWhatsappPackageResponseSuccess = (requestWhatsappPackageResponse200) & {
-  headers: Headers;
-};
-export type requestWhatsappPackageResponseError = (requestWhatsappPackageResponse400 | requestWhatsappPackageResponse404 | requestWhatsappPackageResponse500) & {
-  headers: Headers;
-};
-
-export type requestWhatsappPackageResponse = (requestWhatsappPackageResponseSuccess | requestWhatsappPackageResponseError)
-
-export const getRequestWhatsappPackageUrl = () => {
-
-
-
-
-  return `/api/tenant/packages/whatsapp/request`
-}
-
-/**
- * Действие арендатора: он решает подключиться, а платформа отвечает счётом. Раньше подключение жило вне системы — арендатор писал менеджеру, тот правил настройку, — и следа от этого не оставалось нигде.
- *
- * Повторная подача при открытой заявке возвращает её же, а не заводит вторую: два счёта за одно и то же превращаются в спор о том, какой из них оплачен.
- *
- * **Как проверить вручную**
- *
- * 1. Войти администратором (`77010000101`), вызвать метод — придёт заявка в состоянии `REQUESTED`, приём при этом всё ещё выключен.
- * 2. Вызвать второй раз — состояние и идентификатор те же: вторая заявка не заводится.
- * @summary Подать заявку на подключение
- */
-export const requestWhatsappPackage = async ( options?: Parameters<typeof apiRequest>[1]): Promise<requestWhatsappPackageResponse> => {
-
-  return apiRequest<requestWhatsappPackageResponse>(getRequestWhatsappPackageUrl(),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
-
-export const getRequestWhatsappPackageMutationKey = () => ['requestWhatsappPackage'] as const;
-
-export const getRequestWhatsappPackageMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWhatsappPackage>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof requestWhatsappPackage>>, TError,void, TContext> => {
-
-const mutationKey = getRequestWhatsappPackageMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof requestWhatsappPackage>>, void> = () => {
-
-
-          return  requestWhatsappPackage(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type RequestWhatsappPackageMutationResult = NonNullable<Awaited<ReturnType<typeof requestWhatsappPackage>>>
-
-    export type RequestWhatsappPackageMutationError = ErrorResponse
-
-
-    /**
- * @summary Подать заявку на подключение
- */
-export const useRequestWhatsappPackage = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestWhatsappPackage>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof requestWhatsappPackage>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getRequestWhatsappPackageMutationOptions(options), queryClient);
-    }
-
-export type markWhatsappPaidResponse200 = {
-  data: WhatsappPackageDto
-  status: 200
-}
-
-export type markWhatsappPaidResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type markWhatsappPaidResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type markWhatsappPaidResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type markWhatsappPaidResponseSuccess = (markWhatsappPaidResponse200) & {
-  headers: Headers;
-};
-export type markWhatsappPaidResponseError = (markWhatsappPaidResponse400 | markWhatsappPaidResponse404 | markWhatsappPaidResponse500) & {
-  headers: Headers;
-};
-
-export type markWhatsappPaidResponse = (markWhatsappPaidResponseSuccess | markWhatsappPaidResponseError)
-
-export const getMarkWhatsappPaidUrl = () => {
-
-
-
-
-  return `/api/tenant/packages/whatsapp/paid`
-}
-
-/**
- * Платёжного шлюза нет: деньги приходят мимо системы, и признать их поступившими может только человек, видевший выписку. Поэтому действие за платформой.
- *
- * Включение — часть этого же действия, а не отдельная кнопка: пакет становится рабочим от денег, и разведи их по двум нажатиям — однажды оплату отметят, а включить забудут.
- *
- * **Как проверить вручную**
- *
- * 1. Администратором платформы вызвать метод по выставленному счёту — состояние `PAID`, `enabled` становится `true`. Прислать вебхук на канал этого арендатора: сообщение принимается.
- * 2. Негативный 409: вызов до выставления счёта — платить по несуществующему документу нельзя.
- * 3. Негативный 403: тот же запрос администратором арендатора.
- * @summary Признать оплату и включить пакет
- */
-export const markWhatsappPaid = async ( options?: Parameters<typeof apiRequest>[1]): Promise<markWhatsappPaidResponse> => {
-
-  return apiRequest<markWhatsappPaidResponse>(getMarkWhatsappPaidUrl(),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
-
-export const getMarkWhatsappPaidMutationKey = () => ['markWhatsappPaid'] as const;
-
-export const getMarkWhatsappPaidMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markWhatsappPaid>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof markWhatsappPaid>>, TError,void, TContext> => {
-
-const mutationKey = getMarkWhatsappPaidMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markWhatsappPaid>>, void> = () => {
-
-
-          return  markWhatsappPaid(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type MarkWhatsappPaidMutationResult = NonNullable<Awaited<ReturnType<typeof markWhatsappPaid>>>
-
-    export type MarkWhatsappPaidMutationError = ErrorResponse
-
-
-    /**
- * @summary Признать оплату и включить пакет
- */
-export const useMarkWhatsappPaid = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markWhatsappPaid>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof markWhatsappPaid>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getMarkWhatsappPaidMutationOptions(options), queryClient);
-    }
-
-export type issueWhatsappInvoiceResponse200 = {
-  data: WhatsappPackageDto
-  status: 200
-}
-
-export type issueWhatsappInvoiceResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type issueWhatsappInvoiceResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type issueWhatsappInvoiceResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type issueWhatsappInvoiceResponseSuccess = (issueWhatsappInvoiceResponse200) & {
-  headers: Headers;
-};
-export type issueWhatsappInvoiceResponseError = (issueWhatsappInvoiceResponse400 | issueWhatsappInvoiceResponse404 | issueWhatsappInvoiceResponse500) & {
-  headers: Headers;
-};
-
-export type issueWhatsappInvoiceResponse = (issueWhatsappInvoiceResponseSuccess | issueWhatsappInvoiceResponseError)
-
-export const getIssueWhatsappInvoiceUrl = () => {
-
-
-
-
-  return `/api/tenant/packages/whatsapp/invoice`
-}
-
-/**
- * Цену назначает платформа и фиксирует этим действием: назначенная позже другая выставленный документ не меняет.
- *
- * Налог считается **в том числе**, как и в счёте клиенту: итог равен сумме, а не больше её на ставку. Ставка необязательна — приписать налог тому, кто его не платит, хуже, чем промолчать.
- *
- * Номер счёта сквозной по всем арендаторам и свой у каждого года: это документы одного продавца.
- *
- * **Как проверить вручную**
- *
- * 1. Администратором платформы отправить:
- *
- * ```json
- * {"amount": 45000, "vatRate": 16.00, "currency": "KZT"}
- * ```
- *
- * Ответ: состояние `INVOICED`, `total` равен 45000, `vatAmount` — 4821.43 (налог внутри суммы), номер вида `2026-00001`.
- * 2. Негативный 409: повторный вызов — счёт по заявке уже выставлен.
- * 3. Негативный 403: тот же запрос администратором арендатора.
- * @summary Выставить счёт по заявке
- */
-export const issueWhatsappInvoice = async (issueServiceInvoiceRequest: IssueServiceInvoiceRequest, options?: Parameters<typeof apiRequest>[1]): Promise<issueWhatsappInvoiceResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<issueWhatsappInvoiceResponse>(getIssueWhatsappInvoiceUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(issueServiceInvoiceRequest)
-  }
-);}
-
-
-
-
-
-export const getIssueWhatsappInvoiceMutationKey = () => ['issueWhatsappInvoice'] as const;
-
-export const getIssueWhatsappInvoiceMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueWhatsappInvoice>>, TError,IssueWhatsappInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof issueWhatsappInvoice>>, TError,IssueWhatsappInvoiceMutationVariables, TContext> => {
-
-const mutationKey = getIssueWhatsappInvoiceMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof issueWhatsappInvoice>>, IssueWhatsappInvoiceMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  issueWhatsappInvoice(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type IssueWhatsappInvoiceMutationResult = NonNullable<Awaited<ReturnType<typeof issueWhatsappInvoice>>>
-    export type IssueWhatsappInvoiceMutationBody = IssueServiceInvoiceRequest
-    export type IssueWhatsappInvoiceMutationError = ErrorResponse
-    export type IssueWhatsappInvoiceMutationVariables = {data: IssueServiceInvoiceRequest}
-
-    /**
- * @summary Выставить счёт по заявке
- */
-export const useIssueWhatsappInvoice = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof issueWhatsappInvoice>>, TError,IssueWhatsappInvoiceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof issueWhatsappInvoice>>,
-        TError,
-        IssueWhatsappInvoiceMutationVariables,
-        TContext
-      > => {
-      return useMutation(getIssueWhatsappInvoiceMutationOptions(options), queryClient);
-    }
-
-export type cancelWhatsappRequestResponse200 = {
-  data: WhatsappPackageDto
-  status: 200
-}
-
-export type cancelWhatsappRequestResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type cancelWhatsappRequestResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type cancelWhatsappRequestResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type cancelWhatsappRequestResponseSuccess = (cancelWhatsappRequestResponse200) & {
-  headers: Headers;
-};
-export type cancelWhatsappRequestResponseError = (cancelWhatsappRequestResponse400 | cancelWhatsappRequestResponse404 | cancelWhatsappRequestResponse500) & {
-  headers: Headers;
-};
-
-export type cancelWhatsappRequestResponse = (cancelWhatsappRequestResponseSuccess | cancelWhatsappRequestResponseError)
-
-export const getCancelWhatsappRequestUrl = () => {
-
-
-
-
-  return `/api/tenant/packages/whatsapp/cancel`
-}
-
-/**
- * Путь не всегда доходит до денег: арендатор передумал, счёт выписан по ошибке, договорились иначе. Без этого действия открытая заявка держит арендатора навсегда — вторую он подать не может, а закрыть первую нечем.
- *
- * Причина обязательна: закрытая без объяснения заявка через месяц выглядит потерянной.
- *
- * Закрытая заявка не возвращается в поданную — подаётся новая. Иначе номер уже выставленного документа переиспользовался бы.
- *
- * **Как проверить вручную**
- *
- * 1. Администратором платформы отправить `{"reason": "выставлено по ошибке"}` — состояние `CANCELLED`.
- * 2. Администратором арендатора подать заявку заново — она заводится, и это новая заявка со своим счётом.
- * 3. Негативный 409: закрытие, когда открытой заявки нет.
- * @summary Закрыть заявку без оплаты
- */
-export const cancelWhatsappRequest = async (cancelServiceRequestRequest: CancelServiceRequestRequest, options?: Parameters<typeof apiRequest>[1]): Promise<cancelWhatsappRequestResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<cancelWhatsappRequestResponse>(getCancelWhatsappRequestUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(cancelServiceRequestRequest)
-  }
-);}
-
-
-
-
-
-export const getCancelWhatsappRequestMutationKey = () => ['cancelWhatsappRequest'] as const;
-
-export const getCancelWhatsappRequestMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelWhatsappRequest>>, TError,CancelWhatsappRequestMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof cancelWhatsappRequest>>, TError,CancelWhatsappRequestMutationVariables, TContext> => {
-
-const mutationKey = getCancelWhatsappRequestMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelWhatsappRequest>>, CancelWhatsappRequestMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  cancelWhatsappRequest(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CancelWhatsappRequestMutationResult = NonNullable<Awaited<ReturnType<typeof cancelWhatsappRequest>>>
-    export type CancelWhatsappRequestMutationBody = CancelServiceRequestRequest
-    export type CancelWhatsappRequestMutationError = ErrorResponse
-    export type CancelWhatsappRequestMutationVariables = {data: CancelServiceRequestRequest}
-
-    /**
- * @summary Закрыть заявку без оплаты
- */
-export const useCancelWhatsappRequest = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelWhatsappRequest>>, TError,CancelWhatsappRequestMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof cancelWhatsappRequest>>,
-        TError,
-        CancelWhatsappRequestMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCancelWhatsappRequestMutationOptions(options), queryClient);
     }
 
 export type markMyNewsReadResponse204 = {
@@ -52357,14 +51513,14 @@ export const getUploadShowcaseBannerImageUrl = () => {
 }
 
 /**
- * Кладёт картинку в хранилище арендатора (папка «Оформление») и возвращает `fileId` и `url` вида `/api/files/{id}`. Слайд получает картинку сохранением черновика с `imageUrl` = этот `url`. Загруженные раньше и нигде не стоящие картинки снимаются. JPEG, PNG или WebP до 10 МБ; тип — по содержимому файла.
+ * Кладёт картинку в хранилище платформы (бакет R2 за CDN) и возвращает `fileId` и `url` вида `/api/files/{id}`. Слайд получает картинку сохранением черновика с `imageUrl` = этот `url`. Загруженные раньше и нигде не стоящие картинки снимаются. JPEG, PNG или WebP до 10 МБ; тип — по содержимому файла.
  *
  * **Как проверить вручную**
  *
- * 1. Подключить Google Диск, отправить JPEG полем `file` — `fileId` и `url`.
+ * 1. Отправить JPEG полем `file` — `fileId` и `url`.
  * 2. Сохранить черновик со слайдом `imageUrl` = `url` — в ответе `imageSrc` тот же.
  * 3. Негативный 400 `SHOWCASE_BANNER_IMAGE_UNKNOWN`: `imageUrl` с чужим id.
- * 4. Негативный 409: без хранилища — `STORAGE_NOT_CONFIGURED`.
+ * 4. Негативный 409: без хранилища — `STORAGE_S3_NOT_CONNECTED`.
  * @summary Загрузить картинку слайда файлом
  */
 export const uploadShowcaseBannerImage = async (uploadShowcaseBannerImageBody?: UploadShowcaseBannerImageBody, options?: Parameters<typeof apiRequest>[1]): Promise<uploadShowcaseBannerImageResponse> => {
@@ -57212,6 +56368,130 @@ export const useReplyPortalQuestion = <TError = ErrorResponse,
       return useMutation(getReplyPortalQuestionMutationOptions(options), queryClient);
     }
 
+export type uploadPortalQuestionAttachmentResponse201 = {
+  data: QuestionAttachment
+  status: 201
+}
+
+export type uploadPortalQuestionAttachmentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type uploadPortalQuestionAttachmentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type uploadPortalQuestionAttachmentResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type uploadPortalQuestionAttachmentResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type uploadPortalQuestionAttachmentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type uploadPortalQuestionAttachmentResponseSuccess = (uploadPortalQuestionAttachmentResponse201) & {
+  headers: Headers;
+};
+export type uploadPortalQuestionAttachmentResponseError = (uploadPortalQuestionAttachmentResponse400 | uploadPortalQuestionAttachmentResponse404 | uploadPortalQuestionAttachmentResponse413 | uploadPortalQuestionAttachmentResponse415 | uploadPortalQuestionAttachmentResponse500) & {
+  headers: Headers;
+};
+
+export type uploadPortalQuestionAttachmentResponse = (uploadPortalQuestionAttachmentResponseSuccess | uploadPortalQuestionAttachmentResponseError)
+
+export const getUploadPortalQuestionAttachmentUrl = () => {
+
+
+
+
+  return `/api/portal/questions/attachments`
+}
+
+/**
+ * Фото сразу уходит в закрытое хранилище обмена, его `id` прикладывается к вопросу или уточнению (`attachmentIds`, до трёх). JPEG, PNG или WebP до 5 МБ; тип — по содержимому. Хранится 90 дней.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Клиентом отправить PNG полем `file` — 201 с `id`.
+ * 2. Задать вопрос с `attachmentIds: [id]` — в сообщении `attachments[0].url`.
+ * 3. Негативный 415: не снимок. 413: больше 5 МБ.
+ * @summary Загрузить фото к вопросу
+ */
+export const uploadPortalQuestionAttachment = async (uploadPortalQuestionAttachmentBody?: UploadPortalQuestionAttachmentBody, options?: Parameters<typeof apiRequest>[1]): Promise<uploadPortalQuestionAttachmentResponse> => {
+    const formData = new FormData();
+if(uploadPortalQuestionAttachmentBody?.file !== undefined) {
+ formData.append(`file`, uploadPortalQuestionAttachmentBody.file);
+ }
+
+  return apiRequest<uploadPortalQuestionAttachmentResponse>(getUploadPortalQuestionAttachmentUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadPortalQuestionAttachmentMutationKey = () => ['uploadPortalQuestionAttachment'] as const;
+
+export const getUploadPortalQuestionAttachmentMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadPortalQuestionAttachment>>, TError,UploadPortalQuestionAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadPortalQuestionAttachment>>, TError,UploadPortalQuestionAttachmentMutationVariables, TContext> => {
+
+const mutationKey = getUploadPortalQuestionAttachmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadPortalQuestionAttachment>>, UploadPortalQuestionAttachmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadPortalQuestionAttachment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadPortalQuestionAttachmentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadPortalQuestionAttachment>>>
+    export type UploadPortalQuestionAttachmentMutationBody = UploadPortalQuestionAttachmentBody | undefined
+    export type UploadPortalQuestionAttachmentMutationError = ErrorResponse
+    export type UploadPortalQuestionAttachmentMutationVariables = {data?: UploadPortalQuestionAttachmentBody}
+
+    /**
+ * @summary Загрузить фото к вопросу
+ */
+export const useUploadPortalQuestionAttachment = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadPortalQuestionAttachment>>, TError,UploadPortalQuestionAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadPortalQuestionAttachment>>,
+        TError,
+        UploadPortalQuestionAttachmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadPortalQuestionAttachmentMutationOptions(options), queryClient);
+    }
+
 export type issuePortalPhoneCodeResponse200 = {
   data: PhoneCodeDto
   status: 200
@@ -58786,6 +58066,130 @@ export const useReadPortalNotification = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getReadPortalNotificationMutationOptions(options), queryClient);
+    }
+
+export type previewPortalLinkImageResponse200 = {
+  data: string
+  status: 200
+}
+
+export type previewPortalLinkImageResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type previewPortalLinkImageResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type previewPortalLinkImageResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type previewPortalLinkImageResponseSuccess = (previewPortalLinkImageResponse200) & {
+  headers: Headers;
+};
+export type previewPortalLinkImageResponseError = (previewPortalLinkImageResponse400 | previewPortalLinkImageResponse404 | previewPortalLinkImageResponse500) & {
+  headers: Headers;
+};
+
+export type previewPortalLinkImageResponse = (previewPortalLinkImageResponseSuccess | previewPortalLinkImageResponseError)
+
+export const getPreviewPortalLinkImageUrl = () => {
+
+
+
+
+  return `/api/portal/media/link-preview`
+}
+
+/**
+ * То же, что `POST /api/media/link-preview`, для клиента кабинета (фото к отзыву).
+ *
+ * **Как проверить вручную**
+ *
+ * 1. С токеном клиента и `X-Supplier-Id` прислать `{"url": "https://…/photo.jpg"}` — 200 и картинка.
+ * 2. Негативный 400 `MEDIA_LINK_INSECURE`: `https://169.254.169.254/`.
+ * 3. Негативный 429 `MEDIA_LINK_TOO_MANY`: 21-й запрос за минуту (предел общий с рабочим местом).
+ * @summary Картинка по ссылке — предпросмотр в кабинете
+ */
+export const previewPortalLinkImage = async (mediaLinkRequest: MediaLinkRequest, options?: Parameters<typeof apiRequest>[1]): Promise<previewPortalLinkImageResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<previewPortalLinkImageResponse>(getPreviewPortalLinkImageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(mediaLinkRequest)
+  }
+);}
+
+
+
+
+
+export const getPreviewPortalLinkImageMutationKey = () => ['previewPortalLinkImage'] as const;
+
+export const getPreviewPortalLinkImageMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewPortalLinkImage>>, TError,PreviewPortalLinkImageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewPortalLinkImage>>, TError,PreviewPortalLinkImageMutationVariables, TContext> => {
+
+const mutationKey = getPreviewPortalLinkImageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewPortalLinkImage>>, PreviewPortalLinkImageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewPortalLinkImage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewPortalLinkImageMutationResult = NonNullable<Awaited<ReturnType<typeof previewPortalLinkImage>>>
+    export type PreviewPortalLinkImageMutationBody = MediaLinkRequest
+    export type PreviewPortalLinkImageMutationError = ErrorResponse
+    export type PreviewPortalLinkImageMutationVariables = {data: MediaLinkRequest}
+
+    /**
+ * @summary Картинка по ссылке — предпросмотр в кабинете
+ */
+export const usePreviewPortalLinkImage = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewPortalLinkImage>>, TError,PreviewPortalLinkImageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewPortalLinkImage>>,
+        TError,
+        PreviewPortalLinkImageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewPortalLinkImageMutationOptions(options), queryClient);
     }
 
 export type submitSupplierLeadResponse204 = {
@@ -64753,6 +64157,141 @@ export const useInviteByPhone = <TError = ErrorResponse | InvitationDto,
       return useMutation(getInviteByPhoneMutationOptions(options), queryClient);
     }
 
+export type previewLinkImageResponse200 = {
+  data: string
+  status: 200
+}
+
+export type previewLinkImageResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type previewLinkImageResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type previewLinkImageResponse413 = {
+  data: string
+  status: 413
+}
+
+export type previewLinkImageResponse429 = {
+  data: string
+  status: 429
+}
+
+export type previewLinkImageResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type previewLinkImageResponseSuccess = (previewLinkImageResponse200) & {
+  headers: Headers;
+};
+export type previewLinkImageResponseError = (previewLinkImageResponse400 | previewLinkImageResponse404 | previewLinkImageResponse413 | previewLinkImageResponse429 | previewLinkImageResponse500) & {
+  headers: Headers;
+};
+
+export type previewLinkImageResponse = (previewLinkImageResponseSuccess | previewLinkImageResponseError)
+
+export const getPreviewLinkImageUrl = () => {
+
+
+
+
+  return `/api/media/link-preview`
+}
+
+/**
+ * Сервер скачивает картинку по ссылке (Google Диск, Dropbox, OneDrive или прямой https-адрес) и отдаёт её байтами. Экран показывает именно её и по «Сохранить» загружает эти байты обычной загрузкой файла: у нас хранится копия, а не чужой адрес (решение Р8). Ничего не сохраняется. Только https, без адресов внутренней сети, до 10 МБ, 10 секунд; одному человеку — не больше 20 предпросмотров в минуту.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Прислать `{"url": "https://…/photo.jpg"}` — 200 и картинка.
+ * 2. Негативный 400 `MEDIA_LINK_INSECURE`: `https://127.0.0.1/x.png`, `https://169.254.169.254/`.
+ * 3. Негативный 400 `MEDIA_LINK_NOT_IMAGE`: ссылка на страницу сайта.
+ * 4. Негативный 429 `MEDIA_LINK_TOO_MANY`: 21-й запрос за минуту от одного человека.
+ * @summary Картинка по ссылке — для предпросмотра
+ */
+export const previewLinkImage = async (mediaLinkRequest: MediaLinkRequest, options?: Parameters<typeof apiRequest>[1]): Promise<previewLinkImageResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<previewLinkImageResponse>(getPreviewLinkImageUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(mediaLinkRequest)
+  }
+);}
+
+
+
+
+
+export const getPreviewLinkImageMutationKey = () => ['previewLinkImage'] as const;
+
+export const getPreviewLinkImageMutationOptions = <TError = ErrorResponse | string,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewLinkImage>>, TError,PreviewLinkImageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewLinkImage>>, TError,PreviewLinkImageMutationVariables, TContext> => {
+
+const mutationKey = getPreviewLinkImageMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewLinkImage>>, PreviewLinkImageMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  previewLinkImage(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewLinkImageMutationResult = NonNullable<Awaited<ReturnType<typeof previewLinkImage>>>
+    export type PreviewLinkImageMutationBody = MediaLinkRequest
+    export type PreviewLinkImageMutationError = ErrorResponse | string
+    export type PreviewLinkImageMutationVariables = {data: MediaLinkRequest}
+
+    /**
+ * @summary Картинка по ссылке — для предпросмотра
+ */
+export const usePreviewLinkImage = <TError = ErrorResponse | string,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewLinkImage>>, TError,PreviewLinkImageMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewLinkImage>>,
+        TError,
+        PreviewLinkImageMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewLinkImageMutationOptions(options), queryClient);
+    }
+
 export type listManagerCustomersResponse200 = {
   data: ManagerCustomersDto[]
   status: 200
@@ -70041,6 +69580,130 @@ export const useAcceptDraft = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getAcceptDraftMutationOptions(options), queryClient);
+    }
+
+export type uploadInquiryAttachmentResponse201 = {
+  data: StockPhotoDto
+  status: 201
+}
+
+export type uploadInquiryAttachmentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type uploadInquiryAttachmentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type uploadInquiryAttachmentResponse413 = {
+  data: ErrorResponse
+  status: 413
+}
+
+export type uploadInquiryAttachmentResponse415 = {
+  data: ErrorResponse
+  status: 415
+}
+
+export type uploadInquiryAttachmentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type uploadInquiryAttachmentResponseSuccess = (uploadInquiryAttachmentResponse201) & {
+  headers: Headers;
+};
+export type uploadInquiryAttachmentResponseError = (uploadInquiryAttachmentResponse400 | uploadInquiryAttachmentResponse404 | uploadInquiryAttachmentResponse413 | uploadInquiryAttachmentResponse415 | uploadInquiryAttachmentResponse500) & {
+  headers: Headers;
+};
+
+export type uploadInquiryAttachmentResponse = (uploadInquiryAttachmentResponseSuccess | uploadInquiryAttachmentResponseError)
+
+export const getUploadInquiryAttachmentUrl = () => {
+
+
+
+
+  return `/api/drafts/inquiry-attachments`
+}
+
+/**
+ * Фото сразу уходит в закрытое хранилище обмена, его `fileId` прикладывается к ответу (`attachmentIds` в `POST /{id}/answer`, до трёх). JPEG, PNG или WebP до 5 МБ. Клиент видит фото в своей ветке вопросов; хранится 90 дней.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Менеджером отправить PNG полем `file` — 201 с `fileId`.
+ * 2. Ответить на вопрос с `attachmentIds: [fileId]` — в сообщении `attachments[0].url`.
+ * 3. Негативный 415: не снимок.
+ * @summary Загрузить фото к ответу клиенту
+ */
+export const uploadInquiryAttachment = async (uploadInquiryAttachmentBody?: UploadInquiryAttachmentBody, options?: Parameters<typeof apiRequest>[1]): Promise<uploadInquiryAttachmentResponse> => {
+    const formData = new FormData();
+if(uploadInquiryAttachmentBody?.file !== undefined) {
+ formData.append(`file`, uploadInquiryAttachmentBody.file);
+ }
+
+  return apiRequest<uploadInquiryAttachmentResponse>(getUploadInquiryAttachmentUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadInquiryAttachmentMutationKey = () => ['uploadInquiryAttachment'] as const;
+
+export const getUploadInquiryAttachmentMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadInquiryAttachment>>, TError,UploadInquiryAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadInquiryAttachment>>, TError,UploadInquiryAttachmentMutationVariables, TContext> => {
+
+const mutationKey = getUploadInquiryAttachmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadInquiryAttachment>>, UploadInquiryAttachmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadInquiryAttachment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadInquiryAttachmentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadInquiryAttachment>>>
+    export type UploadInquiryAttachmentMutationBody = UploadInquiryAttachmentBody | undefined
+    export type UploadInquiryAttachmentMutationError = ErrorResponse
+    export type UploadInquiryAttachmentMutationVariables = {data?: UploadInquiryAttachmentBody}
+
+    /**
+ * @summary Загрузить фото к ответу клиенту
+ */
+export const useUploadInquiryAttachment = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadInquiryAttachment>>, TError,UploadInquiryAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadInquiryAttachment>>,
+        TError,
+        UploadInquiryAttachmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadInquiryAttachmentMutationOptions(options), queryClient);
     }
 
 export type getPickupPointsResponse200 = {
@@ -76855,20 +76518,20 @@ export const getUploadItemMediaUrl = (itemId: string,) => {
 }
 
 /**
- * Снимок уходит в хранилище файлов арендатора (Google Диск арендатора; в базе файлы не хранятся), а в карточку встаёт обычное медиа с `source` = `UPLOAD`, `kind` = `PHOTO` и `url` — постоянным адресом `/api/files/{id}`. Адрес относительный: оба фронта ходят к API тем же origin, что и страница. Новое медиа встаёт в конец карточки, как и добавленное ссылкой.
+ * Снимок уходит в хранилище платформы (бакет R2 за CDN; в базе файлы не хранятся), а в карточку встаёт обычное медиа с `source` = `UPLOAD`, `kind` = `PHOTO` и `url` — постоянным адресом `/api/files/{id}`. Адрес относительный: оба фронта ходят к API тем же origin, что и страница. Новое медиа встаёт в конец карточки, как и добавленное ссылкой.
  *
- * Один файл на запрос — часть `file`: неудачная загрузка одного снимка не роняет остальные. До 10 МБ, только JPEG, PNG и WebP. Тип определяется по первым байтам файла, а не по заголовку и не по имени: переименованный в `.jpg` документ не пройдёт. Права те же, что у добавления ссылкой. Без выбранного хранилища — 409 `STORAGE_NOT_CONFIGURED`, при выбранном S3 Q-Order — 409 `STORAGE_S3_NOT_CONNECTED`: файл тогда добавляют ссылкой.
+ * Один файл на запрос — часть `file`: неудачная загрузка одного снимка не роняет остальные. До 10 МБ, только JPEG, PNG и WebP. Тип определяется по первым байтам файла, а не по заголовку и не по имени: переименованный в `.jpg` документ не пройдёт. Права те же, что у добавления ссылкой. Бакет не настроен — 409 `STORAGE_S3_NOT_CONNECTED`: файл тогда добавляют ссылкой.
  *
  * **Как проверить вручную**
  *
  * 1. Войти администратором (`77010000101`), взять идентификатор позиции.
  * 2. Отправить `multipart/form-data` с частью `file` — снимком JPEG. Ответ 201: `source` = `UPLOAD`, `url` вида `/api/files/…`.
- * 3. Открыть `url` без входа — переадресация на снимок в Google Диске (см. `getFile`).
+ * 3. Открыть `url` без входа — переадресация на снимок в CDN `img.qorder-cdn.com` (см. `getFile`).
  * 4. Негативный 415 `CATALOG_IMAGE_UNSUPPORTED`: текстовый файл под именем `photo.jpg` с заголовком `image/jpeg`.
  * 5. Негативный 413 `CATALOG_IMAGE_TOO_LARGE`: снимок больше 10 МБ.
  * 6. Негативный 400 `CATALOG_MEDIA_LIMIT_EXCEEDED`: двадцать первое медиа позиции.
  * 7. Негативный 404: случайный идентификатор позиции в пути.
- * 8. Негативный 409 `STORAGE_NOT_CONFIGURED`: у арендатора не выбрано хранилище.
+ * 8. Негативный 409 `STORAGE_S3_NOT_CONNECTED`: бакет платформы не настроен.
  * @summary Загрузить фото с компьютера
  */
 export const uploadItemMedia = async (itemId: string,
@@ -79116,11 +78779,11 @@ export const getUploadCatalogCategoryImageUrl = () => {
 }
 
 /**
- * Файл ложится в хранилище арендатора (его Google Диск, папка «Разделы каталога», или общее хранилище). Ответ `url` присылают в `imageUrl` раздела. Брошенные прежние загрузки, которых нет ни у одного раздела, снимаются.
+ * Файл ложится в хранилище платформы (бакет R2 за CDN). Ответ `url` присылают в `imageUrl` раздела. Брошенные прежние загрузки, которых нет ни у одного раздела, снимаются.
  *
  * **Как проверить вручную**
  *
- * 1. Подключить хранилище, отправить JPEG полем `file` — `fileId` и `url`.
+ * 1. Отправить JPEG полем `file` — `fileId` и `url`.
  * 2. `PUT /api/catalog/categories/{id}/image` с этим `url` — у раздела `imageSrc` тот же.
  * 3. Негативный 413: файл больше 10 МБ; 415: не JPEG, PNG или WebP.
  * @summary Загрузить картинку раздела
@@ -81542,6 +81205,142 @@ export function useKeycloakLoginCodeState<TData = Awaited<ReturnType<typeof keyc
 
 
 
+export type getStorageResponse200 = {
+  data: StorageSettingsDto
+  status: 200
+}
+
+export type getStorageResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getStorageResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getStorageResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getStorageResponseSuccess = (getStorageResponse200) & {
+  headers: Headers;
+};
+export type getStorageResponseError = (getStorageResponse400 | getStorageResponse404 | getStorageResponse500) & {
+  headers: Headers;
+};
+
+export type getStorageResponse = (getStorageResponseSuccess | getStorageResponseError)
+
+export const getGetStorageUrl = () => {
+
+
+
+
+  return `/api/tenant/storage`
+}
+
+/**
+ * Файлы лежат в бакетах платформы: каталог — R2 Cloudflare, фото людей и обмен — S3 PS.KZ. Без настроенных бакетов (машина разработчика) `canUpload = false`, и фронты прячут кнопку загрузки. Платформа читает это для арендатора, назвав его заголовком `X-QO-Tenant`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти администратором (`77010000101`) — на сервере `canUpload = true`.
+ * 2. Негативный 403: тот же запрос под менеджером (`77010000102`).
+ * @summary Можно ли загрузить файл
+ */
+export const getStorage = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getStorageResponse> => {
+
+  return apiRequest<getStorageResponse>(getGetStorageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetStorageQueryKey = () => {
+    return [
+    `/api/tenant/storage`
+    ] as const;
+    }
+
+
+export const getGetStorageQueryOptions = <TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetStorageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getStorage>>> = ({ signal }) => getStorage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetStorageQueryResult = NonNullable<Awaited<ReturnType<typeof getStorage>>>
+export type GetStorageQueryError = ErrorResponse
+
+
+export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStorage>>,
+          TError,
+          Awaited<ReturnType<typeof getStorage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getStorage>>,
+          TError,
+          Awaited<ReturnType<typeof getStorage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Можно ли загрузить файл
+ */
+
+export function useGetStorage<TData = Awaited<ReturnType<typeof getStorage>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getStorage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetStorageQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type listStaffLastLoginsResponse200 = {
   data: StaffLastLoginDto[]
   status: 200
@@ -81863,7 +81662,7 @@ export const getGetPlatformTenantSubscriptionUrl = (id: string,) => {
 }
 
 /**
- * То же, что видит владелец, и подаренные дни.
+ * То же, что видит владелец, и подаренные дни. Оплата картой выключена — тариф и пробный период арендатора (`state` `TRIAL` или `ACTIVE`, `trialEndsOn`) и журнал продлений.
  *
  * **Как проверить вручную**
  *
@@ -82362,148 +82161,6 @@ export function useGetPlatformTariffs<TData = Awaited<ReturnType<typeof getPlatf
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPlatformTariffsQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type listPlatformServiceRequestsResponse200 = {
-  data: PlatformServiceRequestDto[]
-  status: 200
-}
-
-export type listPlatformServiceRequestsResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type listPlatformServiceRequestsResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type listPlatformServiceRequestsResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type listPlatformServiceRequestsResponseSuccess = (listPlatformServiceRequestsResponse200) & {
-  headers: Headers;
-};
-export type listPlatformServiceRequestsResponseError = (listPlatformServiceRequestsResponse400 | listPlatformServiceRequestsResponse404 | listPlatformServiceRequestsResponse500) & {
-  headers: Headers;
-};
-
-export type listPlatformServiceRequestsResponse = (listPlatformServiceRequestsResponseSuccess | listPlatformServiceRequestsResponseError)
-
-export const getListPlatformServiceRequestsUrl = () => {
-
-
-
-
-  return `/api/tenant/platform/service-requests`
-}
-
-/**
- * Заявки всех арендаторов одним списком. Наверху те, что ждут хода платформы: поданная заявка (назвать цену) и выставленный счёт (проверить поступление). Ниже — оплаченные и закрытые, между собой по времени подачи.
- *
- * Действия над заявкой живут по адресам пакета и требуют заголовка `X-QO-Tenant`: сам список отвечает на вопрос «с кем работать», а работа идёт уже в кабинете названного арендатора.
- *
- * Второе чтение, намеренно обходящее изоляцию, — по той же причине, что и список арендаторов: заявки одного арендатора не отвечают на вопрос платформы. Обход ограничен полями строки списка: реквизитов продавца и того, кто подал заявку, здесь нет.
- *
- * **Как проверить вручную**
- *
- * 1. Войти сотрудником платформы (`superadmin` в realm `q-order-platform`), вызвать метод — придут заявки всех арендаторов, поданные и со счётом сверху.
- * 2. Подать заявку вторым арендатором — она встанет в начало списка.
- * 3. Выставить по ней счёт и снова открыть список: номер счёта и сумма на месте, строка осталась выше оплаченных.
- * 4. Негативный 403: тот же запрос администратором арендатора.
- * @summary Заявки на пакеты
- */
-export const listPlatformServiceRequests = async ( options?: Parameters<typeof apiRequest>[1]): Promise<listPlatformServiceRequestsResponse> => {
-
-  return apiRequest<listPlatformServiceRequestsResponse>(getListPlatformServiceRequestsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getListPlatformServiceRequestsQueryKey = () => {
-    return [
-    `/api/tenant/platform/service-requests`
-    ] as const;
-    }
-
-
-export const getListPlatformServiceRequestsQueryOptions = <TData = Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getListPlatformServiceRequestsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlatformServiceRequests>>> = ({ signal }) => listPlatformServiceRequests({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type ListPlatformServiceRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof listPlatformServiceRequests>>>
-export type ListPlatformServiceRequestsQueryError = ErrorResponse
-
-
-export function useListPlatformServiceRequests<TData = Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError = ErrorResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPlatformServiceRequests>>,
-          TError,
-          Awaited<ReturnType<typeof listPlatformServiceRequests>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListPlatformServiceRequests<TData = Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof listPlatformServiceRequests>>,
-          TError,
-          Awaited<ReturnType<typeof listPlatformServiceRequests>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useListPlatformServiceRequests<TData = Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Заявки на пакеты
- */
-
-export function useListPlatformServiceRequests<TData = Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformServiceRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getListPlatformServiceRequestsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -83079,6 +82736,142 @@ export function useGetPlatformAddons<TData = Awaited<ReturnType<typeof getPlatfo
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPlatformAddonsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getWhatsappPackageResponse200 = {
+  data: WhatsappPackageDto
+  status: 200
+}
+
+export type getWhatsappPackageResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getWhatsappPackageResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getWhatsappPackageResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getWhatsappPackageResponseSuccess = (getWhatsappPackageResponse200) & {
+  headers: Headers;
+};
+export type getWhatsappPackageResponseError = (getWhatsappPackageResponse400 | getWhatsappPackageResponse404 | getWhatsappPackageResponse500) & {
+  headers: Headers;
+};
+
+export type getWhatsappPackageResponse = (getWhatsappPackageResponseSuccess | getWhatsappPackageResponseError)
+
+export const getGetWhatsappPackageUrl = () => {
+
+
+
+
+  return `/api/tenant/packages/whatsapp`
+}
+
+/**
+ * Кабинет клиента работает у арендатора по умолчанию; приём заявок из мессенджера с разбором текста — отдельный платный пакет. Состояние показывается администратору арендатора, потому что без него он ищет неполадку в подключении номера, тогда как номер тут ни при чём: сообщения не принимаются вовсе.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти администратором (`77010000101`), вызвать метод — у нового арендатора придёт `false`: пакет не подключён, и это обычное состояние, а не признак неполадки.
+ * 2. Негативный 403: тот же запрос под менеджером (`77010000102`) — он с пакетом ничего не делает, а знание о том, за что платит компания, к работе с заявками не относится.
+ * @summary Подключён ли приём из мессенджера
+ */
+export const getWhatsappPackage = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getWhatsappPackageResponse> => {
+
+  return apiRequest<getWhatsappPackageResponse>(getGetWhatsappPackageUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetWhatsappPackageQueryKey = () => {
+    return [
+    `/api/tenant/packages/whatsapp`
+    ] as const;
+    }
+
+
+export const getGetWhatsappPackageQueryOptions = <TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetWhatsappPackageQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getWhatsappPackage>>> = ({ signal }) => getWhatsappPackage({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetWhatsappPackageQueryResult = NonNullable<Awaited<ReturnType<typeof getWhatsappPackage>>>
+export type GetWhatsappPackageQueryError = ErrorResponse
+
+
+export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWhatsappPackage>>,
+          TError,
+          Awaited<ReturnType<typeof getWhatsappPackage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getWhatsappPackage>>,
+          TError,
+          Awaited<ReturnType<typeof getWhatsappPackage>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Подключён ли приём из мессенджера
+ */
+
+export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getWhatsappPackage>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetWhatsappPackageQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -83966,7 +83759,7 @@ export const getGetTenantCapabilitiesUrl = () => {
  * **Как проверить вручную**
  *
  * 1. Войти менеджером (`77010000102`), вызвать метод — у нового арендатора придёт `messengerIntake: false`. Открыть очередь: отбора по каналу и колонки канала нет.
- * 2. Подключить пакет администратором платформы (`setWhatsappPackage`) и повторить — придёт `true`, отбор и колонка вернулись.
+ * 2. Подключить дополнение `WHATSAPP_AI` в подписке арендатора и повторить — придёт `true`, отбор и колонка вернулись.
  * @summary Возможности арендатора
  */
 export const getTenantCapabilities = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getTenantCapabilitiesResponse> => {
@@ -89113,6 +88906,150 @@ export function useGetPortalQuestion<TData = Awaited<ReturnType<typeof getPortal
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPortalQuestionQueryOptions(threadId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPortalQuestionAttachmentResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getPortalQuestionAttachmentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalQuestionAttachmentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalQuestionAttachmentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalQuestionAttachmentResponseSuccess = (getPortalQuestionAttachmentResponse200) & {
+  headers: Headers;
+};
+export type getPortalQuestionAttachmentResponseError = (getPortalQuestionAttachmentResponse400 | getPortalQuestionAttachmentResponse404 | getPortalQuestionAttachmentResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalQuestionAttachmentResponse = (getPortalQuestionAttachmentResponseSuccess | getPortalQuestionAttachmentResponseError)
+
+export const getGetPortalQuestionAttachmentUrl = (threadId: string,
+    fileId: string,) => {
+
+
+
+
+  return `/api/portal/questions/${threadId}/attachments/${fileId}`
+}
+
+/**
+ * Байты вложения — только клиенту, чья это ветка. Адрес — `attachments[].url` сообщения.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Задать вопрос с фото и открыть адрес из `attachments[0].url` — 200, тот же файл.
+ * 2. Негативный 404: тот же файл через другую ветку, чужую ветку или без файла в ней.
+ * @summary Фото из ветки вопроса
+ */
+export const getPortalQuestionAttachment = async (threadId: string,
+    fileId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPortalQuestionAttachmentResponse> => {
+
+  return apiRequest<getPortalQuestionAttachmentResponse>(getGetPortalQuestionAttachmentUrl(threadId,fileId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalQuestionAttachmentQueryKey = (threadId: string,
+    fileId: string,) => {
+    return [
+    `/api/portal/questions/${threadId}/attachments/${fileId}`
+    ] as const;
+    }
+
+
+export const getGetPortalQuestionAttachmentQueryOptions = <TData = Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError = ErrorResponse>(threadId: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalQuestionAttachmentQueryKey(threadId,fileId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalQuestionAttachment>>> = ({ signal }) => getPortalQuestionAttachment(threadId,fileId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: threadId !== null && threadId !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalQuestionAttachmentQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalQuestionAttachment>>>
+export type GetPortalQuestionAttachmentQueryError = ErrorResponse
+
+
+export function useGetPortalQuestionAttachment<TData = Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError = ErrorResponse>(
+ threadId: string,
+    fileId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalQuestionAttachment>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalQuestionAttachment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalQuestionAttachment<TData = Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError = ErrorResponse>(
+ threadId: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalQuestionAttachment>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalQuestionAttachment>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalQuestionAttachment<TData = Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError = ErrorResponse>(
+ threadId: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Фото из ветки вопроса
+ */
+
+export function useGetPortalQuestionAttachment<TData = Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError = ErrorResponse>(
+ threadId: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalQuestionAttachment>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalQuestionAttachmentQueryOptions(threadId,fileId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -98466,6 +98403,11 @@ export function usePreviewHandover<TData = Awaited<ReturnType<typeof previewHand
 
 
 
+export type getFileResponse200 = {
+  data: void
+  status: 200
+}
+
 export type getFileResponse302 = {
   data: void
   status: 302
@@ -98486,12 +98428,14 @@ export type getFileResponse500 = {
   status: 500
 }
 
-;
+export type getFileResponseSuccess = (getFileResponse200) & {
+  headers: Headers;
+};
 export type getFileResponseError = (getFileResponse302 | getFileResponse400 | getFileResponse404 | getFileResponse500) & {
   headers: Headers;
 };
 
-export type getFileResponse = (getFileResponseError)
+export type getFileResponse = (getFileResponseSuccess | getFileResponseError)
 
 export const getGetFileUrl = (fileId: string,
     params?: GetFileParams,) => {
@@ -98510,12 +98454,14 @@ export const getGetFileUrl = (fileId: string,
 }
 
 /**
- * Открыт без входа: файл показывает тег картинки, а он токена не несёт. Ответ — переадресация 302 к провайдеру (Google Диск арендатора), байты через сервер не идут. Адрес — случайный идентификатор, списка файлов нет.
+ * Открытый файл — без входа: его показывает тег картинки, а он токена не несёт. Закрытый (фото сотрудника, снимок склада, квитанция, вложение вопроса) — только сотруднику своего арендатора с токеном; без входа и чужому — 404. Байты через api не идут: каталог — переадресация 302 в CDN `img.qorder-cdn.com`; файл S3 PS.KZ — пустой ответ 200 с `X-Accel-Redirect: /_s3/<бакет>/<ключ>?<подпись>`, байты из бакета отдаёт nginx `qo-files` и держит их в дисковом кеше. Без nginx (машина разработчика) тело остаётся пустым. Адрес — случайный идентификатор, списка файлов нет.
  *
  * **Как проверить вручную**
  *
- * 1. Загрузить снимок товара при подключённом Диске, открыть его `url` — 302 на `drive.google.com/thumbnail`.
- * 2. Негативный 404: удалить медиа и открыть тот же адрес.
+ * 1. Загрузить снимок товара, открыть его `url` — 302 на `https://img.qorder-cdn.com/t/…`.
+ * 2. Открыть фото отзыва через сервер — картинка; второй раз заголовок `X-Cache: HIT`.
+ * 3. Негативный 404: фото сотрудника без токена.
+ * 4. Негативный 404: удалить медиа и открыть тот же адрес.
  * @summary Файл арендатора
  */
 export const getFile = async (fileId: string,
@@ -98620,6 +98566,11 @@ export type getFileContentResponse200 = {
   status: 200
 }
 
+export type getFileContentResponse302 = {
+  data: string
+  status: 302
+}
+
 export type getFileContentResponse400 = {
   data: ErrorResponse
   status: 400
@@ -98638,7 +98589,7 @@ export type getFileContentResponse500 = {
 export type getFileContentResponseSuccess = (getFileContentResponse200) & {
   headers: Headers;
 };
-export type getFileContentResponseError = (getFileContentResponse400 | getFileContentResponse404 | getFileContentResponse500) & {
+export type getFileContentResponseError = (getFileContentResponse302 | getFileContentResponse400 | getFileContentResponse404 | getFileContentResponse500) & {
   headers: Headers;
 };
 
@@ -98653,14 +98604,13 @@ export const getGetFileContentUrl = (fileId: string,) => {
 }
 
 /**
- * Квитанция перевозчика и фото сотрудника несут персональные данные: у провайдера они закрыты, а `/api/files/{fileId}` для них отвечает 404. Здесь их байты отдаются сотруднику своего арендатора — только со входом.
+ * Тот же ответ, что у `/api/files/{fileId}`, но только со входом (без токена — 401). Этим адресом сервер выдаёт закрытые файлы (`photoUrl` сотрудника, `receiptFiles`, снимки склада): фронт по нему скачивает их с токеном.
  *
  * **Как проверить вручную**
  *
- * 1. Поставить сотруднику фото — `photoUrl` вида `/api/files/<id>/content`; открыть его с токеном — 200, картинка.
+ * 1. Поставить сотруднику фото — `photoUrl` вида `/api/files/<id>/content`; открыть его с токеном через сервер — 200, картинка.
  * 2. Негативный 401: тот же адрес без токена.
  * 3. Негативный 404: тот же адрес с токеном сотрудника другого арендатора.
- * 4. Негативный 404: `/api/files/<id>` (без `/content`) — по ссылке без входа файла нет.
  * @summary Закрытый файл арендатора
  */
 export const getFileContent = async (fileId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getFileContentResponse> => {
@@ -98685,7 +98635,7 @@ export const getGetFileContentQueryKey = (fileId: string,) => {
     }
 
 
-export const getGetFileContentQueryOptions = <TData = Awaited<ReturnType<typeof getFileContent>>, TError = ErrorResponse>(fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFileContent>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+export const getGetFileContentQueryOptions = <TData = Awaited<ReturnType<typeof getFileContent>>, TError = string | ErrorResponse>(fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFileContent>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
 ) => {
 
 const {query: queryOptions, request: requestOptions} = options ?? {};
@@ -98704,10 +98654,10 @@ const {query: queryOptions, request: requestOptions} = options ?? {};
 }
 
 export type GetFileContentQueryResult = NonNullable<Awaited<ReturnType<typeof getFileContent>>>
-export type GetFileContentQueryError = ErrorResponse
+export type GetFileContentQueryError = string | ErrorResponse
 
 
-export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = ErrorResponse>(
+export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = string | ErrorResponse>(
  fileId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFileContent>>, TError, TData>> & Pick<
         DefinedInitialDataOptions<
           Awaited<ReturnType<typeof getFileContent>>,
@@ -98717,7 +98667,7 @@ export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileConte
       >, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = ErrorResponse>(
+export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = string | ErrorResponse>(
  fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFileContent>>, TError, TData>> & Pick<
         UndefinedInitialDataOptions<
           Awaited<ReturnType<typeof getFileContent>>,
@@ -98727,7 +98677,7 @@ export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileConte
       >, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = ErrorResponse>(
+export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = string | ErrorResponse>(
  fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFileContent>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
@@ -98735,7 +98685,7 @@ export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileConte
  * @summary Закрытый файл арендатора
  */
 
-export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = ErrorResponse>(
+export function useGetFileContent<TData = Awaited<ReturnType<typeof getFileContent>>, TError = string | ErrorResponse>(
  fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getFileContent>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
  , queryClient?: QueryClient
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
@@ -99783,12 +99733,12 @@ export const getGetDraftCustomerAvatarUrl = (id: string,) => {
 }
 
 /**
- * Временная публичная ссылка на фото профиля клиента в WhatsApp. У нас фото не хранится: браузер грузит его прямо с серверов WhatsApp. Ссылка протухает — запрашивать при показе, не сохранять.
+ * Адрес копии фото профиля клиента из WhatsApp — закрытый файл `/api/files/{id}/content`, открывается только со входом сотрудника арендатора. Копия сверяется со шлюзом раз в 7 дней; шлюз недоступен — отдаётся прежняя копия (Р12).
  *
  * **Как проверить вручную**
  *
  * 1. Войти менеджером (`77010000102`), взять заявку из переписки WhatsApp с клиентом, у которого есть фото профиля.
- * 2. Вызвать метод — в `url` ссылка, она открывается в браузере.
+ * 2. Вызвать метод — в `url` адрес `/api/files/{id}/content`; с тем же токеном он отдаёт картинку, без токена — 401.
  * 3. Заявка из кабинета или клиент без фото — `url` равен `null`, ответ 200.
  * @summary Фото клиента из мессенджера
  */
@@ -102149,12 +102099,12 @@ export const getGetContactAvatarUrl = (phone: string,) => {
 }
 
 /**
- * Временная публичная ссылка на фото профиля; у нас фото не хранится.
+ * Адрес копии фото профиля — закрытый файл `/api/files/{id}/content`, только со входом (Р12).
  *
  * **Как проверить вручную**
  *
  * 1. Войти администратором (`77010000101`), взять номер клиента, писавшего в WhatsApp с фото профиля.
- * 2. Вызвать метод — в `url` ссылка на `pps.whatsapp.net`, она открывается в браузере.
+ * 2. Вызвать метод — в `url` адрес `/api/files/{id}/content`; с тем же токеном отдаёт картинку.
  * 3. Номер без переписки или клиент без фото — `url` пустой, ответ 200.
  * @summary Фото клиента из WhatsApp
  */
@@ -110430,115 +110380,6 @@ export function usePullExchangeOrders<TData = Awaited<ReturnType<typeof pullExch
 
 
 
-
-export type disconnectGoogleDriveResponse204 = {
-  data: void
-  status: 204
-}
-
-export type disconnectGoogleDriveResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type disconnectGoogleDriveResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type disconnectGoogleDriveResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type disconnectGoogleDriveResponseSuccess = (disconnectGoogleDriveResponse204) & {
-  headers: Headers;
-};
-export type disconnectGoogleDriveResponseError = (disconnectGoogleDriveResponse400 | disconnectGoogleDriveResponse404 | disconnectGoogleDriveResponse500) & {
-  headers: Headers;
-};
-
-export type disconnectGoogleDriveResponse = (disconnectGoogleDriveResponseSuccess | disconnectGoogleDriveResponseError)
-
-export const getDisconnectGoogleDriveUrl = () => {
-
-
-
-
-  return `/api/tenant/storage/google`
-}
-
-/**
- * Доступ у Google отзывается, хранилище становится `NONE`. Файлы на Диске остаются, их адреса открываются; новые загрузки отвечают `STORAGE_NOT_CONFIGURED`.
- *
- * **Как проверить вручную**
- *
- * 1. Подключить Диск по ссылке, вызвать метод — `204`; `getStorage` отдаёт `provider = NONE`, а в настройках Google-аккаунта Q-Order пропал из приложений.
- * 2. Негативный 403: тот же запрос под менеджером (`77010000102`).
- * @summary Отключить Google Диск
- */
-export const disconnectGoogleDrive = async ( options?: Parameters<typeof apiRequest>[1]): Promise<disconnectGoogleDriveResponse> => {
-
-  return apiRequest<disconnectGoogleDriveResponse>(getDisconnectGoogleDriveUrl(),
-  {
-    ...options,
-    method: 'DELETE'
-
-
-  }
-);}
-
-
-
-
-
-export const getDisconnectGoogleDriveMutationKey = () => ['disconnectGoogleDrive'] as const;
-
-export const getDisconnectGoogleDriveMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectGoogleDrive>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof disconnectGoogleDrive>>, TError,void, TContext> => {
-
-const mutationKey = getDisconnectGoogleDriveMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof disconnectGoogleDrive>>, void> = () => {
-
-
-          return  disconnectGoogleDrive(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DisconnectGoogleDriveMutationResult = NonNullable<Awaited<ReturnType<typeof disconnectGoogleDrive>>>
-
-    export type DisconnectGoogleDriveMutationError = ErrorResponse
-
-
-    /**
- * @summary Отключить Google Диск
- */
-export const useDisconnectGoogleDrive = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof disconnectGoogleDrive>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof disconnectGoogleDrive>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getDisconnectGoogleDriveMutationOptions(options), queryClient);
-    }
 
 export type deleteStaffMemberResponse204 = {
   data: void

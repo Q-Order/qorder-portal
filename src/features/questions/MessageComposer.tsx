@@ -13,6 +13,7 @@ import { cn } from '../../ui/cn';
 import { sendOnEnter } from '../../ui/sendOnEnter';
 import { MessageCircle } from '../../ui/icons';
 import { CHIP_ROW } from '../../ui/chipRow';
+import { PhotoPicker, PickedPhotos, useQuestionPhotos } from './QuestionPhotos';
 
 /**
  * Поле сообщения внизу переписки.
@@ -40,6 +41,7 @@ export function MessageComposer({ threadId, card = false, itemName }: {
   const [text, setText] = useState('');
   const [failed, setFailed] = useState(false);
   const field = useRef<HTMLTextAreaElement>(null);
+  const photos = useQuestionPhotos();
   // Пришли из карточки товара (`?item=`): новый вопрос — об этой позиции.
   const [params] = useSearchParams();
   const itemId = params.get('item') ?? undefined;
@@ -50,6 +52,7 @@ export function MessageComposer({ threadId, card = false, itemName }: {
       return false;
     }
     setText('');
+    photos.reset();
     setFailed(false);
     if (field.current) field.current.style.height = 'auto';
     // Список и ветка помечаются устаревшими, а не дополняются отправленным:
@@ -70,13 +73,14 @@ export function MessageComposer({ threadId, card = false, itemName }: {
   const reply = useReplyPortalQuestion({
     mutation: { onSuccess: (response) => { done(response); }, onError: () => setFailed(true) },
   });
-  const pending = ask.isPending || reply.isPending;
+  const pending = ask.isPending || reply.isPending || photos.uploading;
 
   const send = () => {
     const message = text.trim();
     if (message.length === 0 || pending) return;
-    if (threadId) reply.mutate({ threadId, data: { text: message } });
-    else ask.mutate({ data: { itemId, text: message } });
+    const attachmentIds = photos.ids.length > 0 ? photos.ids : undefined;
+    if (threadId) reply.mutate({ threadId, data: { text: message, attachmentIds } });
+    else ask.mutate({ data: { itemId, text: message, attachmentIds } });
   };
 
   const grow = (area: HTMLTextAreaElement) => {
@@ -146,10 +150,12 @@ export function MessageComposer({ threadId, card = false, itemName }: {
             'transition-[border-color,box-shadow] duration-150 focus:border-accent focus:ring-1 focus:ring-accent focus:bg-surface focus:outline-none',
           )}
         />
+        <PickedPhotos photos={photos} />
         {failed && <p role="alert" className="m-0 text-sm text-gone">{t('questions.messageFailed')}</p>}
         <div className="flex flex-wrap items-center justify-between gap-2 max-lg:justify-end">
           {/* Про Enter — только там, где есть клавиатура. */}
           <span className="text-xs text-ink-subtle max-lg:hidden">{t('questions.enterHint')}</span>
+          <PhotoPicker photos={photos} />
           <button
             type="button"
             disabled={text.trim().length === 0 || pending}
@@ -188,7 +194,9 @@ export function MessageComposer({ threadId, card = false, itemName }: {
         </p>
       )}
 
+      <div className="pb-2 empty:hidden"><PickedPhotos photos={photos} /></div>
       <div className="flex items-end gap-2">
+        <PhotoPicker photos={photos} />
         <textarea
           ref={field}
           rows={1}

@@ -4,6 +4,7 @@ import { rules } from '../../api/rules.generated';
 import {
   addPortalReviewPhoto,
   linkPortalReviewPhoto,
+  previewPortalLinkImage,
   deletePortalReviewPhoto,
   submitPortalReview,
   type ItemReviewDto,
@@ -98,6 +99,7 @@ export function ReviewForm({
   // Ссылка на снимок в облаке клиента — как в кабинете продавца: «Вставить ссылку».
   const [linking, setLinking] = useState(false);
   const [link, setLink] = useState('');
+  const [linkBusy, setLinkBusy] = useState(false);
   const keptLinks = kept.map((photo) => photo.url);
   const fileInput = useRef<HTMLInputElement>(null);
   // Фото уходят в хранилище поставщика. Блок прячется, только когда сервер прямо
@@ -136,9 +138,13 @@ export function ReviewForm({
     setPhotoErrors(errors);
   }
 
-  function addLink() {
-    const preview = cloudPhotoUrl(link);
-    if (!preview) {
+  /**
+   * Снимок по ссылке — копией у поставщика (Р8): сервер скачивает, дальше как файл с телефона.
+   * Хранилища у поставщика нет — остаётся ссылкой, как раньше.
+   */
+  async function addLink() {
+    const cloud = cloudPhotoUrl(link);
+    if (!cloud) {
       setPhotoErrors([t('reviews.photos.notCloud')]);
       return;
     }
@@ -146,10 +152,29 @@ export function ReviewForm({
       setPhotoErrors([t('reviews.photos.tooMany', { count: MAX_REVIEW_PHOTOS })]);
       return;
     }
-    setPicked([...picked, { key: `link-${Math.random().toString(36).slice(2)}`, link: link.trim(), preview }]);
-    setPhotoErrors([]);
-    setLink('');
-    setLinking(false);
+    if (!photosAllowed) {
+      setPicked([...picked, { key: `link-${Math.random().toString(36).slice(2)}`, link: link.trim(), preview: cloud }]);
+      setPhotoErrors([]);
+      setLink('');
+      setLinking(false);
+      return;
+    }
+    setLinkBusy(true);
+    try {
+      const answer = await previewPortalLinkImage({ url: link.trim() });
+      const image = answer.data as unknown as Blob;
+      const file = new File([image], `link.${image.type.split('/')[1] ?? 'jpg'}`, { type: image.type });
+      const preview = typeof URL.createObjectURL === 'function' ? URL.createObjectURL(file) : undefined;
+      setPicked((now) => [...now, { key: `link-${Math.random().toString(36).slice(2)}`, file, preview }]);
+      setPhotoErrors([]);
+      setLink('');
+      setLinking(false);
+    } catch (caught) {
+      const detail = (caught as { info?: { detail?: string } } | null)?.info?.detail;
+      setPhotoErrors([detail ?? t('reviews.photos.linkFailed')]);
+    } finally {
+      setLinkBusy(false);
+    }
   }
 
   function unpick(one: PickedPhoto) {
@@ -333,9 +358,9 @@ export function ReviewForm({
               <input id="review-photo-link" value={link} inputMode="url" autoFocus
                 placeholder="https://drive.google.com/file/d/…"
                 onChange={(event) => setLink(event.target.value)}
-                onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); addLink(); } }}
+                onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void addLink(); } }}
                 className="h-14 min-w-0 grow rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4 text-base text-ink focus:border-shop focus:ring-1 focus:ring-shop focus-visible:outline-none" />
-              <Button type="button" disabled={!link.trim()} onClick={addLink}>{t('reviews.photos.linkAdd')}</Button>
+              <Button type="button" disabled={!link.trim() || linkBusy} onClick={() => void addLink()}>{t('reviews.photos.linkAdd')}</Button>
               <Button type="button" variant="ghost" onClick={() => { setLinking(false); setLink(''); setPhotoErrors([]); }}>
                 {t('reviews.cancel')}
               </Button>

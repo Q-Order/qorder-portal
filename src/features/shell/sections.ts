@@ -1,18 +1,11 @@
 import {
-  Building2,
   ClipboardList,
   Heart,
   LayoutGrid,
-  LayoutTemplate,
-  MessageCircleQuestion,
   ShoppingCart,
-  Star,
   Tag,
-  Truck,
-  Wallet,
   type IconComponent,
 } from '../../ui/icons';
-import { useGetPortalDebt } from '../../api/generated';
 import { promotionsOff } from '../promotions/promotionsOff';
 import { usePromotions } from '../promotions/usePromotions';
 
@@ -62,34 +55,4 @@ export function useMainSections(enabled: boolean): { sections: Section[]; deals:
     sections: shown,
     deals: data?.dealCount ?? 0,
   };
-}
-
-/**
- * Разделы, которые открывают реже: они спрятаны под «Ещё», чтобы не
- * отнимать у главных место и взгляд.
- */
-export const MORE_SECTIONS: Section[] = [
-  { key: 'debt', path: '/debt', icon: Wallet },
-  { key: 'templates', path: '/templates', icon: LayoutTemplate },
-  { key: 'questions', path: '/questions', icon: MessageCircleQuestion },
-  { key: 'reviews', path: '/reviews', icon: Star },
-  { key: 'delivery', path: '/delivery', icon: Truck },
-  { key: 'profile', path: '/profile', icon: Building2 },
-];
-
-/**
- * Разделы под «Ещё», которые стоит показать: «Долг» — только тому, кто брал товар в долг
- * или под реализацию; остальным пустой раздел ни к чему. Ответ — тот же, что у страницы долга.
- */
-export function useMoreSections(enabled: boolean): Section[] {
-  const debt = useGetPortalDebt({ query: { enabled } });
-  const owes = debt.data?.status === 200 && debt.data.data.orders.length > 0;
-  return owes ? MORE_SECTIONS : MORE_SECTIONS.filter((section) => section.path !== '/debt');
-}
-
-/** Открыт ли раздел: у заявок и карточек есть вложенные адреса. */
-export function isActive(section: Section, current: string): boolean {
-  return current === section.path
-    || (section.path !== '/catalog' && current.startsWith(`${section.path}/`))
-    || (section.path === '/catalog' && current.startsWith('/catalog/'));
 }

@@ -50,7 +50,7 @@ export function ShopTile({
     // Подложка логотипа белая и ночью: логотипы рисуют под светлый фон, и прозрачный
     // логотип с тёмными буквами на тёмной карточке пропадал.
     return (
-      <img
+      <img loading="lazy" decoding="async"
         src={supplier.logoUrl}
         alt={alt}
         onError={() => setFailedUrl(supplier.logoUrl ?? null)}

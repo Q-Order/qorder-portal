@@ -209,6 +209,34 @@ describe('фото и размер в отзыве', () => {
     });
   });
 
+  /** Есть хранилище — снимок по ссылке хранится копией (Р8): сервер скачивает, уходит файлом. */
+  it('фото ссылкой при хранилище — копия: сервер скачивает, снимок уходит файлом', async () => {
+    const saved = { ...PUBLISHED, status: 'PENDING', mine: true, size: undefined, photos: [] };
+    const link = 'https://drive.google.com/file/d/1AbC_dEfG-42xyz/view';
+    const { calls } = stubFetch([
+      get('/api/portal/reviews/photo-upload', { canUploadPhotos: true }),
+      get('/api/portal/items/item-1/reviews', []),
+      method('POST', '/api/portal/items/item-1/reviews', saved, 201),
+      { ...method('POST', '/api/portal/media/link-preview', 'png'), headers: { 'content-type': 'image/png' } },
+      method('POST', '/api/portal/reviews/r1/photos', { ...saved, photos: [{ id: 'p1', url: '/api/files/p1' }] }, 201),
+    ]);
+
+    renderScreen(<ReviewsBlock itemId="item-1" canReview />);
+    await userEvent.click(await screen.findByRole('radio', { name: /^Оценка 5 из 5/ }));
+    await userEvent.click(screen.getByRole('button', { name: 'Вставить ссылку' }));
+    await userEvent.type(screen.getByLabelText('Ссылка на фото'), link);
+    await userEvent.click(screen.getByRole('button', { name: 'Добавить' }));
+    expect(await within(screen.getByTestId('review-form-photos')).findByRole('button', { name: 'Убрать фото 1' }))
+      .toBeInTheDocument();
+    const preview = calls.find((call) => call.url.endsWith('/api/portal/media/link-preview'));
+    expect(JSON.parse(String(preview?.init?.body))).toEqual({ url: link });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Отправить отзыв' }));
+    await waitFor(() => expect(calls.some((call) => call.url.endsWith('/api/portal/reviews/r1/photos')
+      && call.init?.method === 'POST')).toBe(true));
+    expect(calls.some((call) => call.url.endsWith('/photos/link'))).toBe(false);
+  });
+
   it('не тот файл и лишние снимки отклоняются понятными словами', async () => {
     stubFetch([get('/api/portal/items/item-1/reviews', [])]);
 

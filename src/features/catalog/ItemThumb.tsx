@@ -178,7 +178,7 @@ export function ItemThumb({
       {src ? (
         <>
           {resizable(src) ? (
-            <img data-preview src={sizedPhoto(src, 32)} alt="" aria-hidden="true" decoding="async"
+            <img loading="lazy" data-preview src={sizedPhoto(src, 32)} alt="" aria-hidden="true" decoding="async"
               className="absolute inset-0 size-full scale-110 object-cover blur-md" />
           ) : null}
           <Img
@@ -193,7 +193,7 @@ export function ItemThumb({
             )}
           />
           {second && warm ? (
-            <img data-second src={sizedPhoto(second, width)} alt="" aria-hidden="true" decoding="async"
+            <img loading="lazy" data-second src={sizedPhoto(second, width)} alt="" aria-hidden="true" decoding="async"
               className="absolute inset-0 size-full object-cover opacity-0 transition-opacity duration-500 ease-out group-hover/tile:opacity-100" />
           ) : null}
         </>

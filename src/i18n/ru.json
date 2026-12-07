@@ -74,8 +74,6 @@
       "debt": "Долг"
     },
     "sectionsTitle": "Разделы",
-    "menu": "Меню",
-    "sectionsNav": "Разделы",
     "sectionsRail": "Разделы кабинета",
     "supplier": "Поставщик",
     "supplierChoose": "выбрать",
@@ -1391,7 +1389,12 @@
     "tabQuestionsNote_few": "{{count}} вопроса",
     "tabQuestionsNote_many": "{{count}} вопросов",
     "tabQuestionsNote_other": "{{count}} вопросов",
-    "discussedItem": "О чём спрашивали"
+    "discussedItem": "О чём спрашивали",
+    "attachPhoto": "Прикрепить фото",
+    "removePhoto": "Убрать фото",
+    "photo": "Фото",
+    "photoFailed": "Фото не загрузилось — уберите его и попробуйте ещё раз (JPEG, PNG или WebP до 5 МБ)",
+    "attachmentGone": "Фото удалено по сроку"
   },
   "reviews": {
     "rejectReasons": {
@@ -1450,7 +1453,8 @@
       "linkLabel": "Ссылка на фото",
       "linkAdd": "Добавить",
       "linkHint": "Google Диск, Dropbox или OneDrive: откройте фото → «Поделиться» → «Все, у кого есть ссылка» → «Копировать ссылку».",
-      "notCloud": "Нужна ссылка на фото в Google Диске, Dropbox или OneDrive — откройте сам снимок и скопируйте ссылку на него."
+      "notCloud": "Нужна ссылка на фото в Google Диске, Dropbox или OneDrive — откройте сам снимок и скопируйте ссылку на него.",
+      "linkFailed": "Не получилось взять снимок по ссылке — попробуйте ещё раз или выберите файл"
     },
     "word": {
       "1": "Ужасно",

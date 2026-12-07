@@ -154,7 +154,7 @@ export function ActivationPage() {
         с казахским — значит выбрать язык он обязан до того, как согласится.
       */}
       <div className="flex items-center gap-2">
-        <Logo variant="mark" height={22} decorative />
+        <Logo variant="links" height={22} decorative />
         {/* Имя и лозунг в две строки, а не в одну: строка эта делится
             с переключателем языка, и в один ряд втроём они не помещаются
             на телефоне — имя усекалось бы первым. */}

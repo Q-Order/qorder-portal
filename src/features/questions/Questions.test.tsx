@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { QuestionsPage } from './QuestionsPage';
 import { Route, Routes } from 'react-router-dom';
 import { renderScreen } from '../../test/render';
-import { get, method, stubFetch } from '../../test/http';
+import { file, get, method, stubFetch } from '../../test/http';
 
 /**
  * Ветка — разговор, а не пара «вопрос-ответ»: клиент дописывает в неё
@@ -239,6 +239,38 @@ describe('вопросы продавцу', () => {
       const sent = calls.find((call) => call.init?.method === 'POST');
       expect(sent?.url).toContain('/api/portal/questions/q1/messages');
       expect(JSON.parse(String(sent?.init?.body))).toEqual({ text: 'А в субботу?' });
+    });
+  });
+
+  it('фото к сообщению: уходит id в attachmentIds, в ветке показывается по адресу кабинета', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:photo');
+    URL.revokeObjectURL = vi.fn();
+    const withPhoto = {
+      ...ANSWERED,
+      messages: [...ANSWERED.messages, {
+        id: 'm9', author: 'MANAGER', text: 'Вот такой', createdAt: '2026-09-01T13:00:00Z',
+        attachments: [{ id: 'f1', url: '/api/portal/questions/q1/attachments/f1' }],
+      }],
+    };
+    const { calls } = stubFetch([
+      method('POST', '/api/portal/questions/attachments', { id: 'f2' }, 201),
+      method('POST', '/api/portal/questions/q1/messages', withPhoto, 201),
+      file('/api/portal/questions/q1/attachments/f1', 'png', 'f1.png'),
+      get('/api/portal/catalog/item-1', CARD),
+      get('/api/portal/questions/q1', withPhoto),
+    ]);
+    openThread();
+
+    expect(await screen.findByRole('img', { name: 'Фото' })).toHaveAttribute('src', 'blob:photo');
+
+    await userEvent.upload(screen.getByTestId('question-photo-input'),
+      new File(['x'], 'p.png', { type: 'image/png' }));
+    await userEvent.type(screen.getByPlaceholderText('Написать сообщение'), 'А такой?');
+    await waitFor(() => expect(screen.getByRole('button', { name: 'Отправить сообщение' })).toBeEnabled());
+    await userEvent.click(screen.getByRole('button', { name: 'Отправить сообщение' }));
+    await waitFor(() => {
+      const sent = calls.find((call) => call.init?.method === 'POST' && call.url.includes('/messages'));
+      expect(JSON.parse(String(sent?.init?.body))).toEqual({ text: 'А такой?', attachmentIds: ['f2'] });
     });
   });
 

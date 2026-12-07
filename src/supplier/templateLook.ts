@@ -11,36 +11,6 @@ import type { TemplateStyle } from './cabinetDesign';
  * Классы литералами: Tailwind находит их по тексту исходника.
  */
 
-export type NavLook = TemplateStyle['nav'];
-
-/**
- * Пункт меню: мягкая подложка (`pill`), подчёркивание (`underline`) или
- * полоса у края (`bar`). `vertical` — колонка: у полосы край слева, в строке —
- * снизу.
- */
-export function navItemClass(nav: NavLook, active: boolean, vertical: boolean): string {
-  if (nav === 'underline') {
-    return cn(
-      'rounded-none bg-transparent',
-      active ? 'font-bold text-ink shadow-[inset_0_-2px_0_var(--color-ink)]' : 'font-medium text-ink-muted hover:text-ink',
-    );
-  }
-  if (nav === 'bar') {
-    return cn(
-      'rounded-[min(var(--radius-small),6px)]',
-      active
-        ? cn('bg-accent-soft font-bold text-accent-ink', vertical
-          ? 'shadow-[inset_3px_0_0_var(--color-shop)]'
-          : 'shadow-[inset_0_-3px_0_var(--color-shop)]')
-        : 'font-medium text-ink-muted hover:bg-ink/5 hover:text-ink',
-    );
-  }
-  return cn(
-    'rounded-[var(--radius-small)]',
-    active ? 'bg-accent-soft font-bold text-accent-ink' : 'font-medium text-ink-muted hover:bg-ink/5 hover:text-ink',
-  );
-}
-
 export type PriceLook = TemplateStyle['price'];
 
 /**

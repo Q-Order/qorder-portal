@@ -107,7 +107,7 @@ export function JoinPage() {
       <LanguageAsk />
       <Card className="flex w-full max-w-[460px] flex-col gap-4 p-6">
         <div className="flex items-center gap-3">
-          <Logo variant="mark" height={36} decorative />
+          <Logo variant="links" height={36} decorative />
           <div>
             <div className="text-lg font-extrabold leading-tight text-ink">Q-Order</div>
             <div className="text-2xs leading-4 text-ink-faint">{t('brand.tagline')}</div>

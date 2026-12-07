@@ -1,4 +1,5 @@
 import { SectionHead } from '../shell/SectionHead';
+import { AttachmentImage } from './QuestionPhotos';
 import { ItemThumb } from '../catalog/ItemThumb';
 import { Link, useParams, useSearchParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
@@ -365,6 +366,11 @@ function Thread({ thread, itemBelow = true }: { thread: QuestionThreadDto; itemB
             >
               {message.text}
             </p>
+            {(message.attachments ?? []).length > 0 && (
+              <div className="flex flex-wrap gap-2">
+                {message.attachments.map((one) => one.url && <AttachmentImage key={one.id} url={one.url} />)}
+              </div>
+            )}
             {/*
               Подпись говорит ровно то, что известно: имени менеджера в ответе
               сервера нет, и придуманное имя однажды окажется чужим.

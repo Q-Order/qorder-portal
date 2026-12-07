@@ -1,8 +1,6 @@
 import { cn } from './cn';
 import full from '../assets/logo.svg';
-import mark from '../assets/logo-mark.svg';
 import fullWait from '../assets/logo-wait.svg';
-import markWait from '../assets/logo-mark-wait.svg';
 import links from '../assets/logo-links.svg';
 import linksWait from '../assets/logo-links-wait.svg';
 
@@ -10,21 +8,19 @@ import linksWait from '../assets/logo-links-wait.svg';
 export const PRODUCT_NAME = 'Q-Order';
 
 /**
- * Начертание знака: полное и одна «Q».
+ * Начертание знака: полное и звенья без слова.
  *
  * `full` — два сцепленных звена и слово «Q-Order». Нужен там, где знак стоит
  * один: экраны входа и ожидания пусты, назвать систему на них больше нечем.
  *
- * `mark` — одно звено с хвостом, то есть «Q», без слова. Нужна там, где имя системы уже написано рядом
- * словами: в шапке, в рельсе разделов, в выдвижном меню и на экране активации.
- * Полный знак дал бы «Q-Order» дважды подряд — картинкой и подписью.
- *
- * `links` — оба звена, Q и O, сцепленные цепочкой, без слова: подпись «Работает на Q-Order»
- * внизу кабинета (решение владельца 2026-10-30) — там знак системы узнают по цепочке.
+ * `links` — оба звена, Q и O, сцепленные цепочкой, без слова. Нужен там, где
+ * имя системы уже написано рядом словами: активация и страница приглашения.
+ * Полный знак дал бы «Q-Order» дважды подряд — картинкой и подписью. Одиночной «Q» нет
+ * нигде: знак продукта — всегда сцепленные Q и O (решение владельца 2026-12-06).
  */
-export type LogoVariant = 'full' | 'mark' | 'links';
+export type LogoVariant = 'full' | 'links';
 
-const MARKS: Record<LogoVariant, string> = { full, mark, links };
+const MARKS: Record<LogoVariant, string> = { full, links };
 
 /**
  * Те же знаки с анимацией ожидания: звенья «дышат», по ним пробегает волна.
@@ -33,7 +29,7 @@ const MARKS: Record<LogoVariant, string> = { full, mark, links };
  * систему не двигать интерфейс. Файлы выгружены из знака web-кабинета
  * (primitives/Logo.tsx), чтобы движение было одинаковым во всех системах.
  */
-const WAITING: Record<LogoVariant, string> = { full: fullWait, mark: markWait, links: linksWait };
+const WAITING: Record<LogoVariant, string> = { full: fullWait, links: linksWait };
 
 /**
  * Знак продукта: отвечает на вопрос «чья это система» в углу каждого экрана.

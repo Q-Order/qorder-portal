@@ -33,7 +33,7 @@ export function JoinOwnerPage() {
       <LanguageAsk />
       <Card className="flex w-full max-w-[460px] flex-col gap-4 p-6">
         <div className="flex items-center gap-2">
-          <Logo variant="mark" height={22} decorative />
+          <Logo variant="links" height={22} decorative />
           <div className="text-sm font-semibold leading-tight text-ink">Q-Order</div>
           <div className="ml-auto"><LanguagePicker /></div>
         </div>
