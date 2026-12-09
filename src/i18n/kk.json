@@ -409,7 +409,8 @@
       "toCart": "Қатармен себетке",
       "take_one": "{{count}} қатар алу",
       "take_other": "{{count}} қатар алу"
-    }
+    },
+    "quantityAria": "Саны, {{unit}}"
   },
   "checkout": {
     "title": "Өтінімді рәсімдеу",
@@ -839,7 +840,8 @@
       "NAME": "Атауы бойынша"
     },
     "searchShort": "Тауар табу",
-    "rubricAll": "«{{name}}» бөлімінің барлық тауарлары"
+    "rubricAll": "«{{name}}» бөлімінің барлық тауарлары",
+    "videoOf": "Бейне: {{name}}"
   },
   "orders": {
     "lineRow": {
@@ -1187,6 +1189,19 @@
         "month": "Соңғы 30 күн",
         "custom": "Өз күндерім"
       }
+    },
+    "diff": {
+      "added": "Қосылды: {{name}}",
+      "addedAmount": "Қосылды: {{name}}, {{amount}}",
+      "removed": "Алынып тасталды: {{name}}",
+      "replaced": "Ауыстырылды: {{was}} → {{name}}",
+      "replacedPrice": "Ауыстырылды: {{was}} → {{name}}, {{price}}",
+      "quantity": "{{name}} — саны {{was}} → {{now}}",
+      "price": "{{name}} — бағасы {{was}} → {{now}}",
+      "named": "{{what}} — сатушы құнын атады",
+      "namedPrice": "{{what}} — сатушы құнын атады: {{price}}",
+      "delivery": "Жеткізу: {{name}}",
+      "deliveryPrice": "Жеткізу: {{name}}, {{price}}"
     }
   },
   "templates": {
@@ -1925,7 +1940,8 @@
     "inPack": "Қаптамада не бар",
     "total": "Барлығы",
     "size": "пресс · {{amount}}",
-    "pressNote": "{{unit}} {{pieces}} дана — {{price}}"
+    "pressNote": "{{unit}} {{pieces}} дана — {{price}}",
+    "pcs": "дана"
   },
   "maps": {
     "pick": "Картада көрсету",

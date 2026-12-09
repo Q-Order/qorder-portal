@@ -1,4 +1,4 @@
-import { currentLanguage } from '../i18n';
+import i18n, { currentLanguage } from '../i18n';
 import { decimal } from './format';
 
 /**
@@ -87,7 +87,7 @@ export function unitFor(amount: number, unit: string): string {
  * текстом и точку часто опускает; остальное ставится как есть.
  */
 function unitLabel(unit: string): string {
-  return unit.trim() === 'шт' ? 'шт.' : unit;
+  return unit.trim() === 'шт' ? i18n.t('pack.pcs') : unit;
 }
 
 /**

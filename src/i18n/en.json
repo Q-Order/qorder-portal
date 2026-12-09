@@ -409,7 +409,8 @@
       "toCart": "Add a size run",
       "take_one": "Take {{count}} size run",
       "take_other": "Take {{count}} size runs"
-    }
+    },
+    "quantityAria": "Quantity, {{unit}}"
   },
   "checkout": {
     "title": "Place your request",
@@ -839,7 +840,8 @@
       "NAME": "By name"
     },
     "searchShort": "Find a product",
-    "rubricAll": "All of “{{name}}”"
+    "rubricAll": "All of “{{name}}”",
+    "videoOf": "Video: {{name}}"
   },
   "orders": {
     "lineRow": {
@@ -1187,6 +1189,19 @@
         "month": "Last 30 days",
         "custom": "Custom dates"
       }
+    },
+    "diff": {
+      "added": "Added: {{name}}",
+      "addedAmount": "Added: {{name}}, {{amount}}",
+      "removed": "Removed: {{name}}",
+      "replaced": "Replaced: {{was}} → {{name}}",
+      "replacedPrice": "Replaced: {{was}} → {{name}}, {{price}}",
+      "quantity": "{{name}} — quantity {{was}} → {{now}}",
+      "price": "{{name}} — price {{was}} → {{now}}",
+      "named": "{{what}} — the seller named the cost",
+      "namedPrice": "{{what}} — the seller named the cost: {{price}}",
+      "delivery": "Delivery: {{name}}",
+      "deliveryPrice": "Delivery: {{name}}, {{price}}"
     }
   },
   "templates": {
@@ -1925,7 +1940,8 @@
     "inPack": "What is in the pack",
     "total": "Total",
     "size": "press · {{amount}}",
-    "pressNote": "{{unit}} of {{pieces}} pcs — {{price}}"
+    "pressNote": "{{unit}} of {{pieces}} pcs — {{price}}",
+    "pcs": "pcs"
   },
   "maps": {
     "pick": "Set on the map",

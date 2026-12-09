@@ -439,7 +439,8 @@
       "take_few": "Взять {{count}} линейки",
       "take_many": "Взять {{count}} линеек",
       "take_other": "Взять {{count}} линейки"
-    }
+    },
+    "quantityAria": "Количество, {{unit}}"
   },
   "checkout": {
     "title": "Оформление заявки",
@@ -875,7 +876,8 @@
       "NAME": "По названию"
     },
     "searchShort": "Найти товар",
-    "rubricAll": "Все товары раздела «{{name}}»"
+    "rubricAll": "Все товары раздела «{{name}}»",
+    "videoOf": "Ролик: {{name}}"
   },
   "orders": {
     "lineRow": {
@@ -1229,6 +1231,19 @@
         "month": "За 30 дней",
         "custom": "Свои даты"
       }
+    },
+    "diff": {
+      "added": "Добавлено: {{name}}",
+      "addedAmount": "Добавлено: {{name}}, {{amount}}",
+      "removed": "Убрано: {{name}}",
+      "replaced": "Замена: {{was}} → {{name}}",
+      "replacedPrice": "Замена: {{was}} → {{name}}, {{price}}",
+      "quantity": "{{name}} — количество {{was}} → {{now}}",
+      "price": "{{name}} — цена {{was}} → {{now}}",
+      "named": "{{what}} — продавец назвал стоимость",
+      "namedPrice": "{{what}} — продавец назвал стоимость: {{price}}",
+      "delivery": "Доставка: {{name}}",
+      "deliveryPrice": "Доставка: {{name}}, {{price}}"
     }
   },
   "templates": {
@@ -2007,7 +2022,8 @@
     "inPack": "Что в упаковке",
     "total": "Всего",
     "size": "пресс · {{amount}}",
-    "pressNote": "{{unit}} {{pieces}} шт — {{price}}"
+    "pressNote": "{{unit}} {{pieces}} шт — {{price}}",
+    "pcs": "шт."
   },
   "maps": {
     "pick": "Указать на карте",

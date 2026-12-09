@@ -116,7 +116,7 @@ export function QuantityField({ itemId, unit, variant = 'card', terms, perPack =
         <input
           type="number"
           inputMode="numeric"
-          aria-label={`Количество, ${unit}`}
+          aria-label={t('cart.quantityAria', { unit })}
           placeholder="0"
           min={0}
           step={stepOf(terms)}

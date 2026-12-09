@@ -234,7 +234,7 @@ function VideoSlide({ entry, itemName }: { entry: ItemMediaDto; itemName: string
       <iframe
         data-testid="lightbox-embed"
         src={embed}
-        title={entry.title ?? `Ролик: ${itemName}`}
+        title={entry.title ?? t('catalog.videoOf', { name: itemName })}
         allow="accelerometer; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
         allowFullScreen
         // Скругление и чёрная подложка — те же, что у своего проигрывателя:
