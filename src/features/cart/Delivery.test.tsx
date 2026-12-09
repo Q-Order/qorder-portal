@@ -77,10 +77,32 @@ describe('доставка при оформлении', () => {
     renderScreen(<CheckoutPage />);
 
     expect(await screen.findByText(/отдаёт заказ самовывозом/i)).toBeInTheDocument();
-    expect(screen.getByLabelText(/Склад на Сейфуллина/)).toBeInTheDocument();
+    // Точка одна — отмечена сама: без неё продавец не примет заявку.
+    expect(await screen.findByRole('radio', { name: /Склад на Сейфуллина/ })).toBeChecked();
     expect(screen.queryByLabelText(/адрес доставки/i)).not.toBeInTheDocument();
     // Переключаться некуда: доставки у поставщика нет, и кнопка это признаёт.
     expect(screen.getByRole('button', { name: 'Доставка' })).toBeDisabled();
+  });
+
+  it('из нескольких точек ни одна не отмечена — отправка ждёт выбора', async () => {
+    stubFetch([
+      get('/api/portal/cart', cart),
+      get('/api/portal/delivery', {
+        mode: 'PICKUP_ONLY',
+        methods: [],
+        pickupPoints: [
+          { id: 'point-1', name: 'Склад на Сейфуллина', address: 'ул. Сейфуллина, 100' },
+          { id: 'point-2', name: 'Магазин на Абая', address: 'пр. Абая, 1' },
+        ],
+      }),
+    ]);
+
+    renderScreen(<CheckoutPage />);
+
+    expect(await screen.findByText('Выберите, откуда заберёте заявку')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Отправить заявку/ })).toBeDisabled();
+    await userEvent.click(screen.getByRole('radio', { name: /Магазин на Абая/ }));
+    expect(screen.queryByText('Выберите, откуда заберёте заявку')).not.toBeInTheDocument();
   });
 
   /**
@@ -102,11 +124,11 @@ describe('доставка при оформлении', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Доставка' }));
     expect(await screen.findByLabelText(/адрес доставки/i)).toBeInTheDocument();
-    expect(screen.queryByLabelText(/Склад на Сейфуллина/)).not.toBeInTheDocument();
+    expect(screen.queryByRole('radio', { name: /Склад на Сейфуллина/ })).not.toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('button', { name: 'Самовывоз' }));
 
-    expect(await screen.findByLabelText(/Склад на Сейфуллина/)).toBeInTheDocument();
+    expect(await screen.findByRole('radio', { name: /Склад на Сейфуллина/ })).toBeChecked();
     // Адрес принадлежал прежнему способу: у самовывоза его не спрашивают,
     // и оставленный он уехал бы поставщику ответом на незаданный вопрос.
     expect(screen.queryByLabelText(/адрес доставки/i)).not.toBeInTheDocument();

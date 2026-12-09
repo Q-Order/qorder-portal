@@ -8,7 +8,7 @@ import { DeclineDialog } from './DeclineDialog';
 import { PackContents, packMembers } from '../catalog/PackContents';
 import { OrderLineGroup, orderRows } from './OrderLineGroup';
 import { Link } from 'react-router-dom';
-import { Check, ChevronDown, ChevronRight, MessageCircleQuestion, RotateCcw, Star } from '../../ui/icons';
+import { Check, ChevronDown, ChevronRight, MapPin, MessageCircleQuestion, RotateCcw, Star } from '../../ui/icons';
 import { useTranslation } from 'react-i18next';
 import { useQueryClient } from '@tanstack/react-query';
 import {
@@ -112,6 +112,13 @@ export function OrderLink({ order, unread }: { order: PortalOrderDto; unread?: U
         </span>
         {answer ? <p className="m-0 text-lead font-extrabold text-ink">{answerText(order, t)}</p> : null}
         {!answer && order.pickupCode ? <PickupCode code={order.pickupCode} /> : null}
+        {/* Куда идти — под кодом: у продавца бывает несколько точек, а карта и часы — на экране заявки. */}
+        {!answer && order.pickup !== false && order.pickupPoint ? (
+          <p className="m-0 flex items-start gap-2 text-sm font-semibold text-ink">
+            <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-shop-ink" />
+            <span>{[order.pickupPoint.name, order.pickupPoint.address].filter(Boolean).join(' · ')}</span>
+          </p>
+        ) : null}
         <p className="m-0 flex items-center gap-2 text-caption text-ink-muted">
           {unread ? <span role="img" aria-label={t('orders.v2.new')} className="size-2.5 shrink-0 rounded-full bg-sale" /> : null}
           {t('orders.v2.title', { number: order.orderNumber })} · {orderDay(order.createdAt)} · {t('orders.v2.goods', { count: orderRows(linesOf(order)).length })}
@@ -317,9 +324,11 @@ function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: O
 
         {kind === 'answer' ? <Changes order={order} onAsk={(quote) => setAsking({ quote })} /> : null}
 
-        {kind === 'ready' && (order.pickupPoint || order.pickupCode) ? (
-          <div className="grid gap-3 sm:grid-cols-2">
-            {order.pickupPoint ? (
+        {/* Точка видна с отправки: у продавца их может быть несколько, клиенту не нужно открывать заявку. */}
+        {(!finished && order.pickup !== false && order.pickupPoint) || (kind === 'ready' && order.pickupCode) ? (
+          // Две колонки — только для пары «точка + код»: одна точка в половине узкой панели ломалась на пять строк.
+          <div className={cn('grid gap-3', kind === 'ready' && order.pickupCode && order.pickupPoint && 'sm:grid-cols-2')}>
+            {order.pickup !== false && order.pickupPoint ? (
               <div className="flex flex-col gap-1 rounded-[var(--radius-control)] bg-ok-soft px-4 py-3">
                 <Label>{t('orders.v2.pickupAt')}</Label>
                 <span className="text-sm font-semibold text-ink">
@@ -329,7 +338,7 @@ function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: O
                   point={pointOf(order.pickupPoint.latitude, order.pickupPoint.longitude)} className="mt-1.5" />
               </div>
             ) : null}
-            {order.pickupCode ? <PickupCode code={order.pickupCode} /> : null}
+            {kind === 'ready' && order.pickupCode ? <PickupCode code={order.pickupCode} /> : null}
           </div>
         ) : null}
 

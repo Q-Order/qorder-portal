@@ -492,6 +492,7 @@
       "deliveryMethod": "Способ доставки",
       "zone": "Куда везти",
       "pickupPoint": "Откуда забрать",
+      "pointRequired": "Выберите, откуда заберёте заявку",
       "address": "Адрес доставки",
       "addressPlaceholder": "Улица, дом, объект",
       "addressMapPlaceholder": "Нажмите, чтобы найти адрес на карте",

@@ -1,6 +1,6 @@
 {
   "brand": {
-    "tagline": "Smart order intake system"
+    "tagline": "Smart request intake system"
   },
   "common": {
     "uploadSaving": "Saving…",
@@ -121,15 +121,15 @@
     "changeShop": "change shop",
     "switchShop": "Switch shop · {{count}}",
     "youAreIn": "You are in",
-    "closedNote": "Closed today — orders are accepted and will be processed on the next working day",
-    "closedShort": "Closed today · orders accepted",
+    "closedNote": "Closed today — requests are accepted and will be processed on the next working day",
+    "closedShort": "Closed today · requests accepted",
     "announce": {
       "label": "Shop announcements",
       "sale": "{{title}} — up to {{percent}}% off",
       "saleUntil": "{{title}} — until {{date}}",
       "freeDelivery": "Free delivery from {{amount}}",
-      "volume": "{{percent}}% off orders from {{amount}}",
-      "firstOrder": "−{{percent}}% on your first order"
+      "volume": "{{percent}}% off requests from {{amount}}",
+      "firstOrder": "−{{percent}}% on your first request"
     },
     "inDebt": "Outstanding debt",
     "tips": {
@@ -221,7 +221,7 @@
       "quietShort": "quiet {{from}}–{{to}}",
       "lead": "These are notifications from the Q-Order app on your phone. Turn off what you do not want to hear about. Everything stays under the bell in the cabinet.",
       "groups": {
-        "orders": "Orders",
+        "orders": "Requests",
         "delivery": "Payment and delivery",
         "promo": "New arrivals and sales"
       },
@@ -271,7 +271,7 @@
       "PROMO_STARTED_count_other": "A sale has started: {{count}} discounted products",
       "ORDER_ON_ROUTE": "Your order is on the way",
       "ORDER_DELIVERED": "Your order has been delivered",
-      "TEMPLATE_READY": "Your template order is in the cart — check it and send",
+      "TEMPLATE_READY": "Your template request is in the cart — check it and send",
       "BACK_IN_STOCK": "An item you were waiting for is back in stock",
       "BACK_IN_STOCK_named": "Back in stock: {{name}}",
       "REORDER_DUE": "Time to reorder?",
@@ -348,15 +348,15 @@
     "tier": {
       "more": "{{amount}} more",
       "andMore": "— and it will be {{percent}}%.",
-      "andFirst": "— and get {{percent}}% off the whole order."
+      "andFirst": "— and get {{percent}}% off the whole request."
     },
     "discount": {
       "VOLUME": "Volume discount −{{percent}}%",
-      "FIRST_ORDER": "First order discount −{{percent}}%",
+      "FIRST_ORDER": "First request discount −{{percent}}%",
       "retailOnly": "single-piece items only"
     },
     "saved": "You save",
-    "adult": "The order has {{age}}+ items. Show an ID at pickup.",
+    "adult": "The request has {{age}}+ items. Show an ID at pickup.",
     "close": "Close the basket",
     "added": "Added: {{name}}",
     "open": "Open the basket",
@@ -364,8 +364,8 @@
     "removed": "Removed: {{name}}",
     "undo": "Undo",
     "pickAll": "Select all",
-    "picked": "To order: {{picked}} of {{total}}",
-    "pickLine": "Include in order: {{name}}",
+    "picked": "In the request: {{picked}} of {{total}}",
+    "pickLine": "Include in the request: {{name}}",
     "wholesale": {
       "pack": "{{amount}} each",
       "hint": "Add {{amount}} more — {{packs}} at {{price}}, you save {{saving}}",
@@ -387,7 +387,7 @@
       "RETAIL": "Retail",
       "WHOLESALE": "Wholesale"
     },
-    "creditLimit": "This total is above your credit limit with the seller — they will confirm shipping separately. You can still send the order",
+    "creditLimit": "This total is above your credit limit with the seller — they will confirm shipping separately. You can still send the request",
     "clearAll": "Clear cart",
     "clearSure": "Clear for sure?",
     "lineSaving": "you save {{saving}}",
@@ -446,7 +446,7 @@
       "loadersVatOnTop": "VAT on loaders {{rate}}%",
       "vatInside": "incl. VAT {{amount}}",
       "vatIncluded": "incl. VAT",
-      "yours": "Your order"
+      "yours": "Your request"
     },
     "sending": "Sending…",
     "send": "Send the request to the seller",
@@ -460,6 +460,7 @@
       "deliveryMethod": "Delivery method",
       "zone": "Where to deliver",
       "pickupPoint": "Where to collect",
+      "pointRequired": "Choose where you will collect the request",
       "address": "Delivery address",
       "addressPlaceholder": "Street, building, site",
       "addressMapPlaceholder": "Tap to find the address on the map",
@@ -514,11 +515,11 @@
     },
     "partlySent": {
       "title": "Some items have already been sent",
-      "note": "They went out in another order — from another tab or device. The cart has been updated: check it and send again."
+      "note": "They went out in another request — from another tab or device. The cart has been updated: check it and send again."
     },
     "closed": {
-      "title": "The supplier is temporarily not accepting orders",
-      "note": "Your cart is saved — send it once the supplier resumes taking orders."
+      "title": "The supplier is temporarily not accepting requests",
+      "note": "Your cart is saved — send it once the supplier resumes taking requests."
     },
     "back": "Back to the catalogue",
     "steps": {
@@ -528,7 +529,7 @@
       "send": "Send to seller",
       "title1": "Cart",
       "title2": "How to receive?",
-      "title3": "Check your order",
+      "title3": "Check your request",
       "short1": "Goods",
       "short2": "Receiving",
       "short3": "Send",
@@ -548,7 +549,7 @@
     "optional": "Optional",
     "contact": "The seller will call you on",
     "editGoods": "Change products",
-    "linesTitle": "Order items",
+    "linesTitle": "Request items",
     "next": {
       "title": "What happens next",
       "check": "The seller checks that everything is in stock.",
@@ -556,18 +557,18 @@
       "pickup": "When the request is ready, the seller hands over the goods the way you chose.",
       "decide": "If anything changes, you decide whether to agree.",
       "deliver": "When it's ready, pick it up or get it delivered at the chosen time.",
-      "collect": "When the order is ready, you'll pick it up yourself.",
-      "bring": "When the order is ready, it will be delivered at the chosen time."
+      "collect": "When the request is ready, you'll pick it up yourself.",
+      "bring": "When the request is ready, it will be delivered at the chosen time."
     },
-    "payLater": "No payment now — the seller will check stock and confirm the order",
+    "payLater": "No payment now — the seller will check stock and confirm the request",
     "part": {
-      "label": "Which order to place",
-      "WHOLESALE": "Wholesale order",
-      "RETAIL": "Retail order",
+      "label": "Which request to place",
+      "WHOLESALE": "Wholesale request",
+      "RETAIL": "Retail request",
       "lines": "lines: {{count}}",
       "next": {
-        "WHOLESALE": "Place the wholesale order · lines: {{count}}",
-        "RETAIL": "Place the retail order · lines: {{count}}"
+        "WHOLESALE": "Place the wholesale request · lines: {{count}}",
+        "RETAIL": "Place the retail request · lines: {{count}}"
       }
     },
     "addGoods": "Add more goods",
@@ -584,9 +585,9 @@
     "pay": {
       "toSeller": "To the seller",
       "later": {
-        "delivery": "Plus delivery — the seller will name its cost when checking the order.",
-        "loaders": "Plus loaders — the seller will name their cost when checking the order.",
-        "delivery_loaders": "Plus delivery and loaders — the seller will name their cost when checking the order."
+        "delivery": "Plus delivery — the seller will name its cost when checking the request.",
+        "loaders": "Plus loaders — the seller will name their cost when checking the request.",
+        "delivery_loaders": "Plus delivery and loaders — the seller will name their cost when checking the request."
       },
       "separately": "Paid separately, directly — not to the seller:",
       "carrier": "To the carrier",
@@ -610,7 +611,7 @@
     "remove": "Remove from favourites",
     "setAside": "set aside by you",
     "cannotOrder": "Cannot be ordered right now: {{names}}",
-    "byMode": "Wholesale items go to the wholesale order, retail ones to the retail order"
+    "byMode": "Wholesale items go to the wholesale request, retail ones to the retail request"
   },
   "catalog": {
     "search": "Search the catalogue",
@@ -712,10 +713,10 @@
       "title_few": "Are you {{count}} or older?",
       "title_many": "Are you {{count}} or older?",
       "title_other": "Are you {{count}} or older?",
-      "text_one": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the order.",
-      "text_few": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the order.",
-      "text_many": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the order.",
-      "text_other": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the order.",
+      "text_one": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the request.",
+      "text_few": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the request.",
+      "text_many": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the request.",
+      "text_other": "“{{name}}” is sold only to people aged {{count}} and over. The seller will ask for an ID when you pick up the request.",
       "yes_one": "Yes, I am {{count}} or older",
       "yes_few": "Yes, I am {{count}} or older",
       "yes_many": "Yes, I am {{count}} or older",
@@ -909,17 +910,17 @@
       "title": "Have a question?",
       "seller": "Seller",
       "write": "Message the seller",
-      "writeHint": "The answer comes here, in the order chat",
+      "writeHint": "The answer comes here, in the request chat",
       "lines_one": "{{count}} item · {{sum}}",
       "lines_other": "{{count}} items · {{sum}}"
     },
     "callSeller": "Call the seller",
     "again": "Order the same again",
     "v2": {
-      "subtitle": "Orders with new messages are on top. Tap an order to see the details.",
+      "subtitle": "Requests with new messages are on top. Tap a request to see the details.",
       "newMessages_one": "{{count}} new message",
       "newMessages_other": "{{count}} new messages",
-      "filtersLabel": "Which orders to show",
+      "filtersLabel": "Which requests to show",
       "filters": {
         "all": "All",
         "answer": "Needs your answer",
@@ -928,13 +929,13 @@
         "done": "Received",
         "cancelled": "Cancelled"
       },
-      "search": "Order number or product name",
+      "search": "Request number or product name",
       "onlyNew": "Only with new messages",
       "sortLabel": "Sort",
       "sort": {
         "recent": "By latest message",
-        "newest": "Newest orders first",
-        "oldest": "Oldest orders first",
+        "newest": "Newest requests first",
+        "oldest": "Oldest requests first",
         "sumDesc": "Most expensive first",
         "sumAsc": "Cheapest first"
       },
@@ -954,43 +955,43 @@
       "todo": {
         "answer": "To do: reply to the seller",
         "ready": "To do: pick it up in the store",
-        "readyDelivery": "Nothing to do — the order is on its way",
+        "readyDelivery": "Nothing to do — the request is on its way",
         "review": "Nothing to do — waiting for the seller",
-        "accepted": "Nothing to do — we are packing the order",
-        "done": "Order received",
-        "cancelled": "Order closed"
+        "accepted": "Nothing to do — we are packing the request",
+        "done": "Request received",
+        "cancelled": "Request closed"
       },
       "event": {
-        "answer": "The seller changed the order — please confirm the changes",
-        "ready": "Your order is packed and waiting in the store",
-        "readyDelivery": "Your order is packed and on its way",
-        "review": "Order received, checking stock",
-        "accepted": "Everything is in stock, packing your order",
+        "answer": "The seller changed the request — please confirm the changes",
+        "ready": "Your request is packed and waiting in the store",
+        "readyDelivery": "Your request is packed and on its way",
+        "review": "Request received, checking stock",
+        "accepted": "Everything is in stock, packing your request",
         "done": "Thank you for your order! We'd love a review",
-        "CUSTOMER": "You cancelled the order",
-        "SELLER": "The seller cancelled the order",
-        "TIMEOUT": "Order closed: no reply in time",
-        "cancelled": "Order closed"
+        "CUSTOMER": "You cancelled the request",
+        "SELLER": "The seller cancelled the request",
+        "TIMEOUT": "Request closed: no reply in time",
+        "cancelled": "Request closed"
       },
-      "title": "Order #{{number}}",
+      "title": "Request #{{number}}",
       "meta": "from {{day}} · {{goods}}, {{pieces}} pcs",
       "goods_one": "{{count}} product",
       "goods_other": "{{count}} products",
       "new": "New",
       "you": "You:",
       "payOnPickup": "payment on pickup",
-      "details": "Details of order #{{number}}",
-      "where": "Where the order is",
+      "details": "Details of request #{{number}}",
+      "where": "Where the request is",
       "todoTitle": "What you need to do",
       "placed": "Placed",
       "whereText": {
-        "answer": "The seller changed the order",
+        "answer": "The seller changed the request",
         "ready": "Packed and waiting in the store",
         "readyDelivery": "Packed and on its way",
         "review": "Being checked by the seller",
         "accepted": "Accepted, the seller is packing it",
-        "done": "You received the order",
-        "cancelled": "Order closed"
+        "done": "You received the request",
+        "cancelled": "Request closed"
       },
       "doText": {
         "answer": "Review the changes below and press “Agree” or “Cancel”",
@@ -999,7 +1000,7 @@
         "review": "Nothing — the seller will check stock and reply",
         "accepted": "Nothing — we'll let you know when it's packed",
         "done": "Nothing. We'd love your review",
-        "cancelled": "Nothing. You can build a new order in the catalog",
+        "cancelled": "Nothing. You can build a new request in the catalog",
         "priceNamed": "Check the amount below and press \"Agree\" or \"Cancel\""
       },
       "ordered": "What you ordered",
@@ -1007,9 +1008,9 @@
       "sum": "Total:",
       "pickupAt": "Where to pick up",
       "pickupCode": "Pickup code",
-      "pickupCodeHint": "Tell it to the seller when you collect the order",
+      "pickupCodeHint": "Tell it to the seller when you collect the request",
       "reason": "Reason",
-      "conversation": "Messages about the order",
+      "conversation": "Messages about the request",
       "seller": "Seller",
       "youAuthor": "You",
       "askLabel": "Your question to the seller",
@@ -1017,7 +1018,7 @@
       "send": "Send",
       "askCancel": "Don't send",
       "askFailed": "Couldn't send the question. Please try again.",
-      "open": "Open order",
+      "open": "Open request",
       "payNote": "No need to pay in advance — you pay on pickup in the store.",
       "today": "today",
       "rate": "Rate the product",
@@ -1040,7 +1041,7 @@
         "loaders": "The seller named the loaders cost",
         "both": "The seller named the delivery and loaders cost"
       },
-      "filtersMenu": "Order filters"
+      "filtersMenu": "Request filters"
     },
     "returns": {
       "title": "Return {{no}}",
@@ -1076,7 +1077,7 @@
       "details": "Details",
       "detailsPlaceholder": "For example: two bags are torn",
       "send": "Send to the seller",
-      "sent": "The seller has your message — the reply will come to this order's thread.",
+      "sent": "The seller has your message — the reply will come to this request's thread.",
       "message": "Problem with the order: {{kind}}"
     },
     "rating": {
@@ -1098,7 +1099,7 @@
       },
       "yourBadWith": "Your rating: there were problems — {{reason}}"
     },
-    "manager": "{{name}} is handling your order",
+    "manager": "{{name}} is handling your request",
     "statement": {
       "open": "Order statement",
       "title": "Order statement",
@@ -1129,18 +1130,18 @@
       "total": "Total with your answer: {{total}}",
       "send": "Send answer",
       "agreeAll": "Agree to everything",
-      "declineAll": "Decline the order…",
+      "declineAll": "Decline the request…",
       "failed": "The answer was not sent. Please try again.",
       "offerChanged": "The seller has already changed the offer — review the new one and answer it.",
       "answer": "Answer item by item",
-      "answerAria": "Answer item by item in the order of {{day}}",
+      "answerAria": "Answer item by item in the request of {{day}}",
       "viewItem": "View the item: photos and description",
       "replacementBadge": "Suggested replacement",
       "youChose": "You chose: {{what}}"
     },
     "declineDialog": {
-      "title": "Decline the order?",
-      "warning": "The whole order will be closed. If only one item does not suit you, choose “Remove item” on it.",
+      "title": "Decline the request?",
+      "warning": "The whole request will be closed. If only one item does not suit you, choose “Remove item” on it.",
       "reason": "Why are you declining",
       "reasons": {
         "REPLACEMENT": "The replacement does not suit me",
@@ -1150,7 +1151,7 @@
         "OTHER": "Other"
       },
       "comment": "Tell us what is wrong",
-      "stay": "Keep the order",
+      "stay": "Keep the request",
       "confirm": "Decline",
       "failed": "Could not decline. Please try again."
     },
@@ -1159,24 +1160,24 @@
     "credit": {
       "REQUESTED": "You asked for credit — the seller is still deciding",
       "APPROVED": "The seller agreed to give credit (consignment)",
-      "DECLINED": "The seller declined credit — payment only. If that does not suit you, cancel the order"
+      "DECLINED": "The seller declined credit — payment only. If that does not suit you, cancel the request"
     },
     "saleMode": {
-      "RETAIL": "Retail order",
-      "WHOLESALE": "Wholesale order"
+      "RETAIL": "Retail request",
+      "WHOLESALE": "Wholesale request"
     },
     "priceNamedTitle": "The seller named the cost — confirm the amount",
     "saveTemplate": {
       "button": "Save as template",
-      "defaultName": "Like order No. {{number}}",
+      "defaultName": "Like request No. {{number}}",
       "done": "Saved to templates.",
       "open": "Open templates",
       "failed": "Could not save — try again"
     },
-    "nothingToRepeat": "Nothing to add to the cart: this order has no products that can be ordered now.",
+    "nothingToRepeat": "Nothing to add to the cart: this request has no products that can be ordered now.",
     "period": {
       "open": "Filter by date",
-      "title": "Orders for a period",
+      "title": "Requests for a period",
       "apply": "Show",
       "reset": "Clear period: {{period}}",
       "presets": {
@@ -1237,14 +1238,14 @@
       "dayName7": "Sunday"
     },
     "past": {
-      "title": "From past orders",
-      "hint": "Any of your orders, including cancelled ones, goes to the cart in one tap. Prices and stock will be today's.",
-      "search": "Order number or product name",
+      "title": "From past requests",
+      "hint": "Any of your requests, including cancelled ones, goes to the cart in one tap. Prices and stock will be today's.",
+      "search": "Request number or product name",
       "nothing": "Nothing found",
       "more": "Show {{count}} more"
     },
     "delete": "Delete",
-    "deleteQuestion": "Delete the template \"{{name}}\"? Orders made from it stay.",
+    "deleteQuestion": "Delete the template \"{{name}}\"? Requests made from it stay.",
     "deleteYes": "Yes, delete",
     "edit": {
       "button": "Edit template",
@@ -1437,8 +1438,8 @@
       "editMine": "Change the review",
       "rateTitle": "Rate the item you ordered",
       "rateItemTitle": "Rate the item",
-      "purchased": "You ordered this item · order №{{number}} of {{date}}",
-      "purchasedNoDate": "You ordered this item · order №{{number}}",
+      "purchased": "You ordered this item · request №{{number}} of {{date}}",
+      "purchasedNoDate": "You ordered this item · request №{{number}}",
       "send": "Send the review",
       "filter": "Filter by rating",
       "all": "All · {{count}}",
@@ -1555,7 +1556,7 @@
       "label": "Shop invitations",
       "cardTitle": "{{name}} invites you to become a customer",
       "until": "valid until {{date}}",
-      "benefit": "You will get the shop catalogue and can send orders any time.",
+      "benefit": "You will get the shop catalogue and can send requests any time.",
       "consentHide": "Hide the notice"
     },
     "busy": "With news or cart",
@@ -1600,16 +1601,16 @@
       "today": "Today {{from}}–{{to}}",
       "closedToday": "Closed today",
       "now": {
-        "always": "Open 24 hours — orders are processed right away",
+        "always": "Open 24 hours — requests are processed right away",
         "alwaysShort": "Open 24 hours",
-        "open": "Open until {{to}} — orders are processed today",
+        "open": "Open until {{to}} — requests are processed today",
         "openShort": "Open until {{to}}",
-        "later": "Opens today at {{from}} — orders are already accepted",
-        "laterShort": "Opens at {{from}} · orders accepted",
-        "over": "Closed for today — orders are accepted and processed on the next working day",
-        "overShort": "Closed now · orders accepted",
-        "closedToday": "Closed today — orders are accepted and processed on the next working day",
-        "closedTodayShort": "Closed today · orders accepted",
+        "later": "Opens today at {{from}} — requests are already accepted",
+        "laterShort": "Opens at {{from}} · requests accepted",
+        "over": "Closed for today — requests are accepted and processed on the next working day",
+        "overShort": "Closed now · requests accepted",
+        "closedToday": "Closed today — requests are accepted and processed on the next working day",
+        "closedTodayShort": "Closed today · requests accepted",
         "titled": "{{title}} · {{text}}"
       }
     },
@@ -1646,13 +1647,13 @@
       "below": "up to {{amount}}",
       "regular": "regular price",
       "from": "from {{amount}}",
-      "text": "Counted from the order amount — works for any products: pieces, bags, boxes. The basket does the math."
+      "text": "Counted from the request amount — works for any products: pieces, bags, boxes. The basket does the math."
     },
     "first": {
-      "title": "−{{percent}}% on your first order",
+      "title": "−{{percent}}% on your first request",
       "text": "For new customers of the shop. The discount appears in the basket by itself. It doesn't add up with the volume discount — the larger one applies.",
       "status": {
-        "ELIGIBLE": "Applies to your first order",
+        "ELIGIBLE": "Applies to your first request",
         "USED": "You've already got it",
         "NOT_NEW": "For new customers"
       }
@@ -1679,31 +1680,31 @@
       "noStack": "Discounts do not stack — the basket applies the larger one.",
       "volume": {
         "done": "The −{{percent}}% discount is yours",
-        "doneText": "The order is over {{from}} — the basket has already taken off {{percent}}%. You save {{amount}}.",
+        "doneText": "The request is over {{from}} — the basket has already taken off {{percent}}%. You save {{amount}}.",
         "partial": "The −{{percent}}% discount is already yours",
-        "partialText": "{{missing}} more — and it will be −{{percent}}% on the whole order.",
+        "partialText": "{{missing}} more — and it will be −{{percent}}% on the whole request.",
         "beforeWholesale": "{{missing}} more to the wholesale price",
-        "beforeWholesaleText": "The first-order discount applies now. The −{{percent}}% wholesale discount from {{from}} will work in all your next orders too.",
-        "more": "{{missing}} more — and −{{percent}}% on the whole order",
+        "beforeWholesaleText": "The first-request discount applies now. The −{{percent}}% wholesale discount from {{from}} will work in all your next requests too.",
+        "more": "{{missing}} more — and −{{percent}}% on the whole request",
         "moreText": "Add anything: pieces, sacks, boxes. The discount will appear in the basket by itself.",
-        "from": "From {{from}} — −{{percent}}% on the whole order",
-        "fromText": "A discount on every product in the order — pieces, bags and boxes count together."
+        "from": "From {{from}} — −{{percent}}% on the whole request",
+        "fromText": "A discount on every product in the request — pieces, bags and boxes count together."
       },
       "first": {
-        "title": "First order",
-        "wholeOrder": "on the whole order",
-        "applies": "Applies to this order",
+        "title": "First request",
+        "wholeOrder": "on the whole request",
+        "applies": "Applies to this request",
         "yields": "Gave way to wholesale",
         "used": "Already used",
         "notNew": "For new customers",
         "appliesNote": "For the shop’s new customers. Saving on the current basket — {{amount}}.",
         "waitNote": "For the shop’s new customers. The discount will appear in the basket by itself.",
-        "yieldsNote": "The wholesale discount applied — they do not stack. The first-order discount stays with you until your first order.",
-        "usedNote": "A discount for new customers — you got it on your first order.",
+        "yieldsNote": "The wholesale discount applied — they do not stack. The first-request discount stays with you until your first request.",
+        "usedNote": "A discount for new customers — you got it on your first request.",
         "notNewNote": "A discount for the shop’s new customers.",
-        "fromPill": "From {{sum}} per order",
+        "fromPill": "From {{sum}} per request",
         "fromNote": "The discount applies once the products add up to {{sum}} — {{missing}} to go.",
-        "onFirst": "On your first order",
+        "onFirst": "On your first request",
         "appliesShort": "Applies in the basket by itself",
         "noStackShort": "Does not stack with wholesale — the larger one applies."
       },
@@ -1740,10 +1741,10 @@
     "favorite": "Add to favourites",
     "inFavorites": "In favourites",
     "factPayLabel": "No payment now.",
-    "factPay": "The seller will check stock and confirm the order.",
+    "factPay": "The seller will check stock and confirm the request.",
     "factPickupLabel": "Pickup:",
     "factBulkLabel": "Cheaper in bulk:",
-    "factBulk": "from {{from}} per order — {{percent}}% off.",
+    "factBulk": "from {{from}} per request — {{percent}}% off.",
     "similar": "Similar items",
     "allInCategory": "All items in “{{name}}”",
     "allCatalog": "Whole catalogue",
@@ -1758,7 +1759,7 @@
       "inPrice": "Already in the price",
       "noSale": "Not part of the shop’s sales",
       "noSaleSub": "The discounts below still apply",
-      "from": "From {{amount}} per order",
+      "from": "From {{amount}} per request",
       "newBuyers": "For the shop’s new customers",
       "left": "To the wholesale discount: {{amount}} more",
       "reached": "The total is over {{threshold}} — the wholesale discount applies in the basket",
@@ -1890,9 +1891,9 @@
     "all": "All →",
     "stamp": "on sale",
     "saleBadge": "Sale",
-    "volume": "{{left}} more — and −{{percent}}% on the whole order",
+    "volume": "{{left}} more — and −{{percent}}% on the whole request",
     "volumeOf": "{{cart}} of {{from}}",
-    "first": "−{{percent}}% on the first order",
+    "first": "−{{percent}}% on the first request",
     "saleUntil": "Until {{date}}",
     "other": "Other",
     "shelf": "Products in “{{name}}”",
@@ -2042,7 +2043,7 @@
     "orders": {
       "title": "My requests",
       "s1": "All your requests and where each one is now. On the right it explains each status.",
-      "s2": "See “Your answer needed”? The seller changed something. Click the request, then “Open order” — and answer: “I agree” or “Cancel”.",
+      "s2": "See “Your answer needed”? The seller changed something. Click the request, then “Open request” — and answer: “I agree” or “Cancel”.",
       "s3": "Click a request to see details. A question — click “Ask a question”.",
       "s4": "Request finished and you need more? Click “Order the same again”.",
       "f1": "Requests",
@@ -2061,7 +2062,7 @@
       "r4": "All products of that request are back in the basket.",
       "e4": "You take the same every week — click “Order the same again”. Why: no searching for each product again.",
       "d4": "Next: check the basket and check out.",
-      "next": "Click a request and “Open order” — details and the reply to the seller are there."
+      "next": "Click a request and “Open request” — details and the reply to the seller are there."
     },
     "order": {
       "title": "Request",
@@ -2110,7 +2111,7 @@
       "f2": "Automatic",
       "f3": "Choose",
       "r1": "You see all discounts running now.",
-      "e1": "For example, a sale on some products and a first-order discount. Why: you know where to save.",
+      "e1": "For example, a sale on some products and a first-request discount. Why: you know where to save.",
       "d1": "Next: choose discounted products — step 3.",
       "r2": "The discount shows in the basket — the price is already reduced.",
       "e2": "A product cost 1000, with a 3% discount the basket shows 970. Why: nothing to enter, no promo codes.",
@@ -2243,7 +2244,7 @@
       "r1": "Each says “Needed: answer the seller”.",
       "e1": "The seller wrote: “No paint, a similar one for 1500”. Why: without your answer the seller won’t pick the order.",
       "d1": "Next: answer — step 2.",
-      "s2": "Click the request, then “Open order”, and answer: “I agree” or “Cancel”.",
+      "s2": "Click the request, then “Open request”, and answer: “I agree” or “Cancel”.",
       "r2": "After “I agree” the request becomes “Accepted” and moves to “With the seller”.",
       "e2": "The similar paint suits you — “I agree”. Why: the seller starts picking at once.",
       "d2": "Next: wait for “Ready for pickup”.",
@@ -2345,7 +2346,7 @@
     "dailyLimit": "You’ve sent many invitations today. Continue tomorrow.",
     "liveLimit": "Too many invitations are waiting for an answer. Remove the ones you don’t need in “My invitations”.",
     "failed": "Couldn’t create the invitation. Please try again.",
-    "message": "Hello! We order from our suppliers through Q-Order — the catalogue, prices and stock are all there, and an order takes two taps. Join so we can order from you the same way: {{link}}",
+    "message": "Hello! We order from our suppliers through Q-Order — the catalogue, prices and stock are all there, and a request takes two taps. Join so we can order from you the same way: {{link}}",
     "mine": "My invitations",
     "noLabel": "No label",
     "remove": "Remove invitation",
@@ -2366,7 +2367,7 @@
     "subtitle": "We'll send them a link on WhatsApp",
     "shopsItemNote": "All your orders in one account",
     "remind": "Remind",
-    "reminder": "A reminder about the Q-Order invitation: catalog, prices and stock in one place, an order in two taps. Join: {{link}}"
+    "reminder": "A reminder about the Q-Order invitation: catalog, prices and stock in one place, a request in two taps. Join: {{link}}"
   },
   "join": {
     "expired": "This invitation is no longer valid. Leave a request — we’ll connect you anyway.",
@@ -2412,11 +2413,11 @@
       "already": "Is the company already on Q-Order? Ask the owner to add you to Employees with this number — the client becomes yours.",
       "failed": "Could not get the link. Check the name and number and try again."
     },
-    "headline": "Receive your customers' orders in the app",
+    "headline": "Receive your customers' requests in the app",
     "invitedBy": "You are invited by",
     "oneOfClients": "One of your customers",
     "yourClient": "your customer",
-    "lead": "Your customer sees your catalogue and prices and sends an order — no chats or calls."
+    "lead": "Your customer sees your catalogue and prices and sends a request — no chats or calls."
   },
   "phoneCountry": {
     "KG": "Kyrgyzstan"
@@ -2425,10 +2426,10 @@
     "title": "Home",
     "sections": "Sections",
     "hits": "Ordered often",
-    "repeat": "Repeat order",
+    "repeat": "Repeat request",
     "allItems": "All products",
     "waiting": "Waiting for you",
-    "answer": "The seller changed the order",
+    "answer": "The seller changed the request",
     "answerHint": "No. {{number}} · your answer is needed",
     "answerGo": "Answer",
     "ready": "Ready for pickup",
@@ -2445,27 +2446,27 @@
     "hello": "Hello, {{name}}! What shall we do?",
     "helloAnon": "Hello! What shall we do?",
     "order": "Product catalogue",
-    "myOrders": "My orders",
+    "myOrders": "My requests",
     "likeLastTime": "Repeat order",
     "askSeller": "Ask the seller",
     "allSections": "All sections",
     "allSectionsHint": "Favourites, templates, reviews, shops…",
-    "inProgress": "Orders in progress: {{count}}",
-    "yourOrder": "Your order",
+    "inProgress": "Requests in progress: {{count}}",
+    "yourOrder": "Your request",
     "look": "View",
     "status": {
-      "answer": "The seller changed your order",
+      "answer": "The seller changed your request",
       "ready": "Ready for pickup",
-      "onWay": "Your order is packed and on its way",
-      "accepted": "Your order is being packed",
-      "review": "The seller is checking your order"
+      "onWay": "Your request is packed and on its way",
+      "accepted": "Your request is being packed",
+      "review": "The seller is checking your request"
     },
     "debtDue": "Next payment {{date}}",
     "debtOpen": "See what for and how to pay",
     "otherShops": "Other shops",
     "attention": "Needs your attention",
     "card": {
-      "order": "Order No. {{number}} · {{sum}}",
+      "order": "Request No. {{number}} · {{sum}}",
       "debt": "Your debt to the shop",
       "answerHint": "Open it and reply to the seller",
       "code": "Pickup code: {{code}}"
@@ -2493,7 +2494,7 @@
     "inviteSupplier": "Invite a supplier",
     "shop": "Shop “{{name}}”",
     "rows": {
-      "orders": "all your orders",
+      "orders": "all your requests",
       "templates": "repeat a purchase",
       "favorites": "what you liked",
       "promotions": "discounts and sale",
@@ -2504,9 +2505,9 @@
       "invite": "all purchases in one place",
       "delivery": "shop terms",
       "profile": "company details, consents, notifications",
-      "notifications": "news about orders and items"
+      "notifications": "news about requests and items"
     },
-    "myOrders": "My orders",
+    "myOrders": "My requests",
     "myShops": "My shops",
     "profile": "Profile and details"
   },
@@ -2703,11 +2704,11 @@
   },
   "about": {
     "title": "About Q-Order",
-    "lead": "Q-Order is a service through which shops and suppliers receive orders from their customers. Your shop opened this cabinet for you.",
+    "lead": "Q-Order is a service through which shops and suppliers receive requests from their customers. Your shop opened this cabinet for you.",
     "points": {
       "order": "Order from the catalogue with prices and stock — no chats or calls",
-      "track": "Track your order: accepted, packed, on the way",
-      "chat": "Ask the seller right in the order or about a product",
+      "track": "Track your request: accepted, packed, on the way",
+      "chat": "Ask the seller right in the request or about a product",
       "shops": "All your shops in one cabinet"
     },
     "shopNote": "Prices, stock and delivery are set by the shop. Contact the shop about orders and payment.",

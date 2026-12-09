@@ -460,6 +460,7 @@
       "deliveryMethod": "Жеткізу тәсілі",
       "zone": "Қайда жеткізу",
       "pickupPoint": "Қайдан алу",
+      "pointRequired": "Тапсырысты қайдан алатыныңызды таңдаңыз",
       "address": "Жеткізу мекенжайы",
       "addressPlaceholder": "Көше, үй, нысан",
       "addressMapPlaceholder": "Мекенжайды картадан табу үшін басыңыз",

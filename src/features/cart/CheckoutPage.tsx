@@ -25,7 +25,7 @@ import { useCheckout, type Checkout } from './useCheckout';
 import { cartRows, useCartPart } from './cartPart';
 import { lineGroupTitle } from './CartLineGroup';
 import { PartSwitch } from './PartSwitch';
-import { CheckoutBreakdown, CheckoutTotal, useReceiveWay } from './CheckoutBreakdown';
+import { CheckoutBreakdown, CheckoutTotal, usePickupPointMissing, useReceiveWay } from './CheckoutBreakdown';
 import { VolumeHint } from '../catalog/views/VolumeHint';
 import { CreditNotice } from './CreditNotice';
 import { PaymentChoice } from './PaymentChoice';
@@ -59,6 +59,7 @@ export function CheckoutPage() {
   const [extrasOpen, setExtrasOpen] = useState(false);
   const options = useDeliveryOptions();
   const chosenMethod = options?.methods.find((candidate) => candidate.id === delivery.methodId);
+  const pointMissing = usePickupPointMissing(checkout);
   const withExtras = hasDeliveryExtras(chosenMethod);
   const currency = useSupplierCurrency();
   const onExtras = step === 2 && extrasOpen && withExtras;
@@ -176,7 +177,11 @@ export function CheckoutPage() {
           <DeliveryBlock goodsTotal={goodsTotal} value={delivery} onChange={setDelivery} lines={loadersLines}
             part={onExtras ? 'extras' : 'where'} />
           {!onExtras && <DeliveryFoot method={chosenMethod} shipping={checkout.totals.shipping} goodsTotal={goodsTotal} />}
-          <NextButton disabled={lines.length === 0} onClick={() => (onExtras || !withExtras ? go(3) : go(2, true))} />
+          {!onExtras && pointMissing && (
+            <p role="note" className="m-0 text-center text-sm font-semibold text-ink">{t('checkout.delivery.pointRequired')}</p>
+          )}
+          <NextButton disabled={lines.length === 0 || (!onExtras && pointMissing)}
+            onClick={() => (onExtras || !withExtras ? go(3) : go(2, true))} />
         </>
       )}
 
@@ -355,6 +360,7 @@ function ReceiveCard({ checkout, pickupOnly, onChange }: { checkout: Checkout; p
 function Summary({ checkout, wide }: { checkout: Checkout; wide: boolean }) {
   const { t } = useTranslation();
   const way = useReceiveWay(checkout);
+  const pointMissing = usePickupPointMissing(checkout);
   const { phone: viewerPhone } = useAuth();
   const { cart, lines, totals } = checkout;
   const promotionsQuery = usePromotions(true, checkout.part);
@@ -435,7 +441,7 @@ function Summary({ checkout, wide }: { checkout: Checkout; wide: boolean }) {
         variant="accent"
         size="xl"
         className="h-auto min-h-16 w-full whitespace-normal rounded-[1.375rem] py-2 text-lg leading-tight"
-        disabled={lines.length === 0 || checkout.credit === null}
+        disabled={lines.length === 0 || checkout.credit === null || pointMissing}
         busy={checkout.sending}
         onClick={checkout.send}
       >
@@ -444,6 +450,9 @@ function Summary({ checkout, wide }: { checkout: Checkout; wide: boolean }) {
       </Button>
       {checkout.credit === null && lines.length > 0 && (
         <p role="note" className="m-0 text-center text-sm font-semibold text-ink">{t('checkout.payment.required')}</p>
+      )}
+      {pointMissing && lines.length > 0 && (
+        <p role="note" className="m-0 text-center text-sm font-semibold text-ink">{t('checkout.delivery.pointRequired')}</p>
       )}
       {/* Самовывоз — без «стоимость доставки добавят при проверке»: доставки нет (2026-11-15). */}
       {totals.shipping === undefined && !totals.direct && way !== 'PICKUP' && (

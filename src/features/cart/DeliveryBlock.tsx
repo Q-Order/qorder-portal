@@ -129,12 +129,15 @@ export function DeliveryBlock({ goodsTotal, value, onChange, lines = [], part = 
   const pickupWay = !!options && (options.mode === 'PICKUP_ONLY'
     || (opened ?? (chosenMethod ? (chosenMethod.pickup ? 'PICKUP' : 'DELIVERY') : null)) === 'PICKUP');
   const savedKnown = !!savedPoint && !!options?.pickupPoints.some((point) => point.id === savedPoint);
+  // Единственная точка отмечается сама: без неё заявка уходила без точки, и продавец не мог её принять.
+  const onlyPoint = options?.pickupPoints.length === 1 ? options.pickupPoints[0].id : undefined;
+  const pointToSet = savedKnown ? savedPoint : onlyPoint;
   const pointMissing = !value.pickupPointId;
   useEffect(() => {
-    if (pickupWay && pointMissing && savedKnown && savedPoint) onChange({ ...value, pickupPointId: savedPoint });
+    if (pickupWay && pointMissing && pointToSet) onChange({ ...value, pickupPointId: pointToSet });
     // onChange и value — новые на каждой отрисовке; подставить нужно один раз.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [pickupWay, pointMissing, savedKnown, savedPoint]);
+  }, [pickupWay, pointMissing, pointToSet]);
 
   if (!options) return null;
 

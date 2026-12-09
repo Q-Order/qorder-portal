@@ -157,6 +157,13 @@ function ServiceVat({ testId, vat, rate, label, currency }: {
   );
 }
 
+/** Самовывоз выбран, а точка — нет: такую заявку продавец не примет, отправка и «Дальше» ждут выбора. */
+export function usePickupPointMissing(checkout: Checkout): boolean {
+  const way = useReceiveWay(checkout);
+  const points = useDeliveryOptions()?.pickupPoints ?? [];
+  return way === 'PICKUP' && points.length > 0 && !checkout.delivery.pickupPointId;
+}
+
 /** Как клиент получит заявку: самовывоз, доставка или ещё не выбрано. */
 export function useReceiveWay(checkout: Checkout): 'PICKUP' | 'DELIVERY' | undefined {
   const options = useDeliveryOptions();

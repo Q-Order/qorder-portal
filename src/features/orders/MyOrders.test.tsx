@@ -290,6 +290,15 @@ describe('мои заявки', () => {
     expect(within(card('1045')).getByText('Барахолка «Кенжехан-2» · ряд 4 · 7:00–17:00')).toBeInTheDocument();
   });
 
+  it('точка самовывоза видна, пока заявка у продавца, и не видна у закрытой', async () => {
+    const point = { name: 'Магазин на Абая', address: 'пр. Абая, 10', workingHours: 'Пн–Пт' };
+    openOrders([{ ...accepted, pickup: true, pickupPoint: point }, { ...closed, pickup: true, pickupPoint: point }]);
+    await screen.findAllByTestId('order-row');
+
+    expect(within(card('1040')).getByText('Магазин на Абая · пр. Абая, 10 · Пн–Пт')).toBeInTheDocument();
+    expect(within(card('1039')).queryByText(/Магазин на Абая/)).not.toBeInTheDocument();
+  });
+
   it('у идущей заявки — «Задать вопрос», у завершённой — «Заказать то же ещё раз»', async () => {
     openOrders([atSupplier, order({ id: 'order-issued', orderNumber: '1030', state: 'ISSUED', cancellable: false })]);
     await screen.findAllByTestId('order-row');
@@ -770,6 +779,14 @@ describe('мои заявки на телефоне', () => {
     expect(within(screen.getByRole('region', { name: 'Остальные' })).getAllByTestId('order-row')).toHaveLength(3);
     // Раскрывать в списке нечего — всё на экране заявки.
     expect(screen.queryByRole('button', { name: /^Подробнее о заявке/ })).toBeNull();
+  });
+
+  it('у собранной заявки под кодом — куда идти', async () => {
+    openOrders([ready]);
+
+    const card = await screen.findByRole('article', { name: 'Заявка №1045' });
+    expect(within(card).getByText('4821')).toBeInTheDocument();
+    expect(within(card).getByText('Барахолка «Кенжехан-2» · ряд 4')).toBeInTheDocument();
   });
 
   it('значок фильтра открывает меню отборов слева: выбор — сразу в списке, меню закрывается', async () => {

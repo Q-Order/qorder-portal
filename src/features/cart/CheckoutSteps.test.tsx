@@ -62,6 +62,26 @@ describe('оформление по шагам на телефоне', () => {
     expect(await screen.findByText(/заявка отправлена/i)).toBeInTheDocument();
   });
 
+  it('из двух точек ни одна не выбрана — «Дальше» ждёт точку', async () => {
+    stubFetch([
+      get('/api/portal/cart', cart),
+      get('/api/portal/delivery', { ...pickupOnly, pickupPoints: [
+        { id: 'point-1', name: 'Склад на Сейфуллина', address: 'ул. Сейфуллина, 100' },
+        { id: 'point-2', name: 'Магазин на Абая', address: 'пр. Абая, 1' },
+      ] }),
+    ]);
+    renderScreen(<CheckoutPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /дальше/i }));
+    expect(screen.getByText('Выберите, откуда заберёте заявку')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /дальше/i })).toBeDisabled();
+
+    await userEvent.click(screen.getByRole('radio', { name: /Магазин на Абая/ }));
+    await userEvent.click(screen.getByRole('button', { name: /дальше/i }));
+    expect(screen.getByRole('heading', { name: 'Проверьте заявку' })).toBeInTheDocument();
+    expect(screen.queryByText('Выберите, откуда заберёте заявку')).not.toBeInTheDocument();
+  });
+
   it('ушла розничная заявка — ниже кнопка к оптовой, что осталась в корзине', async () => {
     const retail = { ...cart.lines[0], mode: 'RETAIL' };
     const wholesale = { ...cart.lines[0], itemId: 'item-2', name: 'Носки', mode: 'WHOLESALE', total: 30000 };
