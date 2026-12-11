@@ -68,7 +68,7 @@ export function CartPanel({ active = true }: { active?: boolean }) {
           )}
         >
           <div data-testid="sheet-handle" aria-hidden="true" className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-hairline sm:hidden" />
-          <div className="flex items-center justify-between gap-3 px-4 pb-3 sm:items-start sm:px-6 sm:pb-4 sm:pt-6">
+          <div className="flex items-center justify-between gap-3 px-4 pb-3 sm:items-start sm:px-5 sm:pb-4 sm:pt-6">
             <div className="flex min-w-0 flex-col gap-1">
               <Dialog.Title className="text-base font-semibold text-ink sm:text-display sm:font-extrabold sm:tracking-[-0.01em]">
                 {t('cart.panelTitle')}
@@ -134,7 +134,7 @@ export function CartPanel({ active = true }: { active?: boolean }) {
                 Раньше они стояли внизу намертво и на ноутбуке съедали больше
                 половины панели — на сам список оставалась полоска.
               */}
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-6">
+              <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5">
                 <div className="pb-2 empty:hidden"><PartSwitch parts={parts} /></div>
                 <CartLines />
                 <div className="flex flex-col gap-3.5 pb-5 pt-1">
@@ -146,7 +146,7 @@ export function CartPanel({ active = true }: { active?: boolean }) {
                 </div>
               </div>
 
-              <div className="flex flex-col gap-3 border-t border-hairline px-4 pb-4 pt-3 sm:px-6 sm:pb-6 sm:pt-4">
+              <div className="flex flex-col gap-3 border-t border-hairline px-4 pb-4 pt-3 sm:px-5 sm:pb-6 sm:pt-4">
                 {/* «Ещё N — и скидка больше» — строкой над итогом: работает, пока заявка не отправлена. */}
                 <CartSavings cart={cart} tierOnly />
                 <CreditNotice cart={cart} />

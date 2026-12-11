@@ -92,7 +92,7 @@ export function ReportProblem({ order }: { order: PortalOrderDto }) {
       <div className="flex basis-full flex-col gap-2">
         {sent ? <p role="status" className="m-0 text-sm text-ink-muted">{t('orders.problem.sent')}</p> : null}
         <Button type="button" variant="outline" className="self-start" onClick={() => { setOpen(true); setSent(false); }}>
-          <TriangleAlert aria-hidden="true" className="size-[18px]" />
+          <TriangleAlert aria-hidden="true" className="size-5" />
           {t('orders.problem.open')}
         </Button>
       </div>

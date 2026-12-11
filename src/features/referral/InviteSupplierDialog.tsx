@@ -241,7 +241,7 @@ export function InviteSupplierDialog({ open, onOpenChange }: {
               aria-label={t('catalog.back')}
               className="flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] bg-canvas text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <ChevronLeft aria-hidden="true" className="size-[1.375rem]" />
+              <ChevronLeft aria-hidden="true" className="size-6" />
             </Dialog.Close>
             <span className="flex min-w-0 flex-col gap-0.5">
               <Dialog.Title className="text-title font-black tracking-[-0.02em] text-ink">{t('referral.title')}</Dialog.Title>

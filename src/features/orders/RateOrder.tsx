@@ -76,12 +76,12 @@ function RateOrderForm({ order }: { order: PortalOrderDto }) {
       <div role="group" aria-labelledby={`${formId}-q`} className="flex flex-wrap gap-2">
         <Button type="button" variant="outline" disabled={rate.isPending}
           onClick={() => rate.mutate({ id: order.id, data: { good: true } })}>
-          <ThumbsUp aria-hidden="true" className="size-[18px]" />
+          <ThumbsUp aria-hidden="true" className="size-5" />
           {t('orders.rating.good')}
         </Button>
         <Button type="button" variant="outline" aria-expanded={complaining} disabled={rate.isPending}
           onClick={() => setComplaining(true)}>
-          <ThumbsUp aria-hidden="true" className="size-[18px] rotate-180" />
+          <ThumbsUp aria-hidden="true" className="size-5 rotate-180" />
           {t('orders.rating.bad')}
         </Button>
       </div>

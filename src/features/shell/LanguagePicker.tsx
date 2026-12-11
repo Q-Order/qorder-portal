@@ -100,7 +100,7 @@ export function LanguagePicker({
       >
         <Globe aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.8} />
         {CODE[current]}
-        <ChevronDown aria-hidden="true" className={cn('size-3 shrink-0 transition-transform duration-200', opened && 'rotate-180')} strokeWidth={2.2} />
+        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 transition-transform duration-200', opened && 'rotate-180')} strokeWidth={2.2} />
       </button>
 
       {opened && (

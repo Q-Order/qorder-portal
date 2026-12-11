@@ -160,12 +160,12 @@ function InviteCard({ invite, busy, noticeText, canAccept, onAnswer }: {
         'bg-[linear-gradient(135deg,var(--color-accent-soft)_0%,var(--color-surface)_60%)]',
       )}
     >
-      <div className="flex flex-col gap-4 p-4 @md:p-5 @3xl:flex-row @3xl:items-center @3xl:gap-6">
+      <div className="flex flex-col gap-4 p-4 @md:p-4 @3xl:flex-row @3xl:items-center @3xl:gap-6">
         <div className="flex min-w-0 flex-1 items-start gap-3 @md:gap-4">
           <ShopTile supplier={invite.supplier} initials className="size-12 shrink-0 rounded-xl text-lg shadow-soft @md:size-16 @md:rounded-2xl @md:text-xl" />
           <div className="flex min-w-0 flex-col gap-1">
             <span className="inline-flex w-fit items-center gap-1.5 rounded-[var(--radius-pill)] bg-accent px-2.5 py-0.5 text-xs font-bold text-on-accent">
-              <MailPlus aria-hidden="true" className="size-3.5" />
+              <MailPlus aria-hidden="true" className="size-4" />
               {t('shops.invites.badge')}
             </span>
             <h3 className="m-0 text-base font-extrabold leading-snug text-ink @md:text-xl">

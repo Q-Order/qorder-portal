@@ -46,7 +46,7 @@ export function SuppliersPage({ onSwitch, onInvite, back = true }: {
       aria-pressed={on}
       onClick={onClick}
       className={cn(
-        'inline-flex min-h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
+        'inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         on ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink hover:border-ink',
       )}
@@ -112,7 +112,7 @@ export function SuppliersPage({ onSwitch, onInvite, back = true }: {
 
       <InvitesSection onAccepted={onSwitch} />
 
-      <label className="flex h-14 items-center gap-3 rounded-[var(--radius-control)] border-2 border-solid border-line bg-surface px-4 focus-within:border-shop lg:max-w-xl">
+      <label className="flex h-12 items-center gap-3 rounded-[var(--radius-control)] border-2 border-solid border-line bg-surface px-4 focus-within:border-shop lg:max-w-xl">
         <Search aria-hidden="true" className="size-5 shrink-0 text-ink-muted" />
         <span className="sr-only">{t('shops.search')}</span>
         <input
@@ -132,7 +132,7 @@ export function SuppliersPage({ onSwitch, onInvite, back = true }: {
       )}
 
       {shown.length === 0 ? (
-        <p className="rounded-[var(--radius-card)] border-2 border-dashed border-line px-4 py-7 text-center text-body leading-normal text-ink-muted">
+        <p className="rounded-[var(--radius-card)] border-2 border-dashed border-line px-4 py-5 text-center text-body leading-normal text-ink-muted">
           {needle ? t('shops.nothing') : t('shops.page.noneOpen')}
         </p>
       ) : (
@@ -155,7 +155,7 @@ export function SuppliersPage({ onSwitch, onInvite, back = true }: {
         <button
           type="button"
           onClick={onInvite}
-          className="flex h-14 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-surface text-lead font-extrabold text-shop-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:self-start lg:px-6"
+          className="flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-surface text-lead font-extrabold text-shop-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:self-start lg:px-5"
         >
           <Plus aria-hidden="true" className="size-5" />
           {t('more.inviteSupplier')}

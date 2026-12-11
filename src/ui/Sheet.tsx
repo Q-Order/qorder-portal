@@ -37,7 +37,7 @@ const SIDES: Record<Side, string> = {
     // Во всю ширину — только на телефоне: на мониторе лист шириной в экран
     // растягивал короткие строки на метр, поэтому там он — окно по центру.
     'lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:-translate-x-1/2 lg:-translate-y-1/2',
-    'lg:w-[min(32rem,calc(100vw-2rem))] lg:rounded-[calc(var(--radius-gallery)*7/6)] lg:border lg:p-6 lg:shadow-float',
+    'lg:w-[min(32rem,calc(100vw-2rem))] lg:rounded-[calc(var(--radius-gallery)*7/6)] lg:border lg:p-5 lg:shadow-float',
   ),
   left: cn(
     // Ширина потолком, а не заданным размером: на 320px колонка в 288
@@ -53,7 +53,7 @@ const SIDES: Record<Side, string> = {
   right: cn(
     'inset-y-0 right-0 flex w-[26rem] max-w-[90vw] flex-col',
     'rounded-l-[var(--radius-gallery)] border-l',
-    'px-6 pb-6 pt-5',
+    'px-5 pb-6 pt-5',
   ),
 };
 

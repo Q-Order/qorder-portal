@@ -60,7 +60,7 @@ export function QuestionsPage() {
   if (threadId) return <ThreadScreen threadId={threadId} />;
 
   return (
-    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col gap-5">
+    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col gap-4">
       <SectionHead title={t('questions.title')} subtitle={t('questions.subtitleThreads')} />
 
       {showArchive ? (
@@ -79,7 +79,7 @@ export function QuestionsPage() {
                 aria-selected={on}
                 onClick={() => setTab(key)}
                 className={cn(
-                  'flex min-h-14 min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-card)] border-2 px-2.5 py-2 text-left lg:min-h-16 lg:gap-3 lg:px-3.5 lg:py-2.5',
+                  'flex min-h-12 min-w-0 cursor-pointer items-center gap-2 rounded-[var(--radius-card)] border-2 px-2.5 py-2 text-left lg:min-h-14 lg:gap-3 lg:px-3.5 lg:py-2.5',
                   'transition-[border-color,background-color,box-shadow,transform] duration-150 active:scale-[0.98]',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   on ? 'border-accent bg-accent-soft shadow-soft' : 'border-hairline bg-surface hover:border-line',
@@ -110,7 +110,7 @@ export function QuestionsPage() {
       {current === 'archive' ? <WhatsappArchive messages={archived} /> : (
         // Новый вопрос — карточкой первым делом, а на мониторе — колонкой слева, рядом со списком:
         // внизу пустой страницы поле стояло далеко от всего (просьба владельца 2026-11-06).
-        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-5 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-6">
+        <div className="grid grid-cols-[minmax(0,1fr)] items-start gap-4 lg:grid-cols-[minmax(0,26rem)_minmax(0,1fr)] lg:gap-5">
           {/* Колонка на телефоне — не шире экрана: ряд тем листается вбок и раздвигал сетку за край. */}
           <div className="lg:sticky lg:top-24">
             {/* Новый вопрос — новая ветка: у продавца это отдельное обращение со своим номером. */}
@@ -145,7 +145,7 @@ function ThreadList({ itemId }: { itemId?: string }) {
   }
   if (threads.length === 0) {
     return (
-      <section className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-line px-6 py-10 text-center">
+      <section className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] border-2 border-dashed border-line px-5 py-10 text-center">
         <span aria-hidden="true" className="flex size-14 items-center justify-center rounded-2xl bg-accent-soft text-accent-ink">
           <MessageCircle className="size-7" />
         </span>
@@ -271,15 +271,15 @@ function ThreadScreen({ threadId }: { threadId: string }) {
   // Одна карточка товара, а не две спрятанные стилями: на мониторе — сбоку, на телефоне — под разговором.
   const wide = useWideScreen();
   return (
-    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col gap-5">
+    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col gap-4">
       <SectionHead back="/questions" title={subject ?? t('questions.general')} subtitle={data?.number} />
       {/*
         На мониторе — разговор узкой колонкой, как в мессенджере, а товар, о котором спрашивали, —
         карточкой сбоку (просьба владельца 2026-11-06): во всю ширину короткие сообщения терялись
         по краям, а кнопка «Добавить в заявку» тянулась на метр.
       */}
-      <div className="flex flex-1 flex-col gap-5 lg:grid lg:grid-cols-[minmax(0,48rem)_minmax(0,20rem)] lg:items-start lg:justify-center lg:gap-6">
-        <div className="flex min-h-full flex-1 flex-col gap-5 lg:min-h-[calc(100dvh-14rem)]">
+      <div className="flex flex-1 flex-col gap-4 lg:grid lg:grid-cols-[minmax(0,48rem)_minmax(0,20rem)] lg:items-start lg:justify-center lg:gap-5">
+        <div className="flex min-h-full flex-1 flex-col gap-4 lg:min-h-[calc(100dvh-14rem)]">
           {thread.isPending ? (
             <div data-testid="questions-skeleton" className="h-24 animate-pulse rounded-[var(--radius-card)] border border-hairline bg-sunk" />
           ) : data ? <Thread thread={data} itemBelow={!wide} /> : (
@@ -312,7 +312,7 @@ function Thread({ thread, itemBelow = true }: { thread: QuestionThreadDto; itemB
     // Как в макете: разговор — карточкой, сверху о чём и когда, справа — ждёт ли он ответа.
     <article
       data-testid={`thread-${thread.id}`}
-      className="flex flex-col gap-2 rounded-[1.375rem] bg-surface p-3.5 border-2 border-solid border-hairline lg:gap-3 lg:p-6"
+      className="flex flex-col gap-2 rounded-[1.375rem] bg-surface p-3.5 border-2 border-solid border-hairline lg:gap-3 lg:p-5"
     >
       <div data-testid={`thread-subject-${thread.id}`} className="flex items-center justify-between gap-2">
         <span className="flex min-w-0 items-center gap-1.5 text-xs font-bold text-ink-muted lg:text-sm">

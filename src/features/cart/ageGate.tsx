@@ -93,7 +93,7 @@ export function AgeGateDialog() {
           aria-describedby="age-gate-text"
           className={cn(
             'qo-dialog fixed left-1/2 top-1/2 z-50 flex w-[min(28rem,calc(100vw-2rem))] -translate-x-1/2 -translate-y-1/2',
-            'flex-col gap-4 rounded-[calc(var(--radius-gallery)*7/6)] bg-surface p-6 shadow-float',
+            'flex-col gap-4 rounded-[calc(var(--radius-gallery)*7/6)] bg-surface p-4 shadow-float',
           )}
         >
           <span

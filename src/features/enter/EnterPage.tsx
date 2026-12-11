@@ -34,7 +34,7 @@ export function EnterPage() {
   }, []);
 
   return (
-    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-6">
+    <main className="mx-auto flex min-h-dvh max-w-md flex-col justify-center gap-4 p-4">
       {failed ? (
         <>
           <p role="alert" className="m-0 text-base text-ink">{t('enter.failed')}</p>

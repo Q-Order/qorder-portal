@@ -88,7 +88,7 @@ export function PickupPointPicker({ ready, className, withMap = false }: {
       >
         <MapPin aria-hidden="true" className="size-4 shrink-0" strokeWidth={1.8} />
         <span className="truncate">{label}</span>
-        <ChevronDown aria-hidden="true" className={cn('size-3 shrink-0 transition-transform duration-200', opened && 'rotate-180')} strokeWidth={2.2} />
+        <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 transition-transform duration-200', opened && 'rotate-180')} strokeWidth={2.2} />
       </button>
 
       {withMap && chosen ? (

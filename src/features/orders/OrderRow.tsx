@@ -104,7 +104,7 @@ export function OrderLink({ order, unread }: { order: PortalOrderDto; unread?: U
       <article
         data-testid="order-row"
         aria-label={t('orders.v2.title', { number: order.orderNumber })}
-        className={cn('flex flex-col gap-2.5 rounded-[var(--radius-card)] border-[3px] border-solid bg-surface p-4', answer ? 'border-sale' : 'border-shop')}
+        className={cn('flex flex-col gap-2.5 rounded-[var(--radius-card)] border-2 border-solid bg-surface p-4', answer ? 'border-sale' : 'border-shop')}
       >
         <span className="flex items-center justify-between gap-2">
           <Pill kind={kind} big />
@@ -142,9 +142,22 @@ export function OrderLink({ order, unread }: { order: PortalOrderDto; unread?: U
 }
 
 /** Цена до распродажи, зачёркнутая — как клиент видел её в корзине; не было скидки — ничего. */
-export function OldPrice({ line, currency }: { line: SnapshotLineDto; currency?: Currency }) {
-  if (line.listPrice === undefined || line.price === undefined || line.listPrice <= line.price) return null;
-  return <><s data-testid="order-line-old-price" className="text-ink-faint">{money(line.listPrice, currency)}</s>{' '}</>;
+/**
+ * «× цена» строки заявки. Со скидкой действующая цена — цветом скидки и первой, прежняя зачёркнута
+ * мельче после неё, рядом процент: серые «~~29 990~~ 26 991» вплотную читались как две цены (2026-12-11).
+ */
+export function LinePrice({ line, currency }: { line: SnapshotLineDto; currency?: Currency }) {
+  if (line.price === undefined) return null;
+  const old = line.listPrice !== undefined && line.listPrice > line.price ? line.listPrice : undefined;
+  if (old === undefined) return <> × {money(line.price, currency)}</>;
+  return (
+    <>
+      {' × '}
+      <span className="font-semibold text-sale-ink">{money(line.price, currency)}</span>{' '}
+      <s data-testid="order-line-old-price" className="text-2xs text-ink-faint">{money(old, currency)}</s>{' '}
+      <span className="rounded bg-sale-soft px-1 text-2xs font-semibold text-sale-ink">−{Math.round((1 - line.price / old) * 100)}%</span>
+    </>
+  );
 }
 
 /** Пилюля вида заявки — цвета макета: ответ — тёплым, забрать — зелёным, проверка — жёлтым. */
@@ -153,7 +166,7 @@ export function Pill({ kind, big = false }: { kind: OrderKind; big?: boolean }) 
   return (
     <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-extrabold',
       big ? 'h-8 px-3.5 text-caption' : 'mt-1 h-7 px-3 text-caption', TONE[kind].badge)}>
-      {kind === 'done' ? <Check aria-hidden="true" className="size-3.5" /> : null}
+      {kind === 'done' ? <Check aria-hidden="true" className="size-4" /> : null}
       {t(`orders.v2.kind.${kind}`)}
     </span>
   );
@@ -183,11 +196,11 @@ function PickLines({ order, unread }: { order: PortalOrderDto; unread?: Unread }
 }
 
 const BIG_PRIMARY = cn(
-  'inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-shop px-4',
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-shop px-4',
   'text-base font-extrabold text-on-shop no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
 );
 const BIG_SECONDARY = cn(
-  'inline-flex min-h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-surface px-4',
+  'inline-flex min-h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-surface px-4',
   'text-base font-extrabold text-shop-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
 );
 
@@ -201,7 +214,7 @@ export function OrderPane({ order }: { order: PortalOrderDto }) {
       aria-label={t('orders.v2.title', { number: order.orderNumber })}
       className="overflow-hidden rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface"
     >
-      <div className="flex items-start justify-between gap-4 px-6 pb-4 pt-6">
+      <div className="flex items-start justify-between gap-4 px-5 pb-4 pt-6">
         <div className="flex min-w-0 flex-col gap-1">
           <h2 className="text-display font-black tracking-[-0.02em] text-ink">{t('orders.v2.title', { number: order.orderNumber })}</h2>
           <span className={cn('text-sm font-semibold', TONE[kind].todo)}>{t(`orders.v2.todo.${variantKey(order, kind)}`)}</span>
@@ -302,7 +315,7 @@ function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: O
                     {line.pack ? <PackContents label={t('pack.inPress')} members={packMembers(line.pack)} /> : null}
                   </span>
                   <span className="shrink-0 text-caption tabular-nums text-ink-subtle">
-                    {line.unit ? quantityWithUnit(line.quantity, line.unit) : decimal(line.quantity)}{line.price !== undefined ? <> × <OldPrice line={line} currency={order.currency} />{money(line.price, order.currency)}</> : null}{packNote(line, t)}
+                    {line.unit ? quantityWithUnit(line.quantity, line.unit) : decimal(line.quantity)}<LinePrice line={line} currency={order.currency} />{packNote(line, t)}
                   </span>
                   <span className="ml-auto shrink-0 text-right font-bold tabular-nums text-ink sm:ml-0 sm:w-28">
                     {line.amount !== undefined ? money(line.amount, order.currency) : '—'}
@@ -353,7 +366,7 @@ function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: O
           {/* Как в макете: у идущей заявки — вопрос продавцу, у завершённой — повтор. */}
           {!finished && !asking ? (
             <button type="button" className={SECONDARY} onClick={() => setAsking({})}>
-              <MessageCircleQuestion aria-hidden="true" className="size-[18px]" />
+              <MessageCircleQuestion aria-hidden="true" className="size-5" />
               {t('orders.ask')}
             </button>
           ) : null}
@@ -390,7 +403,7 @@ function RateItems({ order }: { order: PortalOrderDto }) {
   if (lines.length === 1) {
     return (
       <Link to={`/catalog/${lines[0].itemId}#reviews`} className={PRIMARY}>
-        <Star aria-hidden="true" className="size-[18px]" />
+        <Star aria-hidden="true" className="size-5" />
         {t('orders.v2.rate')}
       </Link>
     );
@@ -400,7 +413,7 @@ function RateItems({ order }: { order: PortalOrderDto }) {
     <div className="flex basis-full flex-col gap-2">
       <button type="button" aria-expanded={open} aria-controls={listId} onClick={() => setOpen((value) => !value)}
         className={cn(PRIMARY, 'self-start border-0')}>
-        <Star aria-hidden="true" className="size-[18px]" />
+        <Star aria-hidden="true" className="size-5" />
         {t('orders.v2.rate')}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
       </button>
@@ -503,7 +516,7 @@ function RepeatThis({ order }: { order: PortalOrderDto }) {
         aria-label={`${t('orders.again')}: ${t('orders.v2.title', { number: order.orderNumber })}`}
         onClick={() => { start(); repeat.mutate({ orderId: order.id, params: { mode: orderMode } }); }}
       >
-        <RotateCcw aria-hidden="true" className="size-[18px]" />
+        <RotateCcw aria-hidden="true" className="size-5" />
         {repeat.isPending ? t('orders.collecting') : t('orders.again')}
       </button>
       <NothingAdded skipped={nothing} />

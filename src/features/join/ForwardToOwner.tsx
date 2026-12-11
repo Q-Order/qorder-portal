@@ -10,7 +10,7 @@ import { whatsappHref } from '../referral/referralText';
 import { JoinPhone } from './JoinPhone';
 
 const INPUT = cn(
-  'h-14 rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4',
+  'h-12 rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4',
   'text-base text-ink outline-none focus:border-shop focus:ring-1 focus:ring-shop',
 );
 

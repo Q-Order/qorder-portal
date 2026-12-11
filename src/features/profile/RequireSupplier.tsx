@@ -80,12 +80,12 @@ export function RequireSupplier({ children }: RequireSupplierProps) {
   // экран — чтобы поставить его обратно, как только придёт тот же отказ.
   // Кабинет крутился бы в этом круге без конца, не отвечая на нажатия.
   if (suppliers.isError && !refused) {
-    return <p className="py-12 text-center text-ink-subtle">{t('profile.failed')}</p>;
+    return <p className="py-8 text-center text-ink-subtle">{t('profile.failed')}</p>;
   }
 
   if (suppliers.isPending || refused) {
     return (
-      <div className="flex flex-col items-center gap-3 py-12">
+      <div className="flex flex-col items-center gap-3 py-8">
         {/* Ожидание — анимированным знаком Q-Order, а не безликим колесом (просьба владельца 2026-11-05). */}
         <Logo height={56} animated decorative />
         <p className="text-ink-subtle">{t('profile.looking')}</p>

@@ -1,3 +1,5 @@
+import { ChevronDown } from '../../ui/icons';
+import { HeaderCity } from '../city/HeaderCity';
 import { positionCount } from '../cart/cartPart';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
 import { PhoneLine } from './PhoneLine';
@@ -6,7 +8,7 @@ import { Bump } from '../../ui/Bump';
 import { getConfig } from '../../config';
 import { Suspense, useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
 import { useTranslation } from 'react-i18next';
-import { HomeCart, HomeCatalog, HomeDelivery, HomeHouse, HomeMessages } from '../home/homeIcons';
+import { HomeCart, HomeCatalog, HomeDelivery, HomeHouse, HomeMessages, TileOrders } from '../home/homeIcons';
 import { Link, Navigate, Route, Routes, useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import { HomePage } from '../home/HomePage';
 import { NotificationsPage } from '../notifications/NotificationsBell';
@@ -23,7 +25,6 @@ import {
   getGetPortalNotificationsQueryKey,
   getGetPortalPendingInvitationsQueryKey,
   getGetPortalUnreadSummaryQueryKey,
-  useGetPortalDebt,
   useGetPortalNotifications,
   readPortalNotification,
   useGetPortalSuppliers,
@@ -33,7 +34,7 @@ import { currentViewer } from '../../auth/oidcConfig';
 import { ActivationBanner } from './ActivationBanner';
 import { HelpGuide } from './HelpGuide';
 import { FirstSteps } from './FirstSteps';
-import { ShopsDialog, useShops } from './Shops';
+import { ShopTile, ShopsDialog, useShops } from './Shops';
 import { AgeGateDialog } from '../cart/ageGate';
 import { StaffBanner } from './StaffBanner';
 import { PickupPointPicker } from './layouts/PickupPointPicker';
@@ -53,6 +54,7 @@ import { OccasionRibbon } from './OccasionRibbon';
 import { CART_TARGET } from '../../ui/flyToCart';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { cn } from '../../ui/cn';
+import { HeaderOrderMode, useShopChannel } from '../catalog/OrderModeSwitch';
 import { ScrollJumps } from './ScrollJumps';
 import { toTop } from './toTop';
 import { lazyPage, preloadWhenIdle } from '../../ui/lazyPage';
@@ -236,6 +238,13 @@ export function Shell() {
     toastTimer.current = setTimeout(() => setToast(''), 3200);
   }
 
+  // Со страниц списка магазинов («Все магазины», «Мои магазины») нажатие на уже открытый магазин —
+  // возврат в него, а не тишина: переключать некуда, но человек хочет обратно (просьба владельца 2026-12-10).
+  function openShop(id: string) {
+    if (id === supplierId) navigate('/home');
+    else switchShop(id);
+  }
+
   // Пока список магазинов не пришёл, шаблон неизвестен: оболочка по умолчанию,
   // нарисованная сейчас, через секунду сменилась бы шаблоном магазина. Вместо
   // неё — пустая подложка в цветах магазина (их уже поставил `index.html`).
@@ -249,7 +258,7 @@ export function Shell() {
     return (
       <SupplierCurrencyScope>
         <PhoneGate />
-        <Suspense fallback={null}><AllShopsPage onSwitch={switchShop} /></Suspense>
+        <Suspense fallback={null}><AllShopsPage onSwitch={openShop} /></Suspense>
       </SupplierCurrencyScope>
     );
   }
@@ -302,6 +311,8 @@ export function Shell() {
           у каждого экрана своё «Назад» и имя, внизу — нижнее меню. */}
       {wide ? (
         <ClientBar activated={activated} ready={ready} others={others} onOpenShops={openShops} current={location.pathname} />
+      ) : activated ? (
+        <PhoneBar active={ready} current={location.pathname} onOpenShops={openShops} />
       ) : null}
 
       {/*
@@ -398,7 +409,7 @@ export function Shell() {
                 <Route path="/notifications" element={<RequireSupplier><NotificationsPage /></RequireSupplier>} />
                 <Route
                   path="/shops"
-                  element={<SuppliersPage onSwitch={switchShop} onInvite={currentViewer() === 'staff' ? undefined : () => setInviting(true)} />}
+                  element={<SuppliersPage onSwitch={openShop} onInvite={currentViewer() === 'staff' ? undefined : () => setInviting(true)} />}
                 />
                 <Route
                   path="/more"
@@ -406,11 +417,7 @@ export function Shell() {
                     <MorePage
                       others={others}
                       onInvite={currentViewer() === 'staff' ? undefined : () => setInviting(true)}
-                      extras={(
-                        <div className="rounded-[1.375rem] bg-surface px-3.5 pt-3 border-2 border-solid border-hairline empty:hidden">
-                          <PhoneExtras ready={ready} />
-                        </div>
-                      )}
+                      extras={<PhoneExtras ready={ready} />}
                     />
                   )}
                 />
@@ -486,17 +493,13 @@ function BottomNav({
   cartActive: boolean;
 }) {
   const { t } = useTranslation();
-  const lines = positionCount(cartOf(useCart(cartActive).data)?.lines);
   // Непрочитанное текущего магазина — тот же запрос, что у колокольчика: числа совпадают.
   const notifications = useGetPortalNotifications({ query: { enabled: cartActive } });
   // «Сообщения» — разговор с продавцом: заявки, вопросы, отзывы. Колокольчик считает всё.
   const unread = messageCounts(notifications.data?.status === 200 ? notifications.data.data : []).total;
-  // Пока долг не погашен, корзина подсвечена: заказывать можно, но долг на виду.
-  const debt = useGetPortalDebt({ query: { enabled: cartActive } });
-  const inDebt = debt.data?.status === 200 && debt.data.data.debt > 0;
   const catalog = current === '/catalog' || current.startsWith('/catalog/');
   const tab = (active: boolean) => cn(
-    'relative flex min-h-16 flex-1 flex-col items-center justify-center gap-1 text-xs font-semibold',
+    'relative flex min-h-14 flex-1 flex-col items-center justify-center gap-1 text-[0.625rem] font-semibold',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
     // Цвет платформы, а не продавца — как у значков «Главной»; значки им же и у неактивных вкладок.
     active ? 'font-extrabold text-home-icon' : 'text-ink-muted',
@@ -507,7 +510,9 @@ function BottomNav({
     .some((path) => current === path || current.startsWith(`${path}/`));
   // «Ещё» внизу больше нет (решение владельца 2026-10-30): все разделы — плитками на «Главной», «Выйти» — значком на «Главной» и в заголовке «Всех разделов».
   const delivery = current === '/delivery';
-  const cart = current === '/checkout';
+  // Корзина ушла в правый верхний угол (PhoneCart, просьба владельца 2026-12-11); её место — «Заявки»,
+  // чтобы «Каталог» остался по центру.
+  const orders = current === '/orders' || current.startsWith('/orders/');
 
   return (
     <nav
@@ -546,31 +551,76 @@ function BottomNav({
         </span>
         {t('shell.tabs.catalog')}
       </Link>
-      <Link to="/checkout" aria-current={cart ? 'page' : undefined} {...{ [CART_TARGET]: '' }} className={tab(cart)}>
-        <HomeCart className="size-6 text-home-icon" />
-        {t('shell.tabs.checkout')}
-        {inDebt && <span className="sr-only">{t('shell.inDebt')}</span>}
-        {inDebt && lines === 0 && (
-          <span aria-hidden="true" className="absolute left-[calc(50%+6px)] top-2.5 size-2.5 rounded-full bg-sale ring-2 ring-surface" />
-        )}
-        {lines > 0 && (
-          <span
-            role="img"
-            aria-label={t('shell.inCart', { count: lines })}
-            className={cn(
-              'absolute left-[calc(50%+4px)] top-1.5 flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-sale px-1.5 text-xs font-extrabold text-on-sale',
-              inDebt && 'ring-2 ring-sale/30',
-            )}
-          >
-            <Bump value={lines}>{lines}</Bump>
-          </span>
-        )}
+      <Link to="/orders" aria-current={orders ? 'page' : undefined} className={tab(orders)}>
+        <TileOrders className="size-6 text-home-icon" />
+        {t('shell.tabs.orders')}
       </Link>
       <Link to="/delivery" aria-current={delivery ? 'page' : undefined} className={tab(delivery)}>
         <HomeDelivery className="size-6 text-home-icon" />
         {t('shell.tabs.delivery')}
       </Link>
     </nav>
+  );
+}
+
+/**
+ * Верхняя полоса телефона: слева магазин и город, справа корзина (просьба владельца 2026-12-11).
+ * Не закреплена: при прокрутке уходит наверх вместе со страницей, назад — стрелкой «вверх».
+ * Своей строкой, а не плавающей кнопкой: та ложилась на заголовки, «?» и «В розницу».
+ */
+function PhoneBar({ active, current, onOpenShops }: { active: boolean; current: string; onOpenShops: () => void }) {
+  const { t } = useTranslation();
+  const { current: shop } = useShops();
+  const lines = positionCount(cartOf(useCart(active).data)?.lines);
+  const cart = current === '/checkout';
+  const { twoWays } = useShopChannel();
+  // «Оптом / В розницу» — в полосе, как в шапке монитора: только в каталоге, карточке и корзине (2026-12-12).
+  // Знак магазина остаётся (владелец 2026-12-12): место дают промежутки 4 и строка города 11.
+  const modes = active && twoWays && (cart || current === '/catalog' || current.startsWith('/catalog/'));
+  return (
+    <header
+      data-testid="phone-bar"
+      className="relative z-30 flex h-12 items-center gap-1 border-b-2 border-hairline bg-surface px-4 pt-[env(safe-area-inset-top)] lg:hidden"
+    >
+      {shop && <ShopTile supplier={{ name: shop.name, logoUrl: shop.logoUrl }} alt="" initials className="size-8 shrink-0 rounded-xl text-sm" />}
+      {/* Под названием магазина — город (просьба владельца 2026-12-11): на телефоне значком места и названием,
+          «Ваш город: …» целиком не влезал с длинным городом (2026-12-12); диктор и подсказка читают его полностью. */}
+      <div className="flex min-w-0 flex-1 flex-col leading-tight">
+        <button type="button" aria-haspopup="dialog" onClick={onOpenShops}
+          className="-mt-1.5 flex min-w-0 cursor-pointer items-center gap-1 self-stretch border-0 bg-transparent p-0 pt-1.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <span className="truncate text-lead font-semibold text-ink">{shop?.name ?? t('shell.supplier')}</span>
+          <ChevronDown aria-hidden="true" className="size-4 shrink-0 text-ink-muted" />
+        </button>
+        {active ? (
+          <HeaderCity
+            className="-mb-1.5 h-auto max-w-full justify-start gap-0.5 self-stretch rounded px-0 pb-1.5 text-2xs font-semibold text-ink-muted hover:bg-transparent hover:underline [&_svg]:size-3" />
+        ) : null}
+      </div>
+      {modes ? <HeaderOrderMode phone /> : null}
+      <Link
+        to="/checkout"
+        aria-label={t('shell.tabs.checkout')}
+        aria-current={cart ? 'page' : undefined}
+        {...{ [CART_TARGET]: '' }}
+        className={cn(
+          'relative flex size-11 shrink-0 items-center justify-center rounded-full',
+          // Круг — цвета полосы (просьба владельца 2026-12-11); точки долга на нём больше нет — долг виден на «Главной».
+          cart ? 'bg-home-icon text-surface' : 'bg-surface text-home-icon',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        )}
+      >
+        <HomeCart aria-hidden="true" className="size-6" />
+        {lines > 0 && (
+          <span
+            role="img"
+            aria-label={t('shell.inCart', { count: lines })}
+            className="absolute -right-1 -top-1 flex h-5 min-w-5 items-center justify-center rounded-[var(--radius-pill)] bg-sale px-1.5 text-xs font-extrabold text-on-sale ring-2 ring-surface"
+          >
+            <Bump value={lines}>{lines}</Bump>
+          </span>
+        )}
+      </Link>
+    </header>
   );
 }
 
@@ -582,7 +632,9 @@ function PhoneExtras({ ready }: { ready: boolean }) {
   const { current: shop } = useShops();
   const tel = telLink(shop?.phone);
   return (
-    <div className="flex flex-wrap items-center gap-2 pb-3">
+    // Карточка прячется сама, когда показать нечего (нет справки, телефона и точек самовывоза):
+    // обёртка снаружи пустой не бывала — внутри всегда лежал этот блок, и внизу «Всех разделов» висела белая полоса.
+    <div className="flex flex-wrap items-center gap-2 rounded-[1.375rem] border-2 border-solid border-hairline bg-surface px-3.5 py-3 empty:hidden">
       <HelpGuide className="size-11 rounded-[var(--radius-control)] border border-line text-ink-muted" />
       {tel && <PhoneLine phone={shop?.phone} className="px-1" />}
       <PickupPointPicker ready={ready} withMap />

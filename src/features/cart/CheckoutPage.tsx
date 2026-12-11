@@ -1,6 +1,5 @@
 import { useEffect, useState } from 'react';
 import { BranchNote } from '../city/BranchNote';
-import { CITY_CHIP, HeaderCity } from '../city/HeaderCity';
 import { useTranslation } from 'react-i18next';
 import { rules } from '../../api/rules.generated';
 import { Link, useNavigate } from 'react-router-dom';
@@ -72,7 +71,7 @@ export function CheckoutPage() {
     const other = checkout.sentPart ? (checkout.sentPart === 'WHOLESALE' ? 'RETAIL' : 'WHOLESALE') : undefined;
     const left = other ? parts.counts[other] : 0;
     return (
-      <div className="mx-auto flex max-w-[36rem] flex-col items-center gap-4 rounded-[var(--radius-card)] bg-surface px-6 py-12 text-center shadow-[0_0_0_1px_var(--color-hairline)]">
+      <div className="mx-auto flex max-w-[36rem] flex-col items-center gap-4 rounded-[var(--radius-card)] bg-surface px-5 py-8 text-center shadow-[0_0_0_1px_var(--color-hairline)]">
         <span className="flex size-20 items-center justify-center rounded-full bg-in-stock/12 text-in-stock">
           <Check aria-hidden="true" className="size-10" strokeWidth={2.4} />
         </span>
@@ -109,7 +108,7 @@ export function CheckoutPage() {
 
   if (wide) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <div className="flex flex-wrap items-center gap-3">
           {back}
           <h1 className="qo-page-title">{title}</h1>
@@ -118,7 +117,7 @@ export function CheckoutPage() {
           {/* «Как пользоваться» — у названия экрана: из шапки монитора кнопка убрана. */}
           <PageHelp className="shrink-0" />
         </div>
-        <div data-testid="checkout-layout" className="grid grid-cols-[minmax(0,1fr)_400px] items-start gap-6">
+        <div data-testid="checkout-layout" className="grid grid-cols-[minmax(0,1fr)_400px] items-start gap-4">
           <div className="flex min-w-0 flex-col gap-4">
             <PartSwitch parts={parts} />
             <Notices checkout={checkout} />
@@ -143,9 +142,8 @@ export function CheckoutPage() {
         <PageHelp />
       </div>
       {step === 1 && <PartSwitch parts={parts} />}
-      {/* Город клиента — для него считается доставка; нажатие — в профиль, где он меняется. */}
+      {/* Город — в верхней полосе под названием магазина (2026-12-11); здесь только филиал. */}
       <div className="flex flex-wrap items-center gap-2 empty:hidden">
-        <HeaderCity className={CITY_CHIP} />
         <BranchNote />
       </div>
       <Steps current={current} />
@@ -201,17 +199,17 @@ export function CheckoutPage() {
 function GoodsCard() {
   const { t } = useTranslation();
   return (
-    <Card aria-labelledby="checkout-lines-title" role="region" className="flex flex-col gap-2 p-5">
+    <Card aria-labelledby="checkout-lines-title" role="region" className="flex flex-col gap-2 p-4">
       <h2 id="checkout-lines-title" className="text-xl font-bold text-ink">{t('checkout.linesTitle')}</h2>
       <CartLines withSkipped={false} />
-      <Link to="/catalog" className="self-start text-sm font-semibold text-accent-ink underline underline-offset-[3px]">
+      <Link to="/catalog" className="inline-flex min-h-11 items-center self-start text-sm font-semibold text-accent-ink underline underline-offset-[3px]">
         {t('checkout.addGoods')}
       </Link>
     </Card>
   );
 }
 
-const BACK = 'flex size-14 shrink-0 items-center justify-center rounded-[var(--radius-control)] border-2 border-line bg-surface text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+const BACK = 'flex size-11 shrink-0 items-center justify-center rounded-[var(--radius-control)] border-2 border-line bg-surface text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 
 /** Полоса шагов: пройденные — зелёные с галочкой, текущий — жёлтый, впереди — серые. */
 function Steps({ current, wide = false }: { current: Step; wide?: boolean }) {
@@ -228,7 +226,8 @@ function Steps({ current, wide = false }: { current: Step; wide?: boolean }) {
               wide ? 'whitespace-nowrap px-3' : 'min-w-0 flex-1 px-1 text-center text-2xs',
               done ? 'bg-shop text-on-shop' : n === current ? 'bg-hit-soft text-hit-ink' : 'bg-sunk text-ink-faint',
             )}>
-            {done ? <Check aria-hidden="true" className="size-3.5 shrink-0" /> : <span aria-hidden="true">{n}</span>}
+            {/* Без номеров шагов (просьба владельца 2026-12-11): пройденный — галочка, остальные — только слово. */}
+            {done && <Check aria-hidden="true" className="size-4 shrink-0" />}
             {t(`checkout.steps.${wide ? 'wide' : 'short'}${n}`)}
           </li>
         );
@@ -263,7 +262,7 @@ function DeliveryFoot({ method, shipping, goodsTotal }: {
 function NextButton({ disabled, onClick, label }: { disabled: boolean; onClick: () => void; label?: string }) {
   const { t } = useTranslation();
   return (
-    <Button variant="accent" size="xl" className="h-16 w-full rounded-[1.375rem] text-lg" disabled={disabled} onClick={onClick}>
+    <Button variant="accent" size="xl" className="h-12 w-full rounded-[var(--radius-tile)] text-lg" disabled={disabled} onClick={onClick}>
       {label ?? t('checkout.steps.next')}
       <ChevronRight aria-hidden="true" className="size-6" />
     </Button>
@@ -387,7 +386,7 @@ function Summary({ checkout, wide }: { checkout: Checkout; wide: boolean }) {
     <Card
       data-testid="checkout-summary"
       aria-label={t('checkout.summary.title')}
-      className={cn('flex flex-col gap-3.5 p-5', wide && 'sticky top-[calc(var(--header-h)+1.5rem)] border-[3px] border-shop p-6')}
+      className={cn('flex flex-col gap-3.5 p-4', wide && 'sticky top-[calc(var(--header-h)+1.5rem)] border-2 border-shop p-4')}
     >
       {wide && (
         <>
@@ -440,7 +439,7 @@ function Summary({ checkout, wide }: { checkout: Checkout; wide: boolean }) {
       <Button
         variant="accent"
         size="xl"
-        className="h-auto min-h-16 w-full whitespace-normal rounded-[1.375rem] py-2 text-lg leading-tight"
+        className="h-auto min-h-12 w-full whitespace-normal rounded-[var(--radius-tile)] py-2 text-lg leading-tight"
         disabled={lines.length === 0 || checkout.credit === null || pointMissing}
         busy={checkout.sending}
         onClick={checkout.send}

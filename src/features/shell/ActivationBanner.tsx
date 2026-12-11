@@ -29,14 +29,14 @@ export function ActivationBanner() {
     <div
       role="alert"
       className={cn(
-        'z-10 border-b lg:sticky lg:top-[68px] border-gone/25 bg-gone/10 px-4 py-3 lg:px-7',
+        'z-10 border-b lg:sticky lg:top-[68px] border-gone/25 bg-gone/10 px-4 py-3 lg:px-6',
         // По центру: полоса тянется во всю ширину монитора, и строка,
         // прижатая к левому краю, теряется в пустоте рядом с разделами —
         // читают её взглядом посередине экрана, где стоит и сам кабинет.
         'flex items-center justify-center gap-2.5 text-center text-sm font-medium text-gone',
       )}
     >
-      <TriangleAlert className="size-[18px] shrink-0" aria-hidden="true" />
+      <TriangleAlert className="size-5 shrink-0" aria-hidden="true" />
       <p>{t('shell.activationBanner')}</p>
     </div>
   );

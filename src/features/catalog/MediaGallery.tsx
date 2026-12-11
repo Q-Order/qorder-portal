@@ -267,7 +267,7 @@ export function MediaGallery({
                 )}
               >
                 <span className="inline-flex h-[30px] items-center gap-1.5 rounded-[var(--radius-pill)] bg-black/60 px-2.5 text-xs font-medium text-white">
-                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-3.5 fill-current">
+                  <svg aria-hidden="true" viewBox="0 0 24 24" className="size-4 fill-current">
                     <path d={PLAY_PATH} />
                   </svg>
                   {videos.length > 1

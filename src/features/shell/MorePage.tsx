@@ -17,7 +17,7 @@ import { useMainSections } from './sections';
 import { useCurrentShop } from './Shops';
 import { ThemeToggle } from './ThemeToggle';
 
-export const ROW = 'flex min-h-16 w-full items-center gap-3.5 py-2.5 text-left text-base font-extrabold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
+export const ROW = 'flex min-h-12 w-full items-center gap-3 py-2 text-left text-base font-extrabold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
 
 /** Строка раздела: значок, имя с подсказкой под ним, справа — отметка или стрелка. */
 export function Line({ icon: Icon, label, hint, badge, note }: {
@@ -27,8 +27,8 @@ export function Line({ icon: Icon, label, hint, badge, note }: {
 }) {
   return (
     <>
-      <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-[0.875rem] bg-accent-soft text-shop-ink">
-        <Icon className="size-6" />
+      <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-shop-ink">
+        <Icon className="size-5" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col">
         {label}
@@ -36,7 +36,7 @@ export function Line({ icon: Icon, label, hint, badge, note }: {
         {note}
       </span>
       {badge}
-      <ChevronRight aria-hidden="true" className="size-[18px] shrink-0 text-ink-faint" />
+      <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-faint" />
     </>
   );
 }
@@ -53,7 +53,7 @@ export function Group({ title, children }: { title: string; children: ReactNode 
 
 function Row({ label, children }: { label: string; children: ReactNode }) {
   return (
-    <li className="flex min-h-16 items-center gap-3 py-2 text-base font-extrabold text-ink">
+    <li className="flex min-h-12 items-center gap-3 py-1.5 text-base font-extrabold text-ink">
       <span className="flex-1">{label}</span>
       {children}
     </li>

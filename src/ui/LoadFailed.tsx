@@ -12,7 +12,7 @@ export function LoadFailed({ onRetry }: { onRetry: () => void }) {
   return (
     <div
       role="alert"
-      className="flex flex-col items-center gap-3.5 rounded-[var(--radius-card)] bg-surface px-6 py-14 text-center shadow-[0_0_0_1px_var(--color-hairline)]"
+      className="flex flex-col items-center gap-3.5 rounded-[var(--radius-card)] bg-surface px-5 py-14 text-center shadow-[0_0_0_1px_var(--color-hairline)]"
     >
       <p className="max-w-[28rem] text-base leading-normal text-ink-muted">{t('common.loadFailed')}</p>
       <Button size="lg" onClick={onRetry}>{t('common.retry')}</Button>

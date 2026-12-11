@@ -105,7 +105,7 @@ export function CartAction({
           mode={mode}
           // Круглая кнопка — на узкой карточке: «в корзине» не влезает рядом с числом.
           suffix={look === 'round' ? undefined : t('catalog.inCartNote')}
-          className={look ? 'h-11' : roomy ? 'h-13' : 'h-12'}
+          className={look ? 'h-11' : roomy ? 'h-13' : 'h-11'}
         />
         {/* Кратность — словами под счётчиком: «+» прибавляет не одну, а шесть. */}
         {step > 1 && (
@@ -182,7 +182,7 @@ function CartActionButton({ item, look, className, roomy }: {
       >
         {look === 'link' || look === 'outline' ? null : (
           // Корзина, а не плюс (решение владельца 2026-10-30): сразу понятно, что кнопка кладёт в корзину.
-          <ShoppingCart aria-hidden="true" className={round ? 'size-[1.125rem]' : 'size-[0.9375rem]'} />
+          <ShoppingCart aria-hidden="true" className={round ? 'size-5' : 'size-4'} />
         )}
         {round ? null : short}
       </button>
@@ -200,7 +200,7 @@ function CartActionButton({ item, look, className, roomy }: {
       variant="accent"
       onClick={(event) => void add(event)}
       disabled={isPending}
-      className={cn('w-full rounded-[var(--radius-tile)]', roomy ? 'h-13 text-lead' : 'h-12 text-base')}
+      className={cn('w-full rounded-[var(--radius-tile)]', roomy ? 'h-13 text-lead' : 'h-11 text-base')}
     >
       <ShoppingCart aria-hidden="true" className="size-5" />
       {/* Минимум больше одной — кнопка говорит, сколько положит: «В корзину — 10 мешков». */}
@@ -230,7 +230,7 @@ const CART_LOOKS: Record<CartLook, string> = {
   // Живые темы: свечение (Неон) — заливка днём, ночью рамка со свечением (`.qo-cta-glow` в index.css).
   glow: 'qo-cta-glow h-[2.375rem] rounded-[var(--radius-small)] bg-accent px-4 text-caption font-semibold text-on-accent',
   // Упругая (Капли, Леденец): крупная пилюля, сжимается пружиной при нажатии.
-  jelly: 'qo-cta-jelly h-12 rounded-full bg-accent px-5 text-sm font-extrabold text-on-accent hover:bg-accent-hover',
+  jelly: 'qo-cta-jelly h-11 rounded-full bg-accent px-5 text-sm font-extrabold text-on-accent hover:bg-accent-hover',
   // Лукбук: маленькая залитая чернилами, подпись прописными.
   ghost: 'h-11 rounded-[min(var(--radius-small),4px)] bg-ink px-4 text-2xs font-medium uppercase tracking-[0.06em] text-surface hover:opacity-90',
 };
@@ -270,7 +270,7 @@ export function MarkIcon({ mark, className }: { mark: Mark; className?: string }
 export function MarkBadge({ mark, className, children }: { mark: Mark; className?: string; children: React.ReactNode }) {
   return (
     <span data-testid={`mark-${mark}`} className={cn('gap-1 border', MARK_LOOK[mark].tone, className)}>
-      <MarkIcon mark={mark} className="size-3.5" />
+      <MarkIcon mark={mark} className="size-4" />
       {children}
     </span>
   );
@@ -698,7 +698,7 @@ export function RatingBadge({
       data-testid="rating-badge"
       className={cn('inline-flex items-center gap-1 text-caption leading-none text-ink-muted tabular-nums', className)}
     >
-      <Star aria-hidden="true" className="size-3.5 shrink-0 fill-star text-star" />
+      <Star aria-hidden="true" className="size-4 shrink-0 fill-star text-star" />
       <span className="font-semibold">{value}</span>
       {reviewCount != null && <span>({reviewCount.toLocaleString(intlLocale())})</span>}
     </span>

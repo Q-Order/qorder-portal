@@ -321,7 +321,7 @@ export function HelpGuide({ className }: { className?: string }) {
             {steps.map((step, index) => (
               <div key={step.key} className="flex items-start">
                 {index > 0 ? (
-                  <ArrowRight aria-hidden="true" className="mx-1 mt-3 size-3.5 text-ink-muted" />
+                  <ArrowRight aria-hidden="true" className="mx-1 mt-3 size-4 text-ink-muted" />
                 ) : null}
                 <button
                   type="button"

@@ -2,6 +2,7 @@ import { Check } from '../../ui/icons';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../ui/cn';
 import type { OrderKind } from './myOrdersModel';
+import type { PortalTransferDto } from '../../api/generated';
 
 /**
  * Четыре этапа идущей заявки — «Отправлена → Продавец проверяет →
@@ -58,5 +59,38 @@ export function OrderStages({ kind, delivery }: { kind: OrderKind; delivery: boo
         );
       })}
     </ol>
+  );
+}
+
+/**
+ * Что везут с других складов и где оно сейчас (docs/backend.md §18.46): города, а не склады.
+ * «Готовим к отправке из Алматы» → «Выехало из Алматы в Шымкент 18.12, ожидается к 20.12» → «Прибыло в Шымкент 19.12».
+ * {@code names} — названия строк предложения по порядку: перемещение называет свои строки номерами.
+ */
+export function OrderTransfers({ transfers, names }: { transfers?: PortalTransferDto[]; names: string[] }) {
+  const { t, i18n } = useTranslation();
+  if (!transfers || transfers.length === 0) return null;
+  const day = (iso: string) => new Date(`${iso}T00:00:00`).toLocaleDateString(i18n.language);
+  const at = (instant?: string) => (instant ? new Date(instant).toLocaleDateString(i18n.language) : '');
+  const place = (city?: string) => city ?? t('orders.transfers.otherWarehouse');
+  const text = (transfer: PortalTransferDto) => {
+    const wait = transfer.eta ? t('orders.transfers.eta', { date: day(transfer.eta) }) : t('orders.transfers.noEta');
+    if (transfer.state === 'RECEIVED') return t('orders.transfers.arrived', { to: place(transfer.toCity), date: at(transfer.receivedAt) });
+    if (transfer.state === 'SHIPPED') {
+      return t('orders.transfers.shipped', { from: place(transfer.fromCity), to: place(transfer.toCity), date: at(transfer.shippedAt), wait });
+    }
+    return t('orders.transfers.preparing', { from: place(transfer.fromCity), wait });
+  };
+  return (
+    <ul aria-label={t('orders.transfers.title')} data-testid="order-transfers" className="m-0 flex list-none flex-col gap-1 p-0 text-sm">
+      {transfers.map((transfer, index) => {
+        const goods = transfer.lineNos.map((no) => names[no - 1]).filter(Boolean).join(', ');
+        return (
+          <li key={index} className={cn('rounded-[var(--radius-control)] px-3 py-2', transfer.state === 'RECEIVED' ? 'bg-ok-soft text-ok-ink' : 'bg-hit-soft text-hit-ink')}>
+            {goods ? `${goods}: ${text(transfer)}` : text(transfer)}
+          </li>
+        );
+      })}
+    </ul>
   );
 }

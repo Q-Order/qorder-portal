@@ -103,13 +103,11 @@ export function ItemThumb({
   // Листание прямо в плитке (решение владельца 2026-10-30): лента с прилипанием к кадру —
   // свайп на телефоне и прокрутка тачпадом листают с анимацией браузера, точки показывают, какой кадр открыт.
   const slides = photos && photos.length > 1 ? photos : undefined;
-  const strip = useRef<HTMLDivElement>(null);
   const [current, setCurrent] = useState(0);
   if (slides && src) {
     return (
       <div ref={slot} data-testid="item-thumb" className={cn('relative shrink-0 overflow-hidden bg-sunk', className)}>
         <div
-          ref={strip}
           data-testid="photo-strip"
           onScroll={(event) => {
             const box = event.currentTarget;
@@ -132,26 +130,19 @@ export function ItemThumb({
             />
           ))}
         </div>
-        {/* Точка на каждый снимок; нажатие листает к нему и не открывает карточку. */}
+        {/* Точка на каждый снимок — только показатель (владелец 2026-12-12): точки по 6 пальцем не попасть,
+            листают свайпом, нажатие проходит насквозь и открывает карточку, как по фото. */}
         <div
-          role="group"
-          aria-label={t('catalog.photos', { count: slides.length })}
-          className="absolute left-2 top-2 flex items-center gap-1 rounded-[var(--radius-pill)] bg-black/35 px-1.5 py-1 backdrop-blur-sm"
+          aria-hidden="true"
+          data-testid="photo-dots"
+          className="pointer-events-none absolute left-2 top-2 flex items-center gap-1 rounded-[var(--radius-pill)] bg-black/35 px-1.5 py-1 backdrop-blur-sm"
         >
           {slides.map((photo, index) => (
-            <button
+            <span
               key={photo}
-              type="button"
-              aria-label={t('catalog.photoOf', { number: index + 1, count: slides.length })}
-              aria-current={index === current ? 'true' : undefined}
-              onClick={(event) => {
-                event.stopPropagation();
-                const box = strip.current;
-                box?.scrollTo({ left: index * box.clientWidth, behavior: 'smooth' });
-              }}
+              data-current={index === current ? '' : undefined}
               className={cn(
-                'h-1.5 cursor-pointer rounded-full transition-all duration-300',
-                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-white',
+                'h-1.5 rounded-full transition-all duration-300',
                 index === current ? 'w-3.5 bg-white' : 'w-1.5 bg-white/55',
               )}
             />

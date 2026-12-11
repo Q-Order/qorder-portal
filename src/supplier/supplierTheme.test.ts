@@ -174,7 +174,8 @@ describe('дизайн кабинета из шаблона', () => {
   it('шрифты, масштаб и стиль карточек — из темы', () => {
     const studio = templateTokens(motionTemplateOf('STUDIO'));
     expect(studio['--font-heading']).toContain('Onest');
-    expect(studio['--font-sans']).toContain('Onest');
+    // Основной текст — всегда Inter из index.css, шаблон его не задаёт.
+    expect(studio['--font-sans']).toBeUndefined();
     expect(studio['--card-border']).toBe('var(--color-hairline)');
     const glow = templateTokens(motionTemplateOf('GLOW'));
     expect(glow['--card-border']).toBe('transparent');

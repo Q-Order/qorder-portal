@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { NotificationsBell } from './NotificationsBell';
+import { NotificationsBell, NotificationsPage } from './NotificationsBell';
 import { useReadOnOpen } from './useReadOnOpen';
 import { useGetPortalUnreadSummary } from '../../api/generated';
 import { renderScreen } from '../../test/render';
@@ -115,6 +115,55 @@ describe('уведомления кабинета', () => {
   });
 
   // Список сервер отдаёт не длиннее ста: «100» значило бы ровно сто, а их может быть больше.
+  it('в окне колокольчика: «Отметить как прочитано» у строки и «Отметить все прочитанными»', async () => {
+    const { calls } = stubFetch([
+      get('/api/portal/notifications', [RENEGOTIATION, ANSWERED]),
+      method('POST', '/api/portal/notifications/n2/read', undefined, 204),
+      method('POST', '/api/portal/notifications/read-all', undefined, 204),
+    ]);
+
+    renderScreen(<NotificationsBell />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Уведомления: 2 новых' }));
+
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Отметить как прочитано' }))[1]);
+    await waitFor(() => expect(calls.some((call) => call.url.includes('/notifications/n2/read'))).toBe(true));
+
+    await userEvent.click(screen.getByRole('button', { name: 'Отметить все прочитанными' }));
+    await waitFor(() => expect(calls.some((call) => call.url.includes('/notifications/read-all'))).toBe(true));
+  });
+
+  it('раздел «Уведомления»: новые, прочитанные и архив', async () => {
+    const { calls } = stubFetch([
+      get('/api/portal/notifications/history', [ANSWERED]),
+      get('/api/portal/notifications', [RENEGOTIATION]),
+    ]);
+
+    renderScreen(<NotificationsPage />);
+    expect(await screen.findByText(/продавец изменил заявку/i)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Прочитанные' }));
+    expect(await screen.findByText(/продавец ответил на вопрос/i)).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: 'Отметить как прочитано' })).not.toBeInTheDocument();
+    expect(calls.some((call) => call.url.includes('/notifications/history?archived=false'))).toBe(true);
+
+    await userEvent.click(screen.getByRole('tab', { name: 'Архив' }));
+    expect(await screen.findByText(/хранится 3 месяца/)).toBeInTheDocument();
+    await waitFor(() => expect(calls.some((call) => call.url.includes('/notifications/history?archived=true'))).toBe(true));
+  });
+
+  it('сбой «Архива» — не «Архив пуст», а «Не удалось загрузить» с повтором', async () => {
+    stubFetch([
+      get('/api/portal/notifications/history', { status: 404 }, 404),
+      get('/api/portal/notifications', [RENEGOTIATION]),
+    ]);
+
+    renderScreen(<NotificationsPage />);
+    await userEvent.click(await screen.findByRole('tab', { name: 'Архив' }));
+
+    expect(await screen.findByRole('alert')).toHaveTextContent('Не удалось загрузить');
+    expect(screen.queryByText('Архив пуст.')).not.toBeInTheDocument();
+  });
+
   it('больше 99 непрочитанных колокольчик показывает как «99+»', async () => {
     const many = Array.from({ length: 100 }, (_, i) => ({ ...RENEGOTIATION, id: `n${i}`, draftId: `draft-${i}` }));
     stubFetch([get('/api/portal/notifications', many)]);

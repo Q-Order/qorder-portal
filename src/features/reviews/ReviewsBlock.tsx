@@ -100,7 +100,7 @@ export function ReviewsBlock({
   }
 
   return (
-    <section ref={section} id="reviews" aria-labelledby="h-reviews" className="flex scroll-mt-32 flex-col gap-5">
+    <section ref={section} id="reviews" aria-labelledby="h-reviews" className="flex scroll-mt-32 flex-col gap-4">
       <div className="flex flex-col gap-1 lg:flex-row lg:items-baseline lg:justify-between lg:gap-4">
         <h2 id="h-reviews" className="text-2xl font-extrabold tracking-[-0.02em] text-ink lg:text-display lg:font-black">{t('reviews.v2.title')}</h2>
         {/*
@@ -116,9 +116,9 @@ export function ReviewsBlock({
       {/* Сбой сервера — так и сказать: пустая сводка «Пока нет оценок» спорила
           с «4,7 · 3 отзыва» в шапке карточки. */}
       {failed ? <LoadFailed onRetry={() => void reviews.refetch()} /> : (
-      <div className="grid gap-5 lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-6">
+      <div className="grid gap-4 lg:grid-cols-[400px_minmax(0,1fr)] lg:items-start lg:gap-5">
         <div className="flex flex-col gap-4">
-          <div data-testid="reviews-summary" className="flex flex-col gap-[18px] rounded-[calc(var(--radius-card)*13/11)] bg-surface p-6 shadow-[0_0_0_1px_var(--color-hairline)]">
+          <div data-testid="reviews-summary" className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4 shadow-[0_0_0_1px_var(--color-hairline)]">
             <div className="flex items-center gap-[18px]">
               {/* Без оценок числа нет вовсе: крупный прочерк читался поломкой, «Пока нет оценок» сказано рядом. */}
               {published.length ? (
@@ -163,7 +163,7 @@ export function ReviewsBlock({
             */
             <div
               data-testid="my-review-rejected"
-              className="flex items-start gap-3.5 rounded-[calc(var(--radius-card)*13/11)] bg-sale-soft p-[22px] shadow-[0_0_0_1px_var(--color-hairline)]"
+              className="flex items-start gap-3 rounded-[var(--radius-card)] bg-sale-soft p-4 shadow-[0_0_0_1px_var(--color-hairline)]"
             >
               <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-surface text-sale-ink">
                 <AlertCircle className="size-5" strokeWidth={2.4} />
@@ -182,7 +182,7 @@ export function ReviewsBlock({
               </span>
             </div>
           ) : mine && !editing ? (
-            <div className="flex items-start gap-3.5 rounded-[calc(var(--radius-card)*13/11)] bg-ok-soft p-[22px] shadow-[0_0_0_1px_var(--color-hairline)]">
+            <div className="flex items-start gap-3 rounded-[var(--radius-card)] bg-ok-soft p-4 shadow-[0_0_0_1px_var(--color-hairline)]">
               <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-accent text-on-accent">
                 <Check className="size-5" strokeWidth={2.6} />
               </span>
@@ -197,7 +197,7 @@ export function ReviewsBlock({
               </span>
             </div>
           ) : (
-            <div className="flex flex-col gap-4 rounded-[calc(var(--radius-card)*13/11)] bg-accent-soft/60 p-6 shadow-[0_0_0_1px_var(--color-hairline)]">
+            <div className="flex flex-col gap-4 rounded-[var(--radius-card)] bg-accent-soft/60 p-4 shadow-[0_0_0_1px_var(--color-hairline)]">
               <div className="flex flex-col gap-1">
                 {/* «Покупку» оценивает тот, у кого есть заявка; без неё — честно «товар». */}
                 <b className="text-xl font-extrabold text-ink">
@@ -265,7 +265,7 @@ export function ReviewsBlock({
           )}
 
           {list.length === 0 ? (
-            <div className="flex flex-col items-center gap-2.5 rounded-[var(--radius-card)] border border-dashed border-line px-5 py-12 text-center lg:py-[70px]">
+            <div className="flex flex-col items-center gap-2.5 rounded-[var(--radius-card)] border border-dashed border-line px-5 py-8 text-center lg:py-[70px]">
               <span aria-hidden="true" className="flex size-[76px] items-center justify-center rounded-full bg-sunk text-star-soft">
                 <Star filled={false} className="size-9" />
               </span>
@@ -319,7 +319,7 @@ function ReviewRow({ review, onChanged }: { review: ItemReviewDto; onChanged: (r
   const shop = useCurrentShop();
 
   return (
-    <article data-testid="review" className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4 shadow-[0_0_0_1px_var(--color-hairline)] lg:p-6">
+    <article data-testid="review" className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4 shadow-[0_0_0_1px_var(--color-hairline)]">
       <div className="flex items-start gap-3">
         <span
           aria-hidden="true"
@@ -412,7 +412,7 @@ function ReviewRow({ review, onChanged }: { review: ItemReviewDto; onChanged: (r
             review.helpfulByMe && 'border-accent/50 bg-accent-soft text-accent-ink',
           )}
         >
-          <ThumbsUp aria-hidden="true" className="size-[15px]" />
+          <ThumbsUp aria-hidden="true" className="size-4" />
           {t('reviews.v2.helpful', { count: review.helpful })}
         </button>
       )}

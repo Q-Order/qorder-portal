@@ -95,7 +95,7 @@ export function MessageComposer({ threadId, card = false, itemName }: {
     return (
       <section
         aria-labelledby="ask-title"
-        className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border-2 border-accent/25 bg-surface p-3.5 shadow-soft lg:gap-3 lg:p-5"
+        className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border-2 border-accent/25 bg-surface p-3.5 shadow-soft lg:gap-3 lg:p-4"
       >
         <div className="flex items-center gap-2.5 lg:items-start lg:gap-3">
           <span aria-hidden="true" className="flex size-8 shrink-0 items-center justify-center rounded-lg bg-accent text-on-accent lg:size-10 lg:rounded-xl">
@@ -126,7 +126,7 @@ export function MessageComposer({ threadId, card = false, itemName }: {
                   area.setSelectionRange(next.length, next.length);
                 });
               }}
-              className="min-h-10 cursor-pointer rounded-[var(--radius-pill)] border border-hairline bg-canvas px-3 text-caption font-semibold text-ink lg:px-3.5 lg:text-sm transition-colors duration-150 hover:border-accent hover:text-accent-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+              className="min-h-9 cursor-pointer rounded-[var(--radius-pill)] border border-hairline bg-canvas px-3 text-caption font-semibold text-ink lg:px-3.5 lg:text-sm transition-colors duration-150 hover:border-accent hover:text-accent-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               {t(`questions.topics.${topic}`)}
             </button>
@@ -161,7 +161,7 @@ export function MessageComposer({ threadId, card = false, itemName }: {
             disabled={text.trim().length === 0 || pending}
             onClick={send}
             className={cn(
-              'inline-flex h-12 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-0 bg-accent px-5 max-lg:w-full',
+              'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-0 bg-accent px-5 max-lg:w-full',
               'text-base font-bold text-on-accent transition-all duration-200 hover:bg-accent-hover active:scale-[0.98]',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-default disabled:opacity-40',
             )}
@@ -210,7 +210,7 @@ export function MessageComposer({ threadId, card = false, itemName }: {
             grow(event.currentTarget);
           }}
           className={cn(
-            'min-h-12 flex-1 resize-none rounded-[var(--radius-control)] border border-hairline bg-surface',
+            'min-h-11 flex-1 resize-none rounded-[var(--radius-control)] border border-hairline bg-surface',
             'px-3.5 py-3 text-body leading-[1.45] text-ink placeholder:text-ink-faint',
             'transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent',
           )}
@@ -237,7 +237,7 @@ export function MessageComposer({ threadId, card = false, itemName }: {
 
 function SendIcon() {
   return (
-    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-[18px]">
+    <svg aria-hidden="true" viewBox="0 0 20 20" fill="none" className="size-5">
       <path d="M3 10.5 17 4l-5 13-2.4-5.1L3 10.5Z" stroke="currentColor" strokeWidth="1.6" strokeLinejoin="round" />
     </svg>
   );

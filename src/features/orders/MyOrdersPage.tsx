@@ -16,7 +16,6 @@ import {
 import { cn } from '../../ui/cn';
 import { Pagination } from '../../ui/Pagination';
 import { BackTitle } from '../../ui/BackTitle';
-import { CITY_CHIP, HeaderCity } from '../city/HeaderCity';
 import { OrderLink, OrderPane, OrderPick } from './OrderRow';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { OrderStatement } from './OrderStatement';
@@ -71,13 +70,8 @@ export function MyOrdersPage() {
     chipRow.current?.querySelector('[aria-pressed="true"]')?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
   }, [filter]);
 
-  // Телефон: под заголовком — город клиента (для него наличие и доставка); нажатие — в профиль.
-  const title = (
-    <>
-      <BackTitle title={t('orders.title')} />
-      {wide ? null : <HeaderCity className={cn(CITY_CHIP, 'self-start')} />}
-    </>
-  );
+  // Город — в верхней полосе под названием магазина (2026-12-11), здесь не повторяется.
+  const title = <BackTitle title={t('orders.title')} />;
 
   if (response.isPending) {
     return (
@@ -136,7 +130,7 @@ export function MyOrdersPage() {
         return (
           <button key={key} type="button" aria-pressed={active} onClick={() => pickFilter(key)}
             className={cn(
-              'inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
+              'inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
               'transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
               active ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink hover:border-ink',
             )}>
@@ -176,15 +170,15 @@ export function MyOrdersPage() {
     // Без выбора — первая в списке: справа не бывает пусто, пока слева есть заявки.
     const selected = shown.find((order) => order.id === picked) ?? shown[0];
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <div className="flex items-center justify-between gap-4">
           {title}
           <OrderStatement />
         </div>
-        <div data-testid="orders-split" className="grid grid-cols-[27.5rem_minmax(0,1fr)] items-start gap-7">
+        <div data-testid="orders-split" className="grid grid-cols-[27.5rem_minmax(0,1fr)] items-start gap-5">
           <div className="flex min-w-0 flex-col gap-3">
             <div className="flex items-center gap-2">
-            <label className="flex h-14 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 focus-within:border-shop">
+            <label className="flex h-11 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-control)] border-2 border-line bg-surface px-4 focus-within:border-shop">
               <Search aria-hidden="true" className="size-5 shrink-0 text-ink-muted" />
               <input type="search" value={query} placeholder={t('orders.v2.search')} aria-label={t('orders.v2.search')}
                 onChange={(event) => { setQuery(event.target.value); setPage(0); }}
@@ -248,7 +242,7 @@ export function MyOrdersPage() {
             <button key={key} type="button" role="radio" aria-checked={filter === key}
               onClick={() => { pickFilter(key); setMenuOpen(false); }}
               className={cn(
-                'flex min-h-12 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border-0 px-4 text-left text-body font-extrabold',
+                'flex min-h-11 w-full cursor-pointer items-center justify-between gap-3 rounded-2xl border-0 px-4 text-left text-body font-extrabold',
                 'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 filter === key ? 'bg-shop text-on-shop' : 'bg-transparent text-ink hover:bg-sunk',
               )}>

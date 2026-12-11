@@ -21,7 +21,6 @@ import { cartOf, useCart } from '../cart/useCart';
 import { QuickInput } from './QuickInput';
 import { PriceListDownload } from './PriceListDownload';
 import { BranchNote } from '../city/BranchNote';
-import { CITY_CHIP, HeaderCity } from '../city/HeaderCity';
 import { FavoriteButton } from '../favorites/FavoriteButton';
 import { ItemThumb } from './ItemThumb';
 import { ColourCountBadge } from './ColourCountBadge';
@@ -77,8 +76,8 @@ const CATALOG_SIZES = [24, 48, 96];
 /** Классы колонок литералами: Tailwind находит классы по тексту исходника. */
 const GRID_COLUMNS: Record<number, string> = {
   2: 'grid-cols-2 gap-3',
-  3: 'grid-cols-3 gap-5',
-  4: 'grid-cols-4 gap-5',
+  3: 'grid-cols-3 gap-4',
+  4: 'grid-cols-4 gap-4',
   5: 'grid-cols-5 gap-4',
 };
 
@@ -134,7 +133,7 @@ export function CatalogPage() {
   // «Оптом / В розницу» — жёсткий переключатель «Варианта Б» (решение владельца 2026-11-04): оптовая
   // и розничная заявки раздельные, и витрина показывает только то, что можно заказать выбранным способом.
   // Выбор общий с карточкой и корзиной (`orderMode.ts`). У продавца с одним способом переключателя нет.
-  const { shop, orderMode, setOrderMode, wholesaleModels, retailModels, twoWays, channel } = useShopChannel();
+  const { shop, orderMode, wholesaleModels, retailModels, twoWays, channel } = useShopChannel();
   // Наличие: по умолчанию товара, которого точно нет, клиент не видит — он путал. Закончившееся
   // находят, только выбрав «Все» или «Нет в наличии».
   const [presence, setPresence] = useState<GetPortalCatalogPresence>('IN_STOCK');
@@ -387,7 +386,7 @@ export function CatalogPage() {
     results = <LoadFailed onRetry={() => void catalog.refetch()} />;
   } else if (items.length === 0) {
     results = (
-      <div className="flex flex-col items-center gap-3.5 rounded-[var(--radius-card)] bg-surface px-6 py-14 text-center shadow-[0_0_0_1px_var(--color-hairline)]">
+      <div className="flex flex-col items-center gap-3.5 rounded-[var(--radius-card)] bg-surface px-5 py-14 text-center shadow-[0_0_0_1px_var(--color-hairline)]">
         {/* Одной строкой, как в макете: что случилось и что с этим делать. */}
         <p className="max-w-[28rem] text-base leading-normal text-ink-muted">{t('catalog.nothingFound')}</p>
         {/* Найденное могло просто закончиться: «ничего не нашли» без этой строки звучало как «такого нет вовсе».
@@ -435,10 +434,10 @@ export function CatalogPage() {
         {/*
           Верх по выбору владельца (2026-11-05): стрелка, «Каталог» и справа «Оптом / В розницу»;
           ниже — поиск и значок порядка ↑↓; под ними строка фильтров.
-          Эти две строки при прокрутке закреплены сверху (просьба владельца 2026-11-06): режим и поиск
-          под рукой у любого товара; вернулся наверх — баннеры над ними на своём месте.
+          При прокрутке уходят наверх вместе со страницей (просьба владельца 2026-12-11, прежде были
+          закреплены): товарам — весь экран, назад к поиску и фильтрам — стрелкой «вверх».
         */}
-        <div data-testid="catalog-phone-top" className="sticky top-0 z-20 -mx-4 -my-2 flex flex-col gap-3 bg-canvas px-4 py-2">
+        <div data-testid="catalog-phone-top" className="relative -mx-4 -my-2 flex flex-col gap-3 bg-canvas px-4 py-2">
         <div className="flex items-center gap-2">
           <button
             type="button"
@@ -451,20 +450,8 @@ export function CatalogPage() {
           </button>
           <h1 className="m-0 min-w-0 flex-1 truncate text-base font-extrabold tracking-[-0.01em] text-ink">{title}</h1>
           <PageHelp />
-          {twoWays ? (
-            <div role="radiogroup" aria-label={t('catalog.orderMode.label')} className="flex shrink-0 gap-0.5 rounded-[0.625rem] border-[1.5px] border-line bg-surface p-0.5">
-              {(['WHOLESALE', 'RETAIL'] as const).map((mode) => (
-                <button key={mode} type="button" role="radio" aria-checked={orderMode === mode} onClick={() => setOrderMode(mode)}
-                  className={cn(
-                    'qo-hit h-8 cursor-pointer rounded-lg border-0 px-2 text-caption font-extrabold',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                    orderMode === mode ? 'bg-accent text-on-accent' : 'bg-transparent text-ink-muted',
-                  )}>
-                  {t(`catalog.orderMode.${mode}`)}
-                </button>
-              ))}
-            </div>
-          ) : only ? (
+          {/* «Оптом / В розницу» на телефоне — в верхней полосе (2026-12-12); здесь — только метка магазина одного способа. */}
+          {only ? (
             <p role="note" className="m-0 shrink-0 whitespace-nowrap rounded-[0.625rem] bg-night px-2.5 py-1.5 text-caption font-extrabold text-white">
               {t(`catalog.channel.only.${only}`)}
             </p>
@@ -473,7 +460,7 @@ export function CatalogPage() {
         <div className="flex items-center gap-2">
           {/* Шапки на телефоне нет («Вариант Б») — поиск стоит в самом каталоге. */}
           <SearchField placeholder={t('catalog.searchShort')} hint={false}
-            className="h-14 min-w-0 flex-1 rounded-[1.125rem] border-2 bg-surface px-4 [&_input]:text-base [&_svg]:size-5" />
+            className="h-12 min-w-0 flex-1 rounded-[1.125rem] border-2 bg-surface px-4 [&_input]:text-base [&_svg]:size-5" />
           {/* Порядок — только значком со стрелками (решение владельца 2026-11-05); варианты — окном снизу. */}
           <SortButton value={sortShown} onChange={setSort}
             options={[...PHONE_SORTS, ...(dealCount > 0 ? ['DISCOUNT' as const] : [])]} />
@@ -481,10 +468,9 @@ export function CatalogPage() {
             note={vatRate !== undefined ? t(items[0].vatIncluded ? 'catalog.leadVatIncluded' : 'catalog.leadVat', { rate: decimal(vatRate) }) : t('catalog.lead')} />
         </div>
         </div>
-        {/* Город клиента (для него наличие и доставка) и филиал («Филиалы»): строкой под поиском — в верхней строке
-            места нет. Нажатие — в профиль, где город меняется. Магазин без филиалов — только город. */}
+        {/* Филиал («Филиалы») — строкой под поиском. Город отсюда убран (просьба владельца 2026-12-11):
+            он всегда виден под названием магазина в верхней полосе. */}
         <div className="flex flex-wrap items-center gap-2 empty:hidden">
-          <HeaderCity className={CITY_CHIP} />
           <BranchNote />
         </div>
         {/* Фильтры — одной строкой: значок со всеми фильтрами слева и кнопка на каждое поле (решение владельца 2026-11-05). */}
@@ -552,7 +538,7 @@ export function CatalogPage() {
       className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45"
     >
       <span aria-hidden="true" className={cn('flex size-5 shrink-0 items-center justify-center rounded-md border-2', on ? 'border-accent bg-accent text-on-accent' : 'border-line')}>
-        {on && <Check className="size-3.5" />}
+        {on && <Check className="size-4" />}
       </span>
       {key && key in MARK_LOOK ? (
         <span className={cn('flex flex-1 items-center gap-1.5 rounded-[var(--radius-pill)] border px-2 py-0.5', MARK_LOOK[key as Mark].tone)}>
@@ -586,9 +572,9 @@ export function CatalogPage() {
   return (
     // Монитор без шаблона — по макету ПК-К2: рубрики и отборы колонкой слева;
     // весь каталог открывается баннерами магазина во всю ширину.
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-4">
     {narrowed ? null : <BannerCarousel width={columnWidth} onAction={openBanner} onSale={openSale} />}
-    <div data-testid="catalog-plain" className="flex items-start gap-6 pb-20 lg:pb-0">
+    <div data-testid="catalog-plain" className="flex items-start gap-4 pb-20 lg:pb-0">
       <aside className="sticky top-[calc(var(--header-h)+1.5rem)] flex w-60 shrink-0 flex-col gap-4">
         <div role="group" aria-label={t('catalog.rubrics')} className={CARD}>
           {rubric('all', t('catalog.all'), categoryId === undefined, count?.all, () => pickCategory(undefined))}
@@ -629,7 +615,7 @@ export function CatalogPage() {
           <PageHelp className="shrink-0" />
           {/* Плашка магазина с одним способом; переключатель «Оптом / В розницу» — в верхней панели. */}
           {only ? (
-            <p role="note" className="m-0 flex h-10 shrink-0 items-center whitespace-nowrap rounded-xl bg-night px-3.5 text-sm font-extrabold text-white">
+            <p role="note" className="m-0 flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl bg-night px-3.5 text-sm font-extrabold text-white">
               {t(`catalog.channel.only.${only}`)}
             </p>
           ) : null}
@@ -645,12 +631,12 @@ export function CatalogPage() {
             aria-expanded={quickOpen}
             onClick={() => setQuickOpen((open) => !open)}
             className={cn(
-              'flex h-10 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-sm font-bold',
+              'flex h-9 shrink-0 items-center gap-2 whitespace-nowrap rounded-xl px-3.5 text-sm font-bold',
               'transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
               quickOpen ? 'bg-accent-soft text-accent-ink' : 'text-ink-muted hover:text-ink',
             )}
           >
-            <Zap aria-hidden="true" className="size-[18px]" />
+            <Zap aria-hidden="true" className="size-5" />
             {t('catalog.quickOrder')}
           </button>
         </div>

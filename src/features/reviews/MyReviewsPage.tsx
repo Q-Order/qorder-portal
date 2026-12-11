@@ -105,7 +105,7 @@ function AwaitingBlock() {
       {/* Как в макете: короткий список купленного, форма оценки — по «Оценить» у строки. */}
       <ul className="m-0 flex list-none flex-col gap-2.5 p-0">
         {items.map((item) => (
-          <li key={item.itemId} className="rounded-[var(--radius-card)] border-[3px] border-solid border-hit-ink/25 bg-surface p-3.5">
+          <li key={item.itemId} className="rounded-[var(--radius-card)] border-2 border-solid border-hit-ink/25 bg-surface p-3.5">
             <AwaitingRow
               item={item}
               onSaved={() => {
@@ -142,7 +142,7 @@ function AwaitingRow({
         <span className="flex min-w-0 flex-col gap-0.5">
           <Link
             to={`/catalog/${item.itemId}`}
-            className="text-lead font-extrabold text-ink underline-offset-4 hover:underline"
+            className="relative text-lead font-extrabold text-ink underline-offset-4 hover:underline before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']"
           >
             {item.itemName}
           </Link>
@@ -163,7 +163,7 @@ function AwaitingRow({
               onClick={() => setRating(value)}
               className="flex size-14 cursor-pointer items-center justify-center rounded-2xl border-0 bg-hit-soft text-line transition-colors hover:text-star focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
-              <Star aria-hidden="true" className="size-8" />
+              <Star aria-hidden="true" className="size-7" />
             </button>
           ))}
         </div>
@@ -236,7 +236,7 @@ function MyReviewRow({ review }: { review: ItemReviewDto }) {
           {review.itemName ? (
             <Link
               to={`/catalog/${review.itemId}`}
-              className="text-lead font-extrabold text-ink underline-offset-4 hover:underline"
+              className="relative text-lead font-extrabold text-ink underline-offset-4 hover:underline before:absolute before:inset-x-0 before:-inset-y-3 before:content-['']"
             >
               {review.itemName}
             </Link>

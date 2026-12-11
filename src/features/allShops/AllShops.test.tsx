@@ -25,14 +25,14 @@ function overview() {
   ]);
 }
 
-function renderAll(route = '/all-shops') {
+function renderAll(route = '/all-shops', supplierId?: string) {
   const select = vi.fn();
   const result = renderScreen(
     <Routes>
       <Route path="/all-shops" element={<AllShopsPage onSwitch={select} />} />
       <Route path="*" element={<p>в магазине</p>} />
     </Routes>,
-    { route },
+    { route, supplierId },
   );
   return { select, ...result };
 }
@@ -99,6 +99,16 @@ describe('«Все магазины»', () => {
     expect(tabs[0]).toHaveTextContent('Магазины');
     expect(tabs[0]).toHaveAttribute('aria-current', 'page');
     expect(tabs[2]).toHaveTextContent(/^Дела/);
+  });
+
+  it('вверху — фото из профиля, а не инициалы', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:me');
+    stubFetch([overview(), suppliers, summary,
+      { match: (url) => url.includes('/api/portal/me/photo'), status: 200, body: 'png', headers: { 'content-type': 'image/png' } }]);
+
+    renderAll('/all-shops?view=tasks', 's-leto');
+
+    expect(await screen.findByRole('img', { name: 'Ваше фото' })).toHaveAttribute('src', 'blob:me');
   });
 
   it('дел нет — «Всё разобрано»', async () => {

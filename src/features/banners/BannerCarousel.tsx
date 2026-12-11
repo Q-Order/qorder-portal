@@ -193,8 +193,8 @@ export function BannerCarousel({ width, category, onAction, onSale }: {
         className="flex size-[30px] cursor-pointer items-center justify-center rounded-full border-0 bg-white/15 text-white hover:bg-white/30"
       >
         {paused
-          ? <Play aria-hidden="true" className="size-3.5" fill="currentColor" />
-          : <Pause aria-hidden="true" className="size-3.5" fill="currentColor" />}
+          ? <Play aria-hidden="true" className="size-4" fill="currentColor" />
+          : <Pause aria-hidden="true" className="size-4" fill="currentColor" />}
       </button>
     </div>
   ) : null;

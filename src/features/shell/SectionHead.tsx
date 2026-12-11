@@ -14,7 +14,7 @@ export function SectionHead({ title, subtitle, back = HOME }: { title: ReactNode
   return (
     <div className="flex items-center gap-3.5">
       <Link to={back} aria-label={t('catalog.back')} className={BACK}>
-        <ChevronLeft aria-hidden="true" className="size-7" />
+        <ChevronLeft aria-hidden="true" className="size-6" />
         <span aria-hidden="true" className="hidden lg:inline">{t('common.back')}</span>
       </Link>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -27,4 +27,4 @@ export function SectionHead({ title, subtitle, back = HOME }: { title: ReactNode
 }
 
 /** Крупная «Назад» «Варианта Б»: квадрат на телефоне, на мониторе — с подписью. */
-export const BACK = 'flex size-14 shrink-0 items-center justify-center gap-1 rounded-[var(--radius-control)] border-2 border-line bg-surface text-ink text-base font-extrabold no-underline lg:w-auto lg:pl-3 lg:pr-5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+export const BACK = 'flex size-11 shrink-0 items-center justify-center gap-1 rounded-[var(--radius-control)] border-2 border-line bg-surface text-ink text-base font-extrabold no-underline lg:w-auto lg:pl-2 lg:pr-4 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';

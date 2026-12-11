@@ -184,7 +184,7 @@ export function BannerSlide({ slide: given, brand, compact, onAction, hidden, sk
             </div>
           ) : null}
           <div className={cn('absolute flex flex-col', compact ? 'inset-y-4 left-4 right-[34%] gap-2' : 'bottom-7 left-8 top-7 w-[360px] gap-3')}>
-            {slide.badge ? <Chip bg={c.chipBg} fg={c.chipFg} icon={<Clock aria-hidden="true" className="size-[15px] shrink-0" strokeWidth={2.2} />}>{slide.badge}</Chip> : null}
+            {slide.badge ? <Chip bg={c.chipBg} fg={c.chipFg} icon={<Clock aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.2} />}>{slide.badge}</Chip> : null}
             {title}
             {text ? <div className="max-w-[330px]">{text}</div> : null}
             {endsAt && compact ? <Countdown endsAt={endsAt} tone={lightText ? 'dark' : 'light'} small /> : null}
@@ -242,7 +242,7 @@ export function BannerSlide({ slide: given, brand, compact, onAction, hidden, sk
             <span className={cn('font-bold leading-[1.3]', compact ? 'text-2xs' : 'text-sm')}>{slide.discountNote}</span>
           </div>
           <div className={cn('absolute flex flex-col', compact ? 'inset-y-4 left-4 right-[132px] gap-2' : 'bottom-7 left-8 top-7 w-[330px] gap-3')}>
-            {slide.badge ? <Chip bg={c.chipBg} fg={c.chipFg} icon={<Box aria-hidden="true" className="size-[15px] shrink-0" strokeWidth={2.2} />}>{slide.badge}</Chip> : null}
+            {slide.badge ? <Chip bg={c.chipBg} fg={c.chipFg} icon={<Box aria-hidden="true" className="size-4 shrink-0" strokeWidth={2.2} />}>{slide.badge}</Chip> : null}
             {title}
             {text}
             {button}

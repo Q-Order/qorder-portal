@@ -28,7 +28,7 @@ export function MapPointField({ point, title, address, onChange }: {
         <>
           <span data-testid="map-point-set" className="inline-flex items-center gap-1 text-ink">
             {/* Без цифр координат: покупателю они ничего не говорят, их видно в окне карты. */}
-            <MapPin aria-hidden="true" className="size-3.5 text-accent" /> {t('maps.set')}
+            <MapPin aria-hidden="true" className="size-4 text-accent" /> {t('maps.set')}
           </span>
           <span className="inline-flex items-center gap-1">
             <Button type="button" variant="ghost" size="chip" onClick={() => setOpen(true)}>{t('maps.change')}</Button>

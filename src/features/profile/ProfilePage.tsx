@@ -13,7 +13,7 @@ import { chooseTheme, useTheme } from '../../ui/theme';
 import { Switch } from '../../ui/Switch';
 import { BackTitle } from '../../ui/BackTitle';
 import { cn } from '../../ui/cn';
-import { ALargeSmall, ChevronLeft, ChevronRight, Globe, LogOut, Moon, Plus, ShieldCheck, Store, User } from '../../ui/icons';
+import { ALargeSmall, ChevronLeft, ChevronRight, Globe, LogOut, Moon, Plus, ShieldCheck, Store } from '../../ui/icons';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { useLogoutConfirm } from '../shell/LogoutConfirm';
 import { BACK } from '../shell/SectionHead';
@@ -27,6 +27,7 @@ import { PromoSubscription } from './PromoSubscription';
 import { PushBlock } from './PushBlock';
 import { ConsentsBlock } from './ConsentsBlock';
 import { ProfileCity } from './ProfileCity';
+import { PhotoBlock } from './PhotoBlock';
 
 /**
  * Профиль — «Вариант Б» (макеты SimplePicProfile / SimplePicWebProfile): кто вы, магазины,
@@ -50,7 +51,7 @@ export function ProfilePage() {
   const settings = <ReadingSettings />;
   const logout = (
     <button type="button" onClick={logoutAsk.ask}
-      className="flex h-16 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-sale-ink/30 bg-surface text-lead font-extrabold text-sale-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      className="flex min-h-12 flex-1 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-sale-ink/30 bg-surface text-lead font-extrabold text-sale-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <LogOut aria-hidden="true" className="size-5" />
       {t('profile.logout')}
     </button>
@@ -63,10 +64,11 @@ export function ProfilePage() {
 
   if (wide) {
     return (
-      <div className="flex flex-col gap-5">
+      <div className="flex flex-col gap-4">
         <BackTitle to={back} title={t('profile.pageTitle')} subtitle={[name, number].filter(Boolean).join(' · ') || undefined} />
-        <div className="grid grid-cols-[40rem_minmax(0,1fr)] items-start gap-7">
+        <div className="grid grid-cols-[40rem_minmax(0,1fr)] items-start gap-5">
           <div className="flex flex-col gap-3.5">
+            <PhotoBlock />
             <CompanyBlock />
             <ShopsCard />
             <PasswordBlock />
@@ -91,16 +93,14 @@ export function ProfilePage() {
       <div className="flex items-center gap-3.5 pt-1 pb-1">
         {/* «Назад» на «Главную» магазина, а из «Все магазины» — обратно в «Дела» (просьба владельца 2026-11-07). */}
         <Link to={back} aria-label={t('common.back')} className={BACK}>
-          <ChevronLeft aria-hidden="true" className="size-7" />
+          <ChevronLeft aria-hidden="true" className="size-6" />
         </Link>
-        <span aria-hidden="true" className="flex size-16 shrink-0 items-center justify-center rounded-full bg-ok-soft text-shop-ink">
-          <User className="size-8" />
-        </span>
         <span className="flex min-w-0 flex-col">
           <h1 className="m-0 truncate text-title font-extrabold leading-tight text-ink">{name ?? t('profile.pageTitle')}</h1>
           {number ? <span className="text-body text-ink-muted">{number}</span> : null}
         </span>
       </div>
+      <PhotoBlock />
       <ShopsCard />
       <PasswordBlock />
       <CompanyBlock />
@@ -185,7 +185,7 @@ function ShopsCard() {
   );
 }
 
-const CHOICE = 'flex min-h-12 flex-1 cursor-pointer items-center justify-center rounded-2xl border-[3px] border-solid px-1.5 text-center text-caption font-extrabold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+const CHOICE = 'flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-2xl border-[3px] border-solid px-1.5 text-center text-caption font-extrabold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 const on = (active: boolean) => (active ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink');
 
 /** Язык, размер текста и тема — крупными кнопками на виду, а не в меню. */

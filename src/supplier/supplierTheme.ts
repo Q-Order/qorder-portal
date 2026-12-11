@@ -288,9 +288,9 @@ export function templateTokens(template: MotionTemplate): Record<string, string>
     ...templateRadii(template.radius),
     ...(CARD_STYLES[template.card] ?? {}),
   };
-  const sans = TEMPLATE_FONTS[template.font];
+  // Основной текст во всех шаблонах — Inter из `index.css`, как в кабинете администратора;
+  // шаблон выбирает только шрифт заголовков.
   const heading = TEMPLATE_FONTS[template.heading];
-  if (sans) tokens['--font-sans'] = sans;
   if (heading) tokens['--font-heading'] = heading;
   // Моноширинный шрифт — у шаблонов с моноширинной ценой и у тех, что
   // его указали: остальным артикулы остаются системным стеком `index.css`.
@@ -304,7 +304,8 @@ export function templateTokens(template: MotionTemplate): Record<string, string>
   // правилом к заголовкам экранов (`designCss`) и классом `qo-heading`.
   const style = template.style;
   if (style) {
-    tokens['--heading-weight'] = String(style.headingWeight);
+    // Не жирнее полужирного (600) — как в кабинете администратора; тоньше — по шаблону.
+    tokens['--heading-weight'] = String(Math.min(style.headingWeight, 600));
     tokens['--heading-tracking'] = `${style.headingTracking}em`;
     tokens['--heading-case'] = style.headingCase === 'upper' ? 'uppercase' : 'none';
   }

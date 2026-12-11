@@ -69,7 +69,7 @@ export function LoadersChoice({ loaders, value, lines, askFloor, onChange }: {
                   onChange({ ...value, floor: text.trim() === '' || !Number.isFinite(parsed) ? undefined : parsed });
                 }}
                 className={cn(
-                  'h-12 w-full rounded-[var(--radius-tile)] border border-hairline bg-surface px-3 text-sm text-ink tabular-nums',
+                  'h-11 w-full rounded-[var(--radius-tile)] border border-hairline bg-surface px-3 text-sm text-ink tabular-nums',
                   'focus:border-ink/30 focus:outline-none focus:ring-2 focus:ring-brand/30',
                 )}
               />

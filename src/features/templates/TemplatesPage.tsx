@@ -136,7 +136,7 @@ export function TemplatesPage() {
       <RepeatOrderButton row />
 
       {saving ? saveForm : (
-        <Button variant="outline" size="lg" className="h-14 w-full gap-2 text-lead font-extrabold lg:w-auto lg:self-start lg:px-8" onClick={() => setSaving(true)}>
+        <Button variant="outline" size="lg" className="h-12 w-full gap-2 text-lead font-extrabold lg:w-auto lg:self-start lg:px-8" onClick={() => setSaving(true)}>
           <Plus aria-hidden="true" className="size-5" />
           {t('templates.saveCurrent')}
         </Button>
@@ -153,10 +153,10 @@ export function TemplatesPage() {
                   <TemplateEditor template={template} onDone={() => setEditing(null)} />
                   {/* Вошёл в шаблон — удалить его можно и отсюда, не закрывая правку. */}
                   {deleting === template.id ? confirmDelete(template) : (
-                    <Button variant="outline" className="h-12 gap-2 text-gone"
+                    <Button variant="outline" className="h-11 gap-2 text-gone"
                       aria-label={t('templates.deleteAria', { name: template.name })}
                       onClick={() => setDeleting(template.id)}>
-                      <X aria-hidden="true" className="size-[18px]" />
+                      <X aria-hidden="true" className="size-5" />
                       {t('templates.deleteTemplate')}
                     </Button>
                   )}
@@ -169,25 +169,26 @@ export function TemplatesPage() {
               <TemplateSchedule template={template} />
               <div className="flex gap-2">
                 <Button
-                  className="h-14 flex-[2] gap-2 text-lead font-extrabold"
+                  className="h-12 flex-[2] gap-2 text-lead font-extrabold"
                   disabled={fill.isPending}
                   onClick={() => { start(); setFilled(template.id); fill.mutate({ templateId: template.id, params: { mode: orderMode } }); }}
                 >
-                  <ShoppingCart aria-hidden="true" className="size-[18px]" />
+                  <ShoppingCart aria-hidden="true" className="size-5" />
                   {fill.isPending ? t('templates.adding') : t('templates.toCart')}
                 </Button>
               </div>
               {filled === template.id ? <NothingAdded skipped={nothing} /> : null}
               {deleting === template.id ? confirmDelete(template) : (
-                <div className="flex gap-2">
-                  <Button variant="outline" className="h-12 flex-1 gap-2" onClick={() => { setDeleting(null); setEditing(template.id); }}>
-                    <PenLine aria-hidden="true" className="size-[18px]" />
+                <div className="flex flex-wrap gap-2">
+                  {/* С переносом: в «Крупном» на телефоне «Удалить» вылезал за край экрана. */}
+                  <Button variant="outline" className="h-11 flex-1 gap-2" onClick={() => { setDeleting(null); setEditing(template.id); }}>
+                    <PenLine aria-hidden="true" className="size-5" />
                     {t('templates.edit.button')}
                   </Button>
-                  <Button variant="outline" className="h-12 flex-1 gap-2 text-gone"
+                  <Button variant="outline" className="h-11 flex-1 gap-2 text-gone"
                     aria-label={t('templates.deleteAria', { name: template.name })}
                     onClick={() => { setEditing(null); setDeleting(template.id); }}>
-                    <X aria-hidden="true" className="size-[18px]" />
+                    <X aria-hidden="true" className="size-5" />
                     {t('templates.delete')}
                   </Button>
                 </div>

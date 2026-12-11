@@ -85,11 +85,11 @@ export function PromotionsPage() {
   const back = () => navigate(HOME);
 
   return (
-    <div ref={columnRef} className="flex flex-col gap-4 lg:gap-6">
+    <div ref={columnRef} className="flex flex-col gap-4 lg:gap-5">
       {/* «Вариант Б» (SimplePicPromotions): «Назад», заголовок и строка «Скидки считаются в корзине сами». */}
       <div className="flex items-center gap-3.5 pt-1">
         <button type="button" onClick={back} aria-label={t('promotions.v2.back')} className={BACK}>
-          <ChevronLeft aria-hidden="true" className="size-7" />
+          <ChevronLeft aria-hidden="true" className="size-6" />
           <span aria-hidden="true" className="hidden lg:inline">{t('promotions.v2.back')}</span>
         </button>
         <span className="flex min-w-0 flex-1 flex-col">
@@ -103,14 +103,14 @@ export function PromotionsPage() {
       ) : promotions.isError ? (
         <LoadFailed onRetry={() => void promotions.refetch()} />
       ) : nothing || !data ? (
-        <div className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-surface px-6 py-14 text-center border-2 border-solid border-hairline">
+        <div className="flex flex-col items-center gap-3 rounded-[var(--radius-card)] bg-surface px-5 py-14 text-center border-2 border-solid border-hairline">
           <p className="text-title font-bold text-ink">{t('promotions.emptyTitle')}</p>
           <p className="max-w-[26rem] text-base leading-normal text-ink-muted">{t('promotions.emptyText')}</p>
         </div>
       ) : (
         // «Вариант Б» (SimplePicPromotions / SimplePicWebPromotions): распродажа и товары со скидкой —
         // слева, «Моя выгода», первая заявка и подписка — справа; на телефоне — одной колонкой.
-        <div className={cn('flex flex-col gap-3.5', !compact && 'lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-7')}>
+        <div className={cn('flex flex-col gap-3.5', !compact && 'lg:grid lg:grid-cols-[minmax(0,1fr)_28rem] lg:items-start lg:gap-5')}>
           <div className="flex min-w-0 flex-col gap-3.5">
             {data.sale || bannerSlides.length ? (
               <section aria-label={t('promotions.v2.now')}>
@@ -243,7 +243,7 @@ function VolumeHero({ data, cart, compact }: { data: PortalPromotionsDto; cart: 
           </div>
         </div>
       ) : null}
-      <Link to="/catalog" className={cn(SEE_ALL, 'h-14 border-line text-ink')}>
+      <Link to="/catalog" className={cn(SEE_ALL, 'h-12 border-line text-ink')}>
         {next ? t('promotions.v2.addMore') : t('promotions.v2.keepShopping')}
       </Link>
     </div>
@@ -310,7 +310,7 @@ function FirstOrderTicket(props: FirstOrderProps) {
         <b className="text-lead font-extrabold">−{percent}% {t('promotions.v2.first.wholeOrder')}</b>
         <span className={cn('inline-flex items-center gap-1.5 self-start rounded-full px-2.5 py-0.5 text-caption font-bold',
           applies ? 'bg-ok-soft text-ok-ink' : 'bg-canvas text-ink-muted')}>
-          {status === 'USED' && <Check aria-hidden="true" className="size-3.5" />}
+          {status === 'USED' && <Check aria-hidden="true" className="size-4" />}
           {pill}
         </span>
         <span className="text-body leading-normal text-ink-muted">{note}</span>
@@ -341,7 +341,7 @@ function CompactFirstOrderTicket({ hasVolume, ...props }: FirstOrderProps & { ha
       <span className="flex min-w-0 flex-col gap-0.5">
         <b className="text-lead font-extrabold"><span>−{props.percent}%</span> <span>{t('promotions.v2.first.onFirst')}</span></b>
         <span className={cn('flex items-center gap-1.5 text-caption', applies ? 'font-semibold text-ok-ink' : 'text-ink-muted')}>
-          {props.status === 'USED' && <Check aria-hidden="true" className="size-3.5 shrink-0" />}
+          {props.status === 'USED' && <Check aria-hidden="true" className="size-4 shrink-0" />}
           {line}
         </span>
         {hasVolume ? <span className="text-caption text-ink-muted">{t('promotions.v2.first.noStackShort')}</span> : null}
@@ -382,7 +382,7 @@ function SaleHero({ sale, compact }: {
       className={cn(
         // Ночью `sale` светлеет — плита берёт фирменную заливку баннера, чтобы белые буквы не пропали.
         'flex flex-col gap-2 rounded-[1.5rem] bg-sale p-4 text-white dark:bg-banner',
-        !compact && 'lg:flex-row lg:items-center lg:gap-5 lg:p-6',
+        !compact && 'lg:flex-row lg:items-center lg:gap-4 lg:p-5',
       )}
     >
       <div className="flex min-w-0 flex-1 flex-col gap-2">
@@ -509,7 +509,7 @@ function Deals({ deals, dealCount, rubrics, four, compact }: {
   const inCart = takenIn(cart, orderMode);
 
   const chip = (on: boolean) => cn(
-    'flex min-h-12 shrink-0 items-center rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
+    'flex min-h-11 shrink-0 items-center rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
     on ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink',
   );
 
@@ -603,7 +603,7 @@ function DealCard({ deal, inCart, compact, beyondRow = false }: {
             onClick={() => setLine.mutate({ itemId: deal.id, data: { quantity: 0, mode } })}
             aria-label={t('promotions.v2.removeAria', { name: deal.name })}
             className={cn(
-              'flex h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent-soft text-body font-extrabold text-accent-ink',
+              'flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent-soft text-body font-extrabold text-accent-ink',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
             )}
           >
@@ -616,7 +616,7 @@ function DealCard({ deal, inCart, compact, beyondRow = false }: {
             disabled={isPending}
             onClick={() => void add(deal)}
             className={cn(
-              'flex h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent text-body font-extrabold text-on-accent',
+              'flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent text-body font-extrabold text-on-accent',
               'transition-colors duration-200 hover:bg-accent-hover',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
             )}
@@ -635,6 +635,6 @@ function DealCard({ deal, inCart, compact, beyondRow = false }: {
 const CARD = 'flex flex-col rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface p-4';
 const GIFT = 'flex size-12 shrink-0 items-center justify-center rounded-[0.875rem] bg-hit-soft text-hit-ink';
 const SEE_ALL = cn(
-  'flex h-14 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-surface px-4',
+  'flex h-12 items-center justify-center gap-2 rounded-[var(--radius-control)] border-2 border-solid border-shop bg-surface px-4',
   'text-lead font-extrabold text-shop-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
 );

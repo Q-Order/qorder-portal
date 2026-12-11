@@ -25,7 +25,7 @@ export function JoinPhone({ id, name, label, value, fault, onChange, onBlur }: {
     <div className="flex flex-col gap-1.5">
       <label htmlFor={id} className="text-sm font-medium text-ink">{label}</label>
       <div className={cn(
-        'flex h-14 items-center overflow-hidden rounded-[var(--radius-control)] border-2 bg-surface',
+        'flex h-12 items-center overflow-hidden rounded-[var(--radius-control)] border-2 bg-surface',
         fault || noteKey ? 'border-gone' : 'border-field-line focus-within:border-shop focus-within:ring-1 focus-within:ring-shop',
       )}>
         <Plus7Input

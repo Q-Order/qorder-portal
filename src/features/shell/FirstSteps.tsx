@@ -88,7 +88,7 @@ export function FirstSteps({ active }: { active: boolean }) {
                     step.done ? 'bg-accent text-on-accent' : 'bg-accent-soft text-accent',
                   )}
                 >
-                  {step.done ? <Check className="size-3.5" /> : index + 1}
+                  {step.done ? <Check className="size-4" /> : index + 1}
                 </span>
                 <step.icon aria-hidden="true" className="size-4" />
                 {t(`firstSteps.steps.${step.key}`)}{' '}

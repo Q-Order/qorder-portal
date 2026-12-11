@@ -119,7 +119,7 @@ export function SearchField({ grow = true, className, bare = false, autoFocus = 
         className,
       )}
     >
-      <Search className="size-[18px] shrink-0 text-ink-muted" aria-hidden="true" />
+      <Search className="size-5 shrink-0 text-ink-muted" aria-hidden="true" />
       <input
         ref={searchRef}
         type="search"

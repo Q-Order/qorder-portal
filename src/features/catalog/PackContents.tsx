@@ -37,7 +37,7 @@ export function PackContents({ label, members, className }: { label: string; mem
         )}
       >
         {label}
-        <ChevronDown aria-hidden="true" className={cn('size-3.5 transition-transform duration-200', open && 'rotate-180')} />
+        <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
       </button>
       <ul id={listId} hidden={!open} data-testid="pack-contents"
         className="m-0 flex list-none flex-col gap-0.5 rounded-[var(--radius-control)] bg-sunk p-2.5 text-caption text-ink">

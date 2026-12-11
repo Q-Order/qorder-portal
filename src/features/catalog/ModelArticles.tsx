@@ -45,12 +45,13 @@ export function ModelArticles({ item }: { item: ShowcaseCardDto }) {
         <span key={article}>
           {index > 0 ? ', ' : ''}
           {/* Код не рвётся на дефисе: «LOW-ELE-» на одной строке и «BEG» на другой читались двумя артикулами (QA 360px).
-              Артикул другого цвета — ссылкой на него, как кружок цвета (просьба владельца 2026-11-20). */}
+              Артикул другого цвета — ссылкой на него, как кружок цвета (просьба владельца 2026-11-20).
+              Невидимая полоса по высоте — пальцем попасть по строке 16 точек; вбок не шире, соседи рядом. */}
           {itemId === item.id ? (
             <span aria-current="page" className="whitespace-nowrap font-semibold text-ink-muted">{article}</span>
           ) : (
             <Link to={`/catalog/${itemId}`} replace
-              className="whitespace-nowrap rounded-[4px] text-accent-ink underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              className="whitespace-nowrap rounded-[4px] relative before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] text-accent-ink underline decoration-dotted underline-offset-2 hover:decoration-solid focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               {article}
             </Link>
           )}
@@ -58,7 +59,7 @@ export function ModelArticles({ item }: { item: ShowcaseCardDto }) {
       ))}
       {articles.length > SHOWN ? (
         <button type="button" onClick={() => setOpen((value) => !value)} aria-expanded={open}
-          className="ml-1.5 rounded-[4px] font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          className="ml-1.5 rounded-[4px] relative before:absolute before:inset-x-0 before:-inset-y-3.5 before:content-[''] font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
           {open ? t('item.articlesLess') : t('item.articlesMore', { count: articles.length })}
         </button>
       ) : null}

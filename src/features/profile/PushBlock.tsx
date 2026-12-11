@@ -19,7 +19,7 @@ type Kind = PushPreferencesDtoMutedItem;
 /** Поводы клиента (у продавца свои) — тремя группами, словами колокольчика (`notifications.reasons.*`). */
 const GROUPS: { key: string; kinds: Kind[] }[] = [
   { key: 'orders', kinds: ['ACCEPTED', 'RENEGOTIATION', 'PRICE_NAMED', 'DEADLINE_SOON', 'ORDER_ANSWERED', 'QUESTION_ANSWERED', 'TEMPLATE_READY', 'REORDER_DUE'] },
-  { key: 'delivery', kinds: ['INVOICE_SENT', 'TRANSPORT_RECEIPT_SENT', 'TRANSPORT_PAYMENT_REJECTED', 'ORDER_ON_ROUTE', 'ORDER_DELIVERED',
+  { key: 'delivery', kinds: ['INVOICE_SENT', 'TRANSPORT_RECEIPT_SENT', 'TRANSPORT_PAYMENT_REJECTED', 'ORDER_GOODS_SHIPPED', 'ORDER_GOODS_ARRIVED', 'ORDER_ON_ROUTE', 'ORDER_DELIVERED',
     'DEBT_PAYMENT_CONFIRMED', 'DEBT_PAYMENT_REJECTED', 'DEBT_PAYMENT_RECEIVED', 'DEBT_PAYMENT_DUE'] },
   { key: 'promo', kinds: ['NEW_ARRIVALS', 'PROMO_STARTED', 'BACK_IN_STOCK'] },
 ];
@@ -40,7 +40,7 @@ export function PushBlock() {
   return (
     <Card className="p-0">
       <details className="group">
-        <summary className="flex min-h-14 cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+        <summary className="flex min-h-12 cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
           <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-xl bg-accent-soft text-accent-ink">
             <Bell className="size-5" />
           </span>
@@ -88,7 +88,7 @@ function PushForm({ prefs }: { prefs: PushPreferencesDto }) {
   const quietChanged = from !== (prefs.quietFrom?.slice(0, 5) ?? '') || to !== (prefs.quietTo?.slice(0, 5) ?? '');
 
   return (
-    <div className="flex flex-col gap-5 border-t border-hairline p-4">
+    <div className="flex flex-col gap-4 border-t border-hairline p-4">
       <p className="text-sm text-ink-muted">{t('profile.push.lead')}</p>
 
       {GROUPS.map((group) => (

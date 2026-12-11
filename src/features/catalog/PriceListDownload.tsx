@@ -42,7 +42,7 @@ export function PriceListDownload({ categoryId, note, compact = false }: { categ
 
   const item = (format: DownloadPortalPriceListFormat, label: string, badge: string, tone: string, badgeTone: string) => (
     <button type="button" role="menuitem" aria-label={label} disabled={busy !== null} onClick={() => void download(format)}
-      className="flex h-12 w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-2.5 text-left text-body font-bold text-ink hover:bg-sunk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-60">
+      className="flex h-11 w-full cursor-pointer items-center gap-3 rounded-xl border-0 bg-transparent px-2.5 text-left text-body font-bold text-ink hover:bg-sunk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-60">
       <span aria-hidden="true" className={cn('relative flex size-9 shrink-0 items-center justify-center rounded-lg', tone)}>
         <FileText className="size-5" />
         <span className={cn('absolute -bottom-1 -right-1 rounded px-1 text-2xs font-black leading-[0.875rem] text-white', badgeTone)}>{badge}</span>
@@ -62,7 +62,7 @@ export function PriceListDownload({ categoryId, note, compact = false }: { categ
       <button type="button" aria-haspopup="menu" aria-expanded={open} onClick={() => setOpen((was) => !was)}
         className={cn('flex h-10 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border-[1.5px] bg-surface pl-3 pr-2.5 text-sm font-bold text-ink',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent', open ? 'border-ink-muted' : 'border-line hover:border-ink-muted')}>
-        <FileText aria-hidden="true" className="size-[1.125rem]" />
+        <FileText aria-hidden="true" className="size-5" />
         {t('catalog.priceList.button')}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
       </button>

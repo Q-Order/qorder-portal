@@ -57,7 +57,7 @@ export function PastOrders() {
         placeholder={t('templates.past.search')}
         aria-label={t('templates.past.search')}
         className={cn(
-          'h-12 w-full rounded-[var(--radius-control)] border-0 bg-surface px-4',
+          'h-11 w-full rounded-[var(--radius-control)] border-0 bg-surface px-4',
           'text-body text-ink placeholder:text-ink-faint focus:outline-none focus:ring-2 focus:ring-accent',
         )}
       />
@@ -83,11 +83,11 @@ export function PastOrders() {
             </div>
             <Button
               variant="outline"
-              className="h-12 gap-2 font-extrabold"
+              className="h-11 gap-2 font-extrabold"
               disabled={fill.isPending}
               onClick={() => { start(); setRepeated(order.id); fill.mutate({ orderId: order.id, params: { mode: orderMode } }); }}
             >
-              <ShoppingCart aria-hidden="true" className="size-[18px]" />
+              <ShoppingCart aria-hidden="true" className="size-5" />
               {fill.isPending ? t('templates.adding') : t('templates.toCart')}
             </Button>
             {repeated === order.id ? <NothingAdded skipped={nothing} /> : null}

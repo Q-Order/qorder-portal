@@ -39,7 +39,7 @@ export function MapDialog({ title, onClose, onResize, children }: {
           // React ведёт события через портал по дереву компонентов.
           onClick={(event) => event.stopPropagation()}
           className={cn(
-            'fixed z-50 flex flex-col gap-3 bg-surface p-4 shadow-[var(--shadow-float)] sm:p-6',
+            'fixed z-50 flex flex-col gap-3 bg-surface p-4 shadow-[var(--shadow-float)] sm:p-5',
             expanded
               ? 'inset-0'
               : 'left-1/2 top-1/2 max-h-[calc(100dvh-2rem)] w-[760px] max-w-[calc(100vw-2rem)] -translate-x-1/2 -translate-y-1/2 rounded-[var(--radius-gallery)]',

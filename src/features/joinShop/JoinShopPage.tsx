@@ -34,7 +34,7 @@ import { getUserManager, DEFAULT_RETURN_TO } from '../../auth/oidcConfig';
 import { currentLanguage } from '../../i18n';
 
 const INPUT = cn(
-  'h-14 rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4',
+  'h-12 rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4',
   'text-base text-ink outline-none focus:border-shop focus:ring-1 focus:ring-shop',
 );
 
@@ -242,7 +242,7 @@ function RequestForm({ code, shopName, managerName, onCreated }: {
         <div className="grid grid-cols-2 gap-2">
           {(['company', 'person'] as const).map((option) => (
             <label key={option} className={cn(
-              'flex min-h-14 cursor-pointer items-center justify-center rounded-[1.25rem] border-[3px] border-solid px-3 py-2 text-center text-body font-extrabold leading-tight',
+              'flex min-h-12 cursor-pointer items-center justify-center rounded-[1.25rem] border-[3px] border-solid px-3 py-2 text-center text-body font-extrabold leading-tight',
               'focus-within:ring-2 focus-within:ring-accent',
               kind === option ? 'border-shop bg-ok-soft text-ok-ink' : 'border-line bg-surface text-ink',
             )}>
@@ -274,7 +274,7 @@ function RequestForm({ code, shopName, managerName, onCreated }: {
 
       {failure && <Alert>{t(failure)}</Alert>}
 
-      <Button size="lg" className="h-16 w-full rounded-[1.375rem] text-lead" disabled={!!whyKey || create.isPending} aria-describedby={whyKey ? `${id}-why` : undefined} onClick={() => void send()}>
+      <Button size="lg" className="h-12 w-full rounded-[var(--radius-tile)] text-lead" disabled={!!whyKey || create.isPending} aria-describedby={whyKey ? `${id}-why` : undefined} onClick={() => void send()}>
         {create.isPending ? t('joinShop.sending') : t('joinShop.send')}
       </Button>
       {whyKey && <p id={`${id}-why`} className="text-base text-ink-muted">{t(whyKey)}</p>}
@@ -422,7 +422,7 @@ function ConfirmPhone({ code, token, phoneCode, onPhoneCode, note }: {
           )}
           <a
             href={fresh.waLink} target="_blank" rel="noreferrer" data-testid="join-shop-wa"
-            className="flex h-16 items-center justify-center gap-2.5 rounded-[1.375rem] bg-whatsapp px-4 text-lead font-extrabold text-white no-underline"
+            className="flex h-12 items-center justify-center gap-2.5 rounded-[var(--radius-tile)] bg-whatsapp px-4 text-lead font-extrabold text-white no-underline"
           >
             <MessageCircle aria-hidden="true" className="size-6" />
             {t('joinShop.openWhatsApp')}
@@ -571,7 +571,7 @@ function Screen({ children, behind }: { children: React.ReactNode; behind?: Reac
   const card = (extra?: string, resize?: boolean) => (
     // [&>*]:shrink-0 — окно ограничено по высоте и прокручивается, а не сжимает содержимое:
     // иначе кнопка (у неё overflow: hidden под блик) схлопывалась до нулевой высоты и не нажималась.
-    <Card className={cn('flex w-full max-w-[30rem] flex-col gap-4 p-5 sm:p-7 [&>*]:shrink-0', extra)}>
+    <Card className={cn('flex w-full max-w-[30rem] flex-col gap-4 p-4 sm:p-7 [&>*]:shrink-0', extra)}>
       <div className="flex items-center gap-2">
         <span className="text-2xs leading-4 text-ink-faint">{t('joinShop.via')}</span>
         <div className="ml-auto"><LanguagePicker /></div>
@@ -589,7 +589,7 @@ function Screen({ children, behind }: { children: React.ReactNode; behind?: Reac
   );
   if (!behind) {
     return (
-      <div className="flex min-h-dvh flex-col items-center justify-center gap-8 p-4">
+      <div className="flex min-h-dvh flex-col items-center justify-center gap-6 p-4">
         <LanguageAsk />
         {card()}
       </div>
@@ -597,7 +597,7 @@ function Screen({ children, behind }: { children: React.ReactNode; behind?: Reac
   }
   const keep = (event: Event) => event.preventDefault();
   return (
-    <div className="flex min-h-dvh flex-col items-center gap-8 p-4">
+    <div className="flex min-h-dvh flex-col items-center gap-6 p-4">
       {behind}
       {/* Окно заявки — раньше вопроса о языке: открытый позже Radix-диалог лежит сверху и кликабелен. */}
       <Dialog.Root open>
@@ -614,8 +614,8 @@ function Screen({ children, behind }: { children: React.ReactNode; behind?: Reac
                 На широком экране поля отступами сжаты до ширины обычного окна — строка не растягивается на весь монитор. */}
             <div className={cn('flex w-full justify-center', full ? 'h-full' : 'mt-auto sm:my-auto')}>
               {full
-                ? card('h-full max-w-none gap-3 overflow-y-auto rounded-none p-4 sm:gap-4 sm:p-6 sm:px-[max(1.5rem,calc((100%_-_412px)/2))]', true)
-                : card('max-h-[60dvh] gap-3 overflow-y-auto p-4 sm:max-h-none sm:gap-4 sm:overflow-visible sm:p-6', true)}
+                ? card('h-full max-w-none gap-3 overflow-y-auto rounded-none p-4 sm:gap-4 sm:p-5 sm:px-[max(1.5rem,calc((100%_-_412px)/2))]', true)
+                : card('max-h-[60dvh] gap-3 overflow-y-auto p-4 sm:max-h-none sm:gap-4 sm:overflow-visible sm:p-5', true)}
             </div>
           </Dialog.Content>
         </Dialog.Portal>

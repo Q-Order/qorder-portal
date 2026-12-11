@@ -279,7 +279,7 @@ export function ReviewForm({
                 aria-pressed={on}
                 onClick={() => setTags(on ? tags.filter((one) => one !== tag) : [...tags, tag])}
                 className={cn(
-                  'min-h-12 shrink-0 cursor-pointer whitespace-nowrap rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold transition-colors duration-200',
+                  'min-h-9 shrink-0 cursor-pointer whitespace-nowrap rounded-xl border-2 border-solid px-3 text-body font-extrabold transition-colors duration-200',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   on ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink hover:border-ink',
                 )}
@@ -301,7 +301,7 @@ export function ReviewForm({
           onChange={(event) => setText(event.currentTarget.value)}
           placeholder={t(sizeTags ? 'reviews.textPlaceholderSized' : 'reviews.textPlaceholder')}
           className={cn(
-            'min-h-[5.5rem] w-full resize-y rounded-2xl border-2 border-solid border-field-line bg-surface px-4 py-3',
+            'min-h-[4.5rem] w-full resize-y rounded-2xl border-2 border-solid border-field-line bg-surface px-4 py-3',
             'text-lead text-ink placeholder:text-ink-faint',
             'transition-[border-color] duration-150 focus:border-shop focus:ring-1 focus:ring-shop focus:outline-none',
           )}
@@ -359,7 +359,7 @@ export function ReviewForm({
                 placeholder="https://drive.google.com/file/d/…"
                 onChange={(event) => setLink(event.target.value)}
                 onKeyDown={(event) => { if (event.key === 'Enter') { event.preventDefault(); void addLink(); } }}
-                className="h-14 min-w-0 grow rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4 text-base text-ink focus:border-shop focus:ring-1 focus:ring-shop focus-visible:outline-none" />
+                className="h-11 min-w-0 grow rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4 text-base text-ink focus:border-shop focus:ring-1 focus:ring-shop focus-visible:outline-none" />
               <Button type="button" disabled={!link.trim() || linkBusy} onClick={() => void addLink()}>{t('reviews.photos.linkAdd')}</Button>
               <Button type="button" variant="ghost" onClick={() => { setLinking(false); setLink(''); setPhotoErrors([]); }}>
                 {t('reviews.cancel')}
@@ -376,12 +376,12 @@ export function ReviewForm({
             onClick={() => fileInput.current?.click()}
             className={PHOTO_BUTTON}
           >
-            <ImagePlus aria-hidden="true" className="size-[18px]" />
+            <ImagePlus aria-hidden="true" className="size-5" />
             {t('reviews.photos.add')}
           </button>
           )}
           <button type="button" disabled={room <= 0 || busy} onClick={() => setLinking(true)} className={PHOTO_BUTTON}>
-            <Link2 aria-hidden="true" className="size-[18px]" />
+            <Link2 aria-hidden="true" className="size-5" />
             {t('reviews.photos.link')}
           </button>
           <span className="text-caption text-ink-subtle">
@@ -420,7 +420,7 @@ export function ReviewForm({
           <Button
             type="button"
             size="lg"
-            className="h-16 flex-1 gap-2 rounded-[1.375rem] text-lead"
+            className="h-12 flex-1 gap-2 rounded-[var(--radius-tile)] text-lead"
             disabled={rating === 0}
             busy={busy}
             onClick={() => void send()}
@@ -444,7 +444,7 @@ interface PickedPhoto {
 }
 
 const PHOTO_BUTTON = cn(
-  'inline-flex h-14 items-center gap-2 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-surface px-4 text-body font-extrabold text-shop-ink',
+  'inline-flex h-11 items-center gap-2 rounded-[var(--radius-control)] border-2 border-dashed border-line bg-surface px-4 text-body font-extrabold text-shop-ink',
   'hover:bg-sunk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
   'disabled:cursor-not-allowed disabled:opacity-50',
 );
@@ -514,13 +514,13 @@ function StarsInput({
             onMouseEnter={() => setHover(rating)}
             onMouseLeave={() => setHover(0)}
             className={cn(
-              'inline-flex size-[3.1rem] items-center justify-center rounded-[var(--radius-control)] hover:scale-110',
+              'inline-flex size-11 items-center justify-center rounded-[var(--radius-control)] hover:scale-110',
               'transition-all duration-300 active:scale-95',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
               rating <= shown ? 'text-star' : 'text-ink-faint hover:text-ink-muted',
             )}
           >
-            <Star filled={rating <= shown} className="size-[2.4rem]" />
+            <Star filled={rating <= shown} className="size-8" />
           </button>
         ))}
       </div>

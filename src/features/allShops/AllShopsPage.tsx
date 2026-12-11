@@ -20,6 +20,7 @@ import { LOOKS, reasonOf } from '../notifications/NotificationsBell';
 import { ShopTile, useShops } from '../shell/Shops';
 import { SuppliersPage } from '../shell/SuppliersPage';
 import { type GroupKey, type Overview, type Task } from './overviewModel';
+import { ProfileAvatar } from '../profile/PhotoBlock';
 import { localToday, useAllShops } from './useAllShops';
 
 /**
@@ -54,7 +55,7 @@ export function AllShopsPage({ onSwitch }: { onSwitch: (supplierId: string) => v
         <div className="flex flex-col gap-4">
           {!wide && <HubHead />}
           {view === 'messages' ? messages
-            : wide ? <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-7">{tasks}{messages}</div>
+            : wide ? <div className="grid grid-cols-[minmax(0,1.3fr)_minmax(0,1fr)] items-start gap-5">{tasks}{messages}</div>
             : tasks}
         </div>
       );
@@ -68,7 +69,7 @@ export function AllShopsPage({ onSwitch }: { onSwitch: (supplierId: string) => v
       <HubSide active={active} counts={counts} go={go} shopCount={list.length}
         // «Долги» — если хоть один магазин даёт в долг или долг уже есть (решение владельца 2026-11-09).
         debts={list.some((shop) => shop.credit) || (overview?.debts.length ?? 0) > 0} />
-      <main className="min-w-0 flex-1 px-8 py-7"><div className="mx-auto max-w-[72rem]">{content}</div></main>
+      <main className="min-w-0 flex-1 px-8 py-5"><div className="mx-auto max-w-[72rem]">{content}</div></main>
     </div>
   ) : (
     <div className="min-h-screen bg-canvas">
@@ -87,7 +88,7 @@ function HubHead() {
   const { list, current } = useShops();
   return (
     <div className="flex items-center gap-3 pt-1">
-      <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ok-soft text-lead font-extrabold text-ok-ink">{initials(name)}</span>
+      <HubAvatar name={name} />
       <span className="flex min-w-0 flex-1 flex-col">
         <h1 className="m-0 truncate text-title font-extrabold leading-tight">{name ?? t('allShops.title')}</h1>
         <span className="text-caption text-ink-muted">{t('allShops.shops', { count: list.length })}</span>
@@ -100,6 +101,12 @@ function HubHead() {
       )}
     </div>
   );
+}
+
+/** Фото из профиля, без него — инициалы. Фото спрашивается от выбранного магазина: без него сервер откажет. */
+function HubAvatar({ name }: { name?: string }) {
+  const { current } = useShops();
+  return <ProfileAvatar className="size-12 text-lead font-extrabold text-ok-ink" active={Boolean(current)} fallback={initials(name)} />;
 }
 
 function useCustomerName(): string | undefined {
@@ -119,7 +126,7 @@ type HubProps = { active: HubKey; counts: { tasks: number; messages: number }; g
 function HubBottom({ active, counts, go }: HubProps) {
   const { t } = useTranslation();
   const tab = (on: boolean) => cn(
-    'relative flex min-h-16 flex-1 cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent text-xs font-semibold no-underline',
+    'relative flex min-h-14 flex-1 cursor-pointer flex-col items-center justify-center gap-1 border-0 bg-transparent text-[0.625rem] font-semibold no-underline',
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent',
     on ? 'font-extrabold text-platform' : 'text-ink-muted',
   );
@@ -168,7 +175,7 @@ function HubSide({ active, counts, go, shopCount, debts }: HubProps & { shopCoun
   return (
     <aside className="sticky top-0 flex h-screen w-[17rem] shrink-0 flex-col gap-1.5 border-r-2 border-hairline bg-surface px-4 py-5">
       <div className="flex items-center gap-3 px-1.5 pb-4">
-        <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-full bg-ok-soft text-lead font-extrabold text-ok-ink">{initials(name)}</span>
+        <HubAvatar name={name} />
         <span className="flex min-w-0 flex-col">
           <b className="truncate text-lead">{name ?? t('allShops.title')}</b>
           <span className="text-caption text-ink-muted">{t('allShops.shops', { count: shopCount })}</span>
@@ -252,7 +259,7 @@ function SubTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   return (
     <div className="flex items-center gap-3.5 pt-1">
       <Link to="/all-shops?view=tasks" aria-label={t('common.back')} className={BACK}>
-        <ChevronLeft aria-hidden="true" className="size-7" />
+        <ChevronLeft aria-hidden="true" className="size-6" />
         <span aria-hidden="true" className="hidden lg:inline">{t('common.back')}</span>
       </Link>
       <span className="flex min-w-0 flex-1 flex-col">

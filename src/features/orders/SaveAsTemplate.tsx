@@ -41,9 +41,9 @@ export function SaveAsTemplate({ order, className }: { order: PortalOrderDto; cl
   }
   if (!open) {
     return (
-      <Button variant="outline" className={cn('h-12 gap-2 font-extrabold', className)}
+      <Button variant="outline" className={cn('h-11 gap-2 font-extrabold', className)}
         onClick={() => { setName(t('orders.saveTemplate.defaultName', { number: order.orderNumber })); setOpen(true); }}>
-        <LayoutTemplate aria-hidden="true" className="size-[18px]" />
+        <LayoutTemplate aria-hidden="true" className="size-5" />
         {t('orders.saveTemplate.button')}
       </Button>
     );

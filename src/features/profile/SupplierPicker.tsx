@@ -60,7 +60,7 @@ export function SupplierPicker() {
           <Search aria-hidden="true" className="pointer-events-none absolute left-3.5 size-5 text-ink-faint" />
           <input type="search" value={query} onChange={(event) => setQuery(event.target.value)}
             placeholder={t('shops.searchPlaceholder')} aria-label={t('shops.search')}
-            className="h-14 w-full rounded-[var(--radius-control)] border-2 border-field-line bg-surface pl-11 pr-3 text-base text-ink placeholder:text-ink-subtle focus:border-shop focus:ring-1 focus:ring-shop focus:outline-none" />
+            className="h-12 w-full rounded-[var(--radius-control)] border-2 border-field-line bg-surface pl-11 pr-3 text-base text-ink placeholder:text-ink-subtle focus:border-shop focus:ring-1 focus:ring-shop focus:outline-none" />
         </label>
       )}
 
@@ -73,7 +73,7 @@ export function SupplierPicker() {
             return (
               <button key={key} type="button" aria-pressed={active} onClick={() => setFilter(key)}
                 className={cn(
-                  'inline-flex min-h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
+                  'inline-flex min-h-11 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid px-3.5 text-body font-extrabold',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   active ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink',
                 )}>
@@ -85,7 +85,7 @@ export function SupplierPicker() {
         </div>
       )}
 
-      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-5">
+      <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-4">
         {shown.map((supplier) => (
           <SupplierCard key={supplier.supplierId} supplier={supplier} current={supplier.supplierId === supplierId}
             unread={unreadOf(supplier.supplierId)} onSelect={() => select(supplier.supplierId)} />

@@ -99,7 +99,7 @@ export function ItemCardPage() {
 
   if (card.data?.status !== 200) {
     return (
-      <div className="flex flex-col items-start gap-4 py-12">
+      <div className="flex flex-col items-start gap-4 py-8">
         <p className="text-ink-subtle">
           {t('catalog.gone')}
         </p>
@@ -206,14 +206,15 @@ function ItemCard({ item }: { item: ShowcaseCardDto }) {
   const mode = useSaleMode(item);
 
   return (
-    <div className="flex flex-col gap-6 pb-40 lg:gap-11 lg:pb-0">
+    <div className="flex flex-col gap-4 pb-40 lg:gap-6 lg:pb-0">
       {/*
         Путь обратно — крошками над карточкой, как в макете ПК-К3: «Витрина ›
         рубрика › товар». Карточку открывают и по присланной ссылке, и тогда
         крошки — единственный ответ на вопрос, из какой она рубрики.
       */}
       {/* «Оптом / В розницу» — на уровне крошек, справа (просьба владельца 2026-11-20); на телефоне крошек нет — один переключатель. */}
-      <div className={cn('flex items-center gap-4 lg:-mb-5', !mode.value && 'max-md:hidden')}>
+      {/* На телефоне переключатель — в верхней полосе (2026-12-12), здесь он только с монитора. */}
+      <div className="flex items-center gap-4 max-md:hidden lg:-mb-5">
       <nav aria-label={t('item.crumbs')} className="hidden min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm text-ink-muted md:flex">
         <Link to="/home" className="hover:text-ink">{t('home.title')}</Link>
         <span aria-hidden="true">›</span>
@@ -224,7 +225,7 @@ function ItemCard({ item }: { item: ShowcaseCardDto }) {
         <span aria-current="page" className="min-w-0 truncate font-bold text-ink">{item.name}</span>
       </nav>
       {mode.value && item.wholesale ? (
-        <ModeSwitch value={mode.value} onChange={mode.change} className="w-full shrink-0 md:ml-auto md:w-64"
+        <ModeSwitch value={mode.value} onChange={mode.change} className="w-full shrink-0 max-lg:hidden md:ml-auto md:w-64"
           // И сразу к блоку о выбранном: цене штуки или условиям опта (2026-10-30) — когда он отрисуется.
           onPick={(next) => setTimeout(() => showBlockOf(next))} />
       ) : null}
@@ -250,7 +251,7 @@ function ItemCard({ item }: { item: ShowcaseCardDto }) {
           пока листается длинная правая часть (таблица размеров, ступени опта): иначе слева
           оставалась пустота (просьба владельца 2026-11-14). На телефоне колонки нет — `contents`.
         */}
-        <div className={cn('contents', beside && 'lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-5 lg:self-start')}>
+        <div className={cn('contents', beside && 'lg:sticky lg:top-[calc(var(--header-h)+1.5rem)] lg:col-start-1 lg:row-span-2 lg:row-start-1 lg:flex lg:flex-col lg:gap-4 lg:self-start')}>
         <div ref={gallery} className="-mx-4 -mt-4 md:mx-0 md:mt-0 lg:col-start-1 lg:row-start-1">
           <MediaGallery
             media={colourMedia(item)}
@@ -287,7 +288,7 @@ function ItemCard({ item }: { item: ShowcaseCardDto }) {
         </div>
 
         {hasSpec && !beside && (
-          <div className="mt-5 flex flex-col gap-4 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:mt-0">
+          <div className="mt-4 flex flex-col gap-4 lg:col-span-2 lg:col-start-1 lg:row-start-2 lg:mt-0">
             <SpecPanel item={item} properties={properties} wide />
           </div>
         )}
@@ -379,7 +380,7 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
         // Лист и заканчивается как лист (замечание владельца 2026-11-06): белое обрывалось
         // прямо под «Спросить продавца» — теперь отступ, скруглённый низ и мягкая тень по краю.
         'shadow-[0_10px_24px_-12px_rgba(58,48,30,.18)]',
-        'md:mx-0 md:mt-5 md:gap-[22px] md:rounded-none md:bg-transparent md:px-0 md:pb-0 md:pt-0 md:shadow-none lg:mt-0',
+        'md:mx-0 md:mt-4 md:gap-[22px] md:rounded-none md:bg-transparent md:px-0 md:pb-0 md:pt-0 md:shadow-none lg:mt-0',
       )}
     >
       <div className="flex flex-col gap-3">
@@ -402,7 +403,7 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
             data-testid="item-rating"
             className="flex h-[30px] items-center gap-1.5 rounded-[var(--radius-pill)] bg-surface px-3 font-bold text-ink shadow-[0_0_0_1px_var(--color-hairline)] hover:shadow-[0_0_0_1px_var(--color-line)]"
           >
-            <Star aria-hidden="true" className={cn('size-[15px]', item.rating != null ? 'fill-star text-star' : 'text-ink-faint')} />
+            <Star aria-hidden="true" className={cn('size-4', item.rating != null ? 'fill-star text-star' : 'text-ink-faint')} />
             {item.rating != null
               ? `${item.rating.toLocaleString(intlLocale(), { minimumFractionDigits: 1, maximumFractionDigits: 1 })}${
                 item.reviewCount != null ? ` · ${t('item.reviews', { count: item.reviewCount })}` : ''}`
@@ -474,7 +475,7 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
         Покупка — панелью, как в макете: количество с суммой, главное действие
         и два второстепенных — вопрос продавцу и избранное.
       */}
-      <div className="flex flex-col gap-[18px] md:rounded-[var(--radius-gallery)] md:bg-surface md:p-5 md:shadow-[0_0_0_1px_var(--color-hairline)]">
+      <div className="flex flex-col gap-3 md:rounded-[var(--radius-card)] md:border-2 md:border-solid md:border-hairline md:bg-surface md:p-4">
         {(item.variants ?? []).length > 1 && (
           <VariantPicker
             itemId={item.id}
@@ -499,7 +500,7 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
         Вопрос продавцу и избранное — под условиями, как в макете ПК-К3:
         на мониторе ссылками, на телефоне — двумя кнопками под пальцем.
       */}
-      <div className="grid grid-cols-2 gap-2.5 lg:flex lg:gap-7">
+      <div className="grid grid-cols-2 gap-2.5 lg:flex lg:gap-5">
         <button
           type="button"
           onClick={ask}
@@ -722,7 +723,7 @@ function SizeGuide({ kind, onAsk, chart, grid }: { kind: SizeGuideKind; onAsk: (
           className={cn(
             'qo-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[calc(100dvh-2rem)] -translate-x-1/2 -translate-y-1/2',
             chart ? 'w-[min(48rem,calc(100vw-2rem))]' : 'w-[min(28rem,calc(100vw-2rem))]',
-            'flex-col gap-3 overflow-y-auto rounded-[calc(var(--radius-gallery)*7/6)] bg-surface p-6 shadow-float',
+            'flex-col gap-3 overflow-y-auto rounded-[calc(var(--radius-gallery)*7/6)] bg-surface p-4 shadow-float',
           )}
         >
           <div className="flex items-start justify-between gap-3">
@@ -918,13 +919,13 @@ function LinePurchase({ item, from }: { item: ShowcaseCardDto; from: number }) {
       {taken > 0 ? (
         <div data-purchase-bar="" className={PHONE_BAR}>
           <LineQuantity itemId={item.id} minLines={from} maxLines={available} className="lg:w-[14rem]" />
-          <Link to="/checkout" className="flex h-13 w-full min-w-0 items-center justify-center gap-2.5 rounded-[1rem] bg-accent px-3 text-body font-bold text-on-accent no-underline hover:opacity-90 lg:w-auto lg:px-7 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+          <Link to="/checkout" className="flex h-13 w-full min-w-0 items-center justify-center gap-2.5 rounded-[1rem] bg-accent px-3 text-body font-bold text-on-accent no-underline hover:opacity-90 lg:w-auto lg:px-6 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             {t('item.inCartSum', { sum: money(inCart, currency) })}
           </Link>
         </div>
       ) : (
         <Button variant="accent" size="xl" disabled={isPending || short}
-          className="h-13 w-full gap-2 rounded-[1rem] text-body lg:h-14"
+          className="h-13 w-full gap-2 rounded-[1rem] text-body lg:h-12"
           onClick={async (event) => {
             const shot = document.querySelector('[data-testid="gallery-photo"]') ?? event.currentTarget;
             const added = await add(item, wanted, 'WHOLESALE');
@@ -1037,7 +1038,7 @@ function LineTiers({ item, choices, chosen, onPick, maxLines }: {
                 <span className="flex items-center gap-3">
                   <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full',
                     on ? 'bg-accent text-on-accent' : 'shadow-[inset_0_0_0_1.5px_var(--color-hairline)]')}>
-                    {on ? <Check aria-hidden="true" className="size-3.5" /> : null}
+                    {on ? <Check aria-hidden="true" className="size-4" /> : null}
                   </span>
                   <span className={cn('flex-1 text-lead font-extrabold', on ? 'text-accent-ink' : 'text-ink')}>
                     {t('cart.lines.unitCount', { count: choice.lines })}
@@ -1161,7 +1162,7 @@ function PiecePurchase({ item, mode }: { item: ShowcaseCardDto; mode?: SaleMode 
             to="/checkout"
             aria-label={t('item.toCart')}
             className={cn(
-              'flex h-13 w-full min-w-0 items-center justify-center gap-2.5 rounded-[1rem] bg-accent px-3 lg:h-14 lg:w-auto lg:flex-[1_0_auto] lg:bg-ink lg:px-7',
+              'flex h-13 w-full min-w-0 items-center justify-center gap-2.5 rounded-[1rem] bg-accent px-3 lg:h-12 lg:w-auto lg:flex-[1_0_auto] lg:bg-ink lg:px-6',
               // Надпись — парная заливке: на телефоне `on-accent`, на мониторе `on-ink`. Белая
               // ночью не читалась на светлом акценте, а `night` сливался с тёмной карточкой.
               'text-body font-bold text-on-accent lg:text-on-ink transition-opacity duration-200 hover:opacity-90 lg:text-lead',
@@ -1194,7 +1195,7 @@ function PiecePurchase({ item, mode }: { item: ShowcaseCardDto; mode?: SaleMode 
           variant="accent"
           size="xl"
           // На мониторе — в строку с количеством и суммой, цветом скидки, как корзина в шапке (ПК-К3).
-          className="h-13 w-full min-w-0 gap-2 rounded-[1rem] px-3 text-body lg:h-14 lg:w-auto lg:flex-[1_0_auto] lg:rounded-[calc(var(--radius-tile)*1.125)] lg:bg-sale lg:px-7 lg:text-on-sale lg:hover:bg-sale-ink"
+          className="h-13 w-full min-w-0 gap-2 rounded-[1rem] px-3 text-body lg:h-12 lg:w-auto lg:flex-[1_0_auto] lg:rounded-[calc(var(--radius-tile)*1.125)] lg:bg-sale lg:px-6 lg:text-on-sale lg:hover:bg-sale-ink"
           disabled={isPending || wanted <= 0}
           // Имя кнопки — одно на любой ширине; сумма в подписи телефона — для глаз.
           aria-label={t('item.add')}
@@ -1206,7 +1207,7 @@ function PiecePurchase({ item, mode }: { item: ShowcaseCardDto; mode?: SaleMode 
             if (added) flyToCart(shot);
           }}
         >
-          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-[22px] shrink-0 max-lg:hidden" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" /><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 8H6.2" /></svg>
+          <svg aria-hidden="true" viewBox="0 0 24 24" className="size-6 shrink-0 max-lg:hidden" fill="none" stroke="currentColor" strokeWidth="2.2" strokeLinecap="round" strokeLinejoin="round"><circle cx="9" cy="20" r="1.4" /><circle cx="18" cy="20" r="1.4" /><path d="M2 3h3l2.6 12.2a2 2 0 0 0 2 1.6h8.2a2 2 0 0 0 2-1.5L22 8H6.2" /></svg>
           {/* На телефоне сумма — в самой кнопке, отдельной строки «Сумма» нет. */}
           <span className="truncate lg:hidden">{t('item.addSum', { sum: money(sum, currency) })}</span>
           <span className="max-lg:hidden">{t('item.add')}</span>
@@ -1244,7 +1245,7 @@ function WholesaleTerms({ item, wholesale, pieces, packs, mode, onPick }: {
         <h3 id="wholesale-terms-title" className="text-body font-bold text-ink">{t('item.wholesale.title')}</h3>
         {packed ? (
           <span className="inline-flex items-center gap-1.5 rounded-full bg-surface px-2.5 py-1 text-caption font-semibold text-ink-muted shadow-[0_0_0_1px_var(--color-hairline)]">
-            <Package aria-hidden="true" className="size-3.5 shrink-0" />
+            <Package aria-hidden="true" className="size-4 shrink-0" />
             {t('item.wholesale.packOf', { unit: `1 ${wholesale.unit}`, amount: quantityWithUnit(wholesale.packQty, wholesale.pieceUnit) })}
           </span>
         ) : null}
@@ -1267,7 +1268,7 @@ function WholesaleTerms({ item, wholesale, pieces, packs, mode, onPick }: {
               >
                 <span className={cn('flex size-5 shrink-0 items-center justify-center rounded-full',
                   on ? 'bg-accent text-on-accent' : 'shadow-[inset_0_0_0_1.5px_var(--color-hairline)]')}>
-                  {on ? <Check aria-hidden="true" className="size-3.5" /> : null}
+                  {on ? <Check aria-hidden="true" className="size-4" /> : null}
                 </span>
                 {/* Порог — одной строкой, а цены справа переносятся: на 360 «от 1 / упаковки» наезжало на зачёркнутую цену. */}
                 <span className="flex shrink-0 flex-col">
@@ -1386,7 +1387,7 @@ function LocalStepper({
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
   );
   return (
-    <div className="flex h-14 w-[12.5rem] flex-none items-center justify-between gap-1 rounded-[var(--radius-tile)] bg-sunk p-1 shadow-[0_0_0_1px_var(--color-hairline)]">
+    <div className="flex h-12 w-[12.5rem] flex-none items-center justify-between gap-1 rounded-[var(--radius-tile)] bg-sunk p-1 shadow-[0_0_0_1px_var(--color-hairline)]">
       <button
         type="button"
         aria-label={t('cart.less')}
@@ -1433,7 +1434,7 @@ function DealFacts() {
   return (
     <div className="flex flex-col gap-1.5">
       <p className={line}>
-        <ShieldCheck aria-hidden="true" className="size-[18px] shrink-0 text-accent-ink" />
+        <ShieldCheck aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />
         <span><b className="font-semibold text-ink">{t('item.factPayLabel')}</b> {t('item.factPay')}</span>
       </p>
       {way ? (
@@ -1441,8 +1442,8 @@ function DealFacts() {
         <Link to="/delivery" data-testid="deal-way"
           className={cn(line, 'self-start rounded-[var(--radius-control)] no-underline hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent')}>
           {way === 'pickup'
-            ? <Store aria-hidden="true" className="size-[18px] shrink-0 text-accent-ink" />
-            : <Truck aria-hidden="true" className="size-[18px] shrink-0 text-accent-ink" />}
+            ? <Store aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />
+            : <Truck aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />}
           {t(`item.deal.${way}`)}
           <ChevronRight aria-hidden="true" className="size-4 shrink-0" />
         </Link>
@@ -1470,7 +1471,7 @@ function SpecPanel({
   const { parts: composition, key: compositionKey } = compositionOf(properties);
   // Разобранный состав — только полосками «Из чего сделано»: строкой он повторял бы их (просьба владельца 2026-11-14).
   const rows = composition.length >= 2 ? properties.filter((property) => property.key !== compositionKey) : properties;
-  const panel = 'flex flex-col rounded-[calc(var(--radius-card)*13/11)] bg-surface px-5 py-5 shadow-[0_0_0_1px_var(--color-hairline)] lg:px-7 lg:py-6';
+  const panel = 'flex flex-col rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface p-4 lg:p-5';
   return (
     <>
       {item.description || rows.length > 0 ? (
@@ -1492,7 +1493,7 @@ function SpecPanel({
               <div
                 key={property.key}
                 data-testid="item-property"
-                className="flex items-baseline justify-between gap-4 border-b border-hairline py-3.5 text-body last:border-b-0"
+                className="flex items-baseline justify-between gap-4 border-b border-hairline py-2.5 text-body last:border-b-0"
               >
                 <dt className="text-ink-muted">{property.name}</dt>
                 <dd className="flex items-center gap-2 text-right font-bold text-ink">
@@ -1697,7 +1698,7 @@ function DiscountsPanel({ item }: { item: ShowcaseCardDto }) {
   );
 
   return (
-    <section aria-labelledby="h-item-discounts" className="flex flex-col gap-3 rounded-[calc(var(--radius-tile)*1.25)] bg-surface px-[18px] py-4 shadow-[0_0_0_1px_var(--color-hairline)]">
+    <section aria-labelledby="h-item-discounts" className="flex flex-col gap-3 rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface p-4">
       <h2 id="h-item-discounts" className="text-caption font-bold uppercase tracking-[0.06em] text-ink-subtle">{t('item.discounts.title')}</h2>
       <ul className="flex flex-col gap-3">
         {/* Строка «не участвует в акциях» ничего не давала клиенту — её нет (макеты «Кабинет клиента 2.0»). */}
@@ -1739,11 +1740,11 @@ function Substitutes({ itemId }: { itemId: string }) {
   if (items.length === 0) return null;
 
   return (
-    <section aria-labelledby="substitutes-heading" data-testid="substitutes" className="flex flex-col gap-4 lg:gap-[18px]">
+    <section aria-labelledby="substitutes-heading" data-testid="substitutes" className="flex flex-col gap-3 lg:gap-4">
       <h2 id="substitutes-heading" className="text-xl font-extrabold tracking-[-0.02em] text-ink lg:text-display lg:font-black">
         {t('item.substitutes')}
       </h2>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {items.map((entry) => <SimilarCard key={entry.id} entry={entry} />)}
       </div>
     </section>
@@ -1765,7 +1766,7 @@ function Similar({ itemId, categoryId, categoryName }: { itemId: string; categor
   if (items.length === 0) return null;
 
   return (
-    <section aria-labelledby="similar-heading" className="flex flex-col gap-4 lg:gap-[18px]">
+    <section aria-labelledby="similar-heading" className="flex flex-col gap-3 lg:gap-4">
       <div className="flex flex-wrap items-baseline justify-between gap-2">
         <h2 id="similar-heading" className="text-xl font-extrabold tracking-[-0.02em] text-ink lg:text-display lg:font-black">{t('item.similar')}</h2>
         <Link
@@ -1775,7 +1776,7 @@ function Similar({ itemId, categoryId, categoryName }: { itemId: string; categor
           {categoryName ? t('item.allInCategory', { name: categoryName }) : t('item.allCatalog')} →
         </Link>
       </div>
-      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-5">
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-4 lg:gap-4">
         {items.map((entry) => <SimilarCard key={entry.id} entry={entry} />)}
       </div>
     </section>
@@ -1879,7 +1880,7 @@ function BackCircle() {
         'md:hidden',
       )}
     >
-      <ArrowLeft className="size-[18px]" aria-hidden="true" />
+      <ArrowLeft className="size-5" aria-hidden="true" />
     </button>
   );
 }

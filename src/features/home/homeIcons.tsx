@@ -42,17 +42,23 @@ export const HomeRepeat = bold(`<path fill="currentColor" d="M228 128a100 100 0 
  * temp/catalog-vitrina.svg): контур, а не заливка Phosphor. Цвет — `currentColor`, как у соседних
  * плиток (`text-home-icon`), чтобы и тёмная тема, и тон плитки оставались общими.
  */
-export const HomeShowcase = forwardRef<SVGSVGElement, IconProps>(function HomeShowcase({ size = 24, strokeWidth: _, className, ...props }, ref) {
+export const HomeShowcase = forwardRef<SVGSVGElement, IconProps>(function HomeShowcase({ size = 24, strokeWidth, className, ...props }, ref) {
+  // Своя толщина — для мелкого значка (шапка монитора); товары тоньше рамки в той же доле.
+  const frame = strokeWidth === undefined ? TILE_LINE : Number(strokeWidth);
   return (
     <svg ref={ref} xmlns='http://www.w3.org/2000/svg' width={size} height={size} viewBox='1.6 -0.4 52.8 52.8' fill='none'
-      stroke='currentColor' strokeWidth={TILE_LINE} strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'
+      stroke='currentColor' strokeWidth={frame} strokeLinecap='round' strokeLinejoin='round' aria-hidden='true'
       className={cn(SAME_LINE, className)} {...props}>
-      <rect x='2' y='4' width='52' height='44' rx='4' />
-      <path d='M2 13h52M9 8.5h.1m5 0h.1m5 0h.1M42 21h6m-6 6h4m-4 6h6m-6 6h4' />
-      <path d='M9 21h10l1 7H8zM12 21v-1a2 2 0 0 1 4 0v1' />
-      <path d='M28 18h4v3l2 2v5h-8v-5l2-2z' />
-      <rect x='9' y='33' width='11' height='9' rx='1' />
-      <path d='M14.5 33v3m12-3 2-1 1.5 2h2l1.5-2 2 1 2 3-3 2v4h-7v-4l-3-2z' />
+      {/* Рамка плитки тоньше общей линии плиток (просьба владельца 2026-12-11); у шапки — её толщина. */}
+      <rect x='2' y='4' width='52' height='44' rx='4' strokeWidth={strokeWidth === undefined ? SHOWCASE_FRAME : undefined} />
+      {/* Всё внутри рамки — полоса, точки, строки и товары — тоньше рамки (просьбы владельца 2026-12-10, 2026-12-11). */}
+      <g strokeWidth={(GOODS_LINE * frame) / TILE_LINE}>
+        <path d='M2 13h52M9 8.5h.1m5 0h.1m5 0h.1M42 21h6m-6 6h4m-4 6h6m-6 6h4' />
+        <path d='M9 21h10l1 7H8zM12 21v-1a2 2 0 0 1 4 0v1' />
+        <path d='M28 18h4v3l2 2v5h-8v-5l2-2z' />
+        <rect x='9' y='33' width='11' height='9' rx='1' />
+        <path d='M14.5 33v3m12-3 2-1 1.5 2h2l1.5-2 2 1 2 3-3 2v4h-7v-4l-3-2z' />
+      </g>
     </svg>
   );
 });
@@ -66,6 +72,8 @@ export const HomeShowcase = forwardRef<SVGSVGElement, IconProps>(function HomeSh
  * остальных обрезано в `viewBox`, иначе круг и витрина выходили мельче планшета.
  */
 const TILE_LINE = 2.5; // толще на просьбу владельца 2026-11-17 (было 2)
+const SHOWCASE_FRAME = 2; // рамка витрины на «Главной» — тоньше TILE_LINE
+const GOODS_LINE = 1.5; // товары внутри витрины — тоньше рамки
 const SAME_LINE = '[&_*]:[vector-effect:non-scaling-stroke]';
 
 function line(body: string, viewBox = '0 0 24 24'): IconComponent {

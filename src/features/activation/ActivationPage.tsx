@@ -202,7 +202,7 @@ export function ActivationPage() {
       {!authenticated && inviter?.signInRequired ? (
         <div className="flex flex-col gap-3" data-testid="activation-sign-in-first">
           <p className="text-base text-ink">{t('activation.signInToAccept')}</p>
-          <Button size="lg" className="h-16 w-full rounded-[1.375rem] text-lead" onClick={login}>
+          <Button size="lg" className="h-12 w-full rounded-[var(--radius-tile)] text-lead" onClick={login}>
             {t('activation.signIn')}
           </Button>
         </div>
@@ -268,7 +268,7 @@ export function ActivationPage() {
                 onChange={(event) => form.field('password').onChange(event.currentTarget.value)}
                 onBlur={form.field('password').onBlur}
                 className={cn(
-                  'h-14 w-full rounded-[var(--radius-control)] border-2 border-field-line bg-surface pl-4 pr-14',
+                  'h-12 w-full rounded-[var(--radius-control)] border-2 border-field-line bg-surface pl-4 pr-14',
                   'text-base text-ink outline-none focus:border-shop focus:ring-1 focus:ring-shop',
                 )}
               />
@@ -285,7 +285,7 @@ export function ActivationPage() {
 
           <Button
             size="lg"
-            className="h-16 w-full rounded-[1.375rem] text-lead"
+            className="h-12 w-full rounded-[var(--radius-tile)] text-lead"
             disabled={!!why || !form.isValid || activate.isPending}
             aria-describedby={why ? `${id}-why` : undefined}
             onClick={() =>

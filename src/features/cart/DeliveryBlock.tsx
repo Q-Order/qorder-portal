@@ -183,7 +183,7 @@ export function DeliveryBlock({ goodsTotal, value, onChange, lines = [], part = 
   if (!where) {
     if (way !== 'DELIVERY' || !hasDeliveryExtras(method)) return null;
     return (
-      <Card className="flex flex-col gap-4 p-5" data-testid="delivery-extras">
+      <Card className="flex flex-col gap-4 p-4" data-testid="delivery-extras">
         {method && <CarrierChoice method={method} value={value} onChange={onChange} fieldClass={FIELD} />}
         {method?.loaders && (
           <LoadersChoice loaders={method.loaders} value={value} lines={lines} askFloor={!method.requiresFloor} onChange={onChange} />
@@ -193,7 +193,7 @@ export function DeliveryBlock({ goodsTotal, value, onChange, lines = [], part = 
   }
 
   return (
-    <Card className="flex flex-col gap-4 p-5 lg:p-6" data-testid="delivery">
+    <Card className="flex flex-col gap-4 p-4 lg:p-5" data-testid="delivery">
       <h2 className="text-xl font-bold text-ink">{t('checkout.delivery.way')}</h2>
 
       <div className="flex flex-col gap-3 sm:flex-row" role="group" aria-label={t('checkout.delivery.way')}>
@@ -233,7 +233,7 @@ export function DeliveryBlock({ goodsTotal, value, onChange, lines = [], part = 
                 const price = priceOf(candidate, t, currency).replace(/^ — /, '');
                 return (
                   <label key={candidate.id} className={cn(
-                    'flex min-h-14 cursor-pointer items-center gap-3 rounded-2xl border-[3px] border-solid px-4 py-2',
+                    'flex min-h-12 cursor-pointer items-center gap-3 rounded-2xl border-[3px] border-solid px-4 py-2',
                     'transition-colors duration-150 focus-within:ring-2 focus-within:ring-accent',
                     checked ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink hover:border-ink',
                   )}>
@@ -521,7 +521,7 @@ function WayButton({
       className={cn(
         // Крупная плитка, а не тонкий переключатель: способ получения —
         // главный вопрос экрана, и выбор должен читаться издалека.
-        'min-h-16 flex-1 rounded-[var(--radius-tile)] border-2 px-4 text-left text-lead font-bold',
+        'min-h-14 flex-1 rounded-[var(--radius-tile)] border-2 px-4 text-left text-lead font-bold',
         'transition-all duration-200 active:scale-[0.98]',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
         'disabled:pointer-events-none disabled:opacity-45',
@@ -602,7 +602,7 @@ function Chip({ name, checked, onSelect, children }: {
     <label className={cn(
       // `relative` — скрытая радиокнопка (sr-only, absolute) остаётся внутри чипа: иначе она выпадала из
       // прокручиваемого ряда дней, и на 360 вся страница уезжала вбок до 446 точек (QA 2026-11-15).
-      'relative flex min-h-14 min-w-[4.5rem] cursor-pointer items-center justify-center rounded-2xl border-[3px] border-solid px-3.5 text-center text-body font-extrabold leading-tight',
+      'relative flex min-h-12 min-w-[4.5rem] cursor-pointer items-center justify-center rounded-2xl border-[3px] border-solid px-3.5 text-center text-body font-extrabold leading-tight',
       'focus-within:ring-2 focus-within:ring-accent',
       checked ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink',
     )}>
@@ -661,7 +661,7 @@ function Field({ label, children }: { label: string; children: React.ReactNode }
 }
 
 const FIELD = cn(
-  'h-12 w-full rounded-[var(--radius-tile)] border border-hairline bg-surface px-3',
+  'h-11 w-full rounded-[var(--radius-control)] border border-hairline bg-surface px-3',
   'text-sm text-ink placeholder:text-ink-faint',
   'transition-[border-color,box-shadow] duration-150 focus:border-accent focus:outline-none focus:ring-1 focus:ring-accent',
 );

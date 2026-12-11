@@ -22,6 +22,14 @@
  */
 @theme {
   /*
+   * Толщина — как в кабинете администратора: самое жирное там полужирное (600).
+   * Классы `font-bold` и `font-extrabold` в разметке остаются, но набираются
+   * полужирным, как и `font-black`.
+   */
+  --font-weight-bold: 600;
+  --font-weight-extrabold: 600;
+  --font-weight-black: 600;
+  /*
    * Нейтрали — из макета «Кабинет клиента — новый дизайн»: тёплая бумага,
    * почти чёрные чернила и две линии. `hairline` отделяет карточку от бумаги,
    * `line` — обводка поля и кнопки: у элемента, в который нажимают, граница
@@ -189,22 +197,37 @@
    * `display` — заголовок экрана и раздела на мониторе и крупный итог суммы
    * (на телефоне те же заголовки набраны `title`).
    */
+  /*
+   * Плотная шкала — как в кабинете продавца (front, решение владельца 2026-12-11 «полностью как во front»):
+   * чипы 11, подписи 12, текст 13, крупный 14, заголовок блока 16, заголовок экрана 22 (замер front 2026-12-11:
+   * основной текст и кнопки там 13, имена 14–15, суммы 22).
+   * Шкала Tailwind (xs…2xl) сведена на те же ступени, чтобы рядом не жили 13/14, 15/16.
+   */
   --text-2xs: 0.6875rem;
-  --text-caption: 0.8125rem;
-  --text-body: 0.9375rem;
-  --text-lead: 1.0625rem;
-  --text-title: 1.375rem;
-  --text-display: 1.75rem;
+  --text-caption: 0.75rem;
+  --text-body: 0.8125rem;
+  --text-lead: 0.875rem;
+  --text-title: 1rem;
+  --text-display: 1.375rem;
+  --text-xs: 0.75rem;
+  --text-sm: 0.8125rem;
+  --text-sm--line-height: 1.4;
+  --text-base: 0.875rem;
+  --text-lg: 0.875rem;
+  --text-xl: 1rem;
+  --text-xl--line-height: 1.3;
+  --text-2xl: 1.375rem;
+  --text-2xl--line-height: 1.25;
   /*
    * Крупные цифры — не текст, а витрина: `hero` — название и цена товара на мониторе,
    * остаток долга, код вступления, скидка баннера; `jumbo` — цена товара и код выдачи
    * крупным планом. Витринный заголовок баннера (3,5rem) и цифра рейтинга (4,25rem) —
    * единичные, своей ступени не заводят.
    */
-  --text-hero: 2.25rem;
-  --text-jumbo: 2.875rem;
+  --text-hero: 1.375rem;
+  --text-jumbo: 1.75rem;
 
-  --font-sans: 'Onest Variable', 'Inter Variable', system-ui, sans-serif;
+  --font-sans: 'Inter Variable', 'Inter', -apple-system, 'Segoe UI', Roboto, sans-serif;
   /*
    * Заголовки и артикулы — своими шрифтами: шаблон кабинета может поставить
    * заголовкам засечки («Бутик», «Журнал»), а артикулам — моноширинный,
@@ -436,6 +459,8 @@ html[data-font-scale='large'] { font-size: calc(19px * var(--ui-scale)); }
  * один выбивался бы из шаблона «Бутик» прямым шрифтом среди засечек.
  */
 @layer base {
+  /* Без класса толщины `<b>` у браузера «жирнее родителя» (700) — держим полужирный, как везде. */
+  b, strong, th { font-weight: 600; }
   h1, h2 { font-family: var(--font-heading); }
 
   /*
@@ -486,7 +511,7 @@ html[data-font-scale='large'] { font-size: calc(19px * var(--ui-scale)); }
    */
   .qo-heading {
     font-family: var(--font-heading);
-    font-weight: var(--heading-weight, 800);
+    font-weight: var(--heading-weight, 600);
     letter-spacing: var(--heading-tracking, -0.02em);
     text-transform: var(--heading-case, none);
   }
@@ -516,8 +541,8 @@ html[data-font-scale='large'] { font-size: calc(19px * var(--ui-scale)); }
   .qo-page-title {
     /* Ступени шкалы, как у остальных заголовков экранов: на телефоне `title`, на мониторе `display`. */
     font-size: var(--text-title);
-    font-weight: 800;
-    letter-spacing: -0.02em;
+    font-weight: 600;
+    letter-spacing: -0.01em;
     color: var(--color-ink);
   }
   @media (min-width: 64rem) {
@@ -542,8 +567,8 @@ body {
   background: var(--color-canvas);
   color: var(--color-ink);
   font-family: var(--font-sans);
-  /* 15 точек на обычной ступени — в `rem`, чтобы расти вместе с корнем. */
-  font-size: 0.9375rem;
+  /* Основной текст — ступень `body` (13 на обычной), в `rem`, чтобы расти вместе с корнем. */
+  font-size: var(--text-body);
   line-height: 1.47;
   -webkit-font-smoothing: antialiased;
 }
@@ -940,3 +965,39 @@ html[data-theme='dark'] body::before {
  * сохраняется, фоны и рамки цветом магазина не трогаются.
  */
 html[data-theme='dark'] { --color-shop-ink: color-mix(in srgb, var(--color-shop) 40%, white); }
+
+/*
+ * Экран заявки — плотнее, как карточка заявки в кабинете продавца (front, 2026-12-11):
+ * кнопки и поля 40 вместо 44/48. 40 — ещё удобно пальцем. Только внутри `.qo-compact`;
+ * вне слоёв — сильнее утилит Tailwind.
+ */
+.qo-compact :is(.h-11, .h-12) { height: 2.5rem; }
+.qo-compact :is(.min-h-11, .min-h-12) { min-height: 2.5rem; }
+.qo-compact .size-11 { width: 2.5rem; height: 2.5rem; }
+/* Кнопка, что на мониторе растёт под подпись («Назад» со словом), — ширину не сжимать:
+   иначе слово вылезало из круга 40 (найдено 2026-12-11 на странице заявки). */
+@media (min-width: 64rem) { .qo-compact .size-11.lg\:w-auto { width: auto; } }
+
+/*
+ * Нажатие — у любой кнопки и ссылки (просьба владельца 2026-12-11): под пальцем она чуть
+ * вдавливается и темнеет, видно, что тап принят. В base-слое: у кого есть свой отклик
+ * (`active:scale-95`, «желе» темы) — побеждает свой. Свойство `scale`, а не `transform`:
+ * не сбивает сдвиги и повороты, которые у элемента уже есть. Без анимации — для тех,
+ * кто её отключил.
+ */
+@layer base {
+  :is(button, a[href], [role='button'], summary, label:has(> input[type='checkbox'], > input[type='radio'])):not(:disabled, [aria-disabled='true']) {
+    -webkit-tap-highlight-color: transparent;
+  }
+  @media (prefers-reduced-motion: no-preference) {
+    :is(button, a[href], [role='button'], summary):not(:disabled, [aria-disabled='true']) {
+      transition-property: scale, filter;
+      transition-duration: 120ms;
+      transition-timing-function: ease-out;
+    }
+  }
+  :is(button, a[href], [role='button'], summary, label:has(> input[type='checkbox'], > input[type='radio'])):not(:disabled, [aria-disabled='true']):is(:active, [data-pressed]) {
+    scale: 0.95;
+    filter: brightness(0.9);
+  }
+}

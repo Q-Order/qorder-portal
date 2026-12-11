@@ -1,3 +1,4 @@
+import { forwardRef } from 'react';
 import { positionCount } from '../../cart/cartPart';
 import { useLayoutEffect, useRef, useState, type RefObject } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -7,9 +8,10 @@ import { Bump } from '../../../ui/Bump';
 import { cn } from '../../../ui/cn';
 import { CART_TARGET } from '../../../ui/flyToCart';
 import { User, type IconComponent } from '../../../ui/icons';
+import { useMyPhoto } from '../../profile/PhotoBlock';
 import { toggleCart, useCartDrawer } from '../../cart/cartDrawer';
 import { cartOf, useCart } from '../../cart/useCart';
-import { HomeCart, HomeCatalog, HomeDelivery, HomeHouse, HomeMessages, HomeMore } from '../../home/homeIcons';
+import { HomeCart, HomeDelivery, HomeHouse, HomeMessages, HomeMore, HomeShowcase } from '../../home/homeIcons';
 import { NotificationsBell } from '../../notifications/NotificationsBell';
 import { messageCounts } from '../messageCounts';
 import { ShopTile, useShops } from '../Shops';
@@ -36,6 +38,8 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
   const { list, current: shop } = useShops();
   const profile = useGetPortalProfile({ query: { enabled: ready } });
   const name = profile.data?.status === 200 ? profile.data.data.customerName : undefined;
+  // Фото из профиля вместо значка: та же кнопка того же размера — шапка не сдвигается.
+  const photo = useMyPhoto(ready);
   const notifications = useGetPortalNotifications({ query: { enabled: ready } });
   const unread = messageCounts(notifications.data?.status === 200 ? notifications.data.data : []).total;
   // Линейка одежды — одна позиция, а не столько, сколько в ней размеров (2026-11-14).
@@ -60,6 +64,12 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
             className="cursor-pointer self-start truncate rounded border-0 bg-transparent p-0 text-left text-xs font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             {list.length > 1 ? `${t('home.otherShops')} ▾` : t('shell.supplierChoose')}
           </button>
+          {/* Город — строкой под «Другие магазины», без значка (просьба владельца 2026-12-11): справа в шапке
+              он теснил меню. По нему считаются доставка и наличие; щелчок — в профиль, где он меняется. */}
+          {ready ? (
+            <HeaderCity icon={false}
+              className="h-auto self-start rounded px-0 text-xs font-semibold text-ink-muted hover:bg-transparent hover:text-ink hover:underline" />
+          ) : null}
           {/* Приглашение другого магазина — видно сразу; принять его можно в «Мои магазины». */}
           <InvitesPill onClick={onOpenShops} />
         </div>
@@ -70,35 +80,42 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
         <div ref={wrap} className="flex min-w-0 flex-1 justify-center">
         <nav aria-label={t('shell.sectionsRail')} className={cn('flex items-center py-2.5', compact ? 'gap-1 px-0' : 'gap-0.5 px-1.5')}>
           <Item compact={compact} to="/home" icon={HomeHouse} label={t('shell.tabs.home')} tip={t('shell.tips.home')} active={on('/home')} />
-          <Item compact={compact} to="/catalog" icon={HomeCatalog} label={t('shell.tabs.catalog')} tip={t('shell.tips.catalog')} active={on('/catalog')} />
+          <Item compact={compact} to="/catalog" icon={ShowcaseThin} label={t('shell.tabs.catalog')} tip={t('shell.tips.catalog')} active={on('/catalog')} />
           <Item compact={compact} to="/messages" icon={HomeMessages} label={t('shell.tabs.messages')} tip={t('shell.tips.messages')} count={unread}
             countLabel={t('shell.unread', { count: unread })} active={on('/messages', '/questions', '/reviews')} />
-          <button
-            type="button"
-            aria-expanded={drawer.open}
-            aria-haspopup="dialog"
-            onClick={toggleCart}
-            {...{ [CART_TARGET]: '' }}
-            className={itemClass(drawer.open || on('/checkout'), compact)}
-          >
-            <HomeCart aria-hidden="true" className="size-6 shrink-0 text-home-icon transition-transform duration-150 group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none" />
-            <span className={cn(compact && 'sr-only')}>{t('shell.tabs.checkout')}</span>
-            {lines > 0 && <Count value={lines} label={t('shell.inCart', { count: lines })} />}
-            <Tip text={t('shell.tips.checkout')} />
-          </button>
           <Item compact={compact} to="/delivery" icon={HomeDelivery} label={t('shell.tabs.delivery')} tip={t('shell.tips.delivery')} active={on('/delivery')} />
           <Item compact={compact} to="/more" icon={HomeMore} label={t('shell.tabs.more')} tip={t('shell.tips.more')} active={on('/more')} />
         </nav>
         </div>
 
-        {/* Режим заказа — в верхней панели, на любой странице (решение владельца 2026-11-05); запрос — только когда магазин известен. */}
-        {activated && ready ? <HeaderOrderMode /> : null}
-        {/* Город — на виду: по нему считаются доставка и наличие; щелчок — в профиль, где он меняется. */}
-        {/* Узкий монитор: в шапке тесно — один значок, название — в подсказке и для диктора. */}
-        {ready ? <HeaderCity className="max-xl:w-11 max-xl:justify-center max-xl:px-0" labelClassName="max-xl:sr-only" /> : null}
+        {/* Режим заказа — только там, где он что-то меняет: каталог, карточка товара и корзина (просьба владельца
+            2026-12-11; прежде — на любой странице, и на «Главной» переключатель жался, но ничего не менял). */}
+        {activated && ready && on('/catalog', '/checkout') ? <HeaderOrderMode /> : null}
         {/* Язык — на виду, в шапке (просьба владельца 2026-11-11): прежде он был только в «Все разделы»,
             и клиент на мониторе его не находил. Тот же переключатель сохраняет язык в учётную запись. */}
+        {/* Язык, корзина, колокольчик и профиль — одной плотной группой (просьба владельца 2026-12-11):
+            общий шаг шапки (12–16 точек) разносил значки. */}
+        <div className="flex shrink-0 items-center gap-1">
         <LanguagePicker />
+        {/* Корзина — в правом углу, сразу после языка (просьба владельца 2026-12-11): на виду в любой момент,
+            чтобы начать оформление. Одним значком: в углу места под подпись нет, название — в подсказке. */}
+        <button
+          type="button"
+          aria-expanded={drawer.open}
+          aria-haspopup="dialog"
+          aria-label={t('shell.tabs.checkout')}
+          onClick={toggleCart}
+          {...{ [CART_TARGET]: '' }}
+          className={itemClass(drawer.open || on('/checkout'), true)}
+        >
+          <HomeCart aria-hidden="true" className="size-6 shrink-0 text-home-icon transition-transform duration-150 group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none" />
+          {lines > 0 && (
+            <span className="absolute -right-1 -top-1">
+              <Count value={lines} label={t('shell.inCart', { count: lines })} />
+            </span>
+          )}
+          <Tip text={t('shell.tips.checkout')} end />
+        </button>
         {/* «Как пользоваться» — не здесь, а в строке заголовка страницы (PageHelp): в шапке ему не хватало места. */}
         {/* ponytail: колокольчик остаётся, пока уведомления не встанут в «Все разделы» (этап 1), как в макете. */}
         {activated && <NotificationsBell active={ready} dot className="size-11 rounded-full text-ink-muted hover:text-ink" />}
@@ -109,9 +126,13 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
           onClick={toTop}
           className="group relative flex h-12 shrink-0 items-center gap-2 rounded-full border-2 border-hairline pl-1.5 pr-1.5 text-body font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
         >
-          <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
-            <User aria-hidden="true" className="size-5" />
-          </span>
+          {photo ? (
+            <img src={photo} alt="" className="size-9 rounded-full object-cover" />
+          ) : (
+            <span className="flex size-9 items-center justify-center rounded-full bg-accent-soft text-accent-ink">
+              <User aria-hidden="true" className="size-5" />
+            </span>
+          )}
           {/* Имени на кнопке нет: шапка не шире 80rem, а имя включалось по ширине экрана (2xl) —
               на большом мониторе оно отнимало ~150 точек, и меню наезжало на «Оптом». Имя — в подсказке. */}
           <Tip text={name ? `${name} · ${t('shell.tips.profile')}` : t('shell.tips.profile')} end />
@@ -119,6 +140,7 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
             <span role="img" aria-label={t('shell.othersHaveNews')} className="absolute right-0 top-0 size-3 rounded-full bg-sale ring-2 ring-surface" />
           )}
         </Link>
+        </div>
       </div>
     </header>
   );
@@ -148,11 +170,15 @@ function useCompact(wrap: RefObject<HTMLDivElement | null>): boolean {
   return compact;
 }
 
+/** Витрина «Каталог товаров» с «Главной», но тоньше (просьба владельца 2026-12-11): у значка 24 точки линия 2,5 грубая. */
+const ShowcaseThin: IconComponent = forwardRef((props, ref) => <HomeShowcase {...props} ref={ref} strokeWidth={1.6} />);
+
 function itemClass(active: boolean, compact = false): string {
   return cn(
     // Толщина шрифта у выбранного та же: иначе пункт шире, и меню по центру «ездит» при переходах.
     // Отклик под курсором — только transform (подъём, увеличение, вдавливание): соседей он не сдвигает.
-    'group relative flex h-12 shrink-0 items-center gap-1.5 whitespace-nowrap rounded-2xl text-body font-extrabold',
+    // Подписи у каждого значка (просьба владельца 2026-12-11) — 12 точек и плотнее, чтобы влезали и на 1280.
+    'group relative flex h-11 shrink-0 items-center gap-1 whitespace-nowrap rounded-xl text-caption font-extrabold',
     // Одни значки (подписи не влезли) — поуже: шесть пунктов отдают ~25 точек «Оптом / В розницу» на узком мониторе.
     // С подписями поля 6 px, а не 10: на 1440 точках подписям не хватало 18 из 774 (просьба владельца 2026-11-17).
     compact ? 'px-2' : 'px-1.5',

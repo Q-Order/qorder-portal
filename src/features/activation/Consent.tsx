@@ -56,7 +56,7 @@ export function ConsentBlock({ consent, titleKey = 'join.consentTitle', acceptKe
             </div>
           </details>
           {/* «Вариант Б»: крупная галочка — по маленькой промахиваются. */}
-          <label className="flex min-h-12 cursor-pointer items-start gap-3 py-1 text-base leading-snug text-ink">
+          <label className="flex min-h-11 cursor-pointer items-start gap-3 py-1 text-base leading-snug text-ink">
             <input
               type="checkbox"
               checked={consent.accepted}

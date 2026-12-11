@@ -100,7 +100,7 @@ export function WhatsappArchive({ messages }: { messages: WhatsappArchiveMessage
       <div data-testid="archive-search" className="sticky top-0 z-20 -mx-1 bg-canvas/95 px-1 py-2 backdrop-blur lg:top-16">
         <div className="flex w-full items-center gap-1.5 lg:max-w-xl">
           <label className="flex h-11 min-w-0 flex-1 items-center gap-2 rounded-[var(--radius-control)] border-2 border-hairline bg-surface px-3 focus-within:border-accent lg:w-80 lg:flex-none">
-            <Search aria-hidden="true" className="size-[18px] shrink-0 text-ink-muted" />
+            <Search aria-hidden="true" className="size-5 shrink-0 text-ink-muted" />
             <span className="sr-only">{t('questions.archive.search')}</span>
             <input
               type="search"

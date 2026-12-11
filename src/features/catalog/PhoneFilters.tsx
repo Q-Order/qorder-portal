@@ -189,7 +189,7 @@ export function PhoneFilters({ facets, marks, showPresence, value, onApply, rubr
   // Монитор: здесь — одна кнопка «Фильтры · N»; выбранное чипами — отдельно (`ChosenChips`), строкой ниже.
   const wideRow = facets.length > 0 || showPresence ? (
     <button type="button" aria-haspopup="dialog" onClick={() => open('panel')}
-      className={cn('flex h-10 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border-[1.5px] px-3.5 text-sm font-bold',
+      className={cn('flex h-9 shrink-0 cursor-pointer items-center gap-2 whitespace-nowrap rounded-xl border-[1.5px] px-3.5 text-sm font-bold',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         chosen > 0 ? 'border-shop bg-accent-soft text-accent-ink' : 'border-line bg-surface text-ink hover:border-ink-muted')}>
       <SlidersIcon className="size-[1.125rem]" />
@@ -212,7 +212,7 @@ export function PhoneFilters({ facets, marks, showPresence, value, onApply, rubr
             aria-label={t('catalog.filters.rubric', { name: current?.name ?? '' })}
             className={cn(PILL, rubric ? 'border-shop bg-accent-soft text-accent-ink' : 'border-line bg-surface text-ink')}>
             <span className="max-w-[11rem] truncate">{current?.name}</span>
-            <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
+            <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
           </button>
         ) : null}
         {facets.map((facet) => {
@@ -223,7 +223,7 @@ export function PhoneFilters({ facets, marks, showPresence, value, onApply, rubr
               <span className="max-w-[11rem] truncate">
                 {on.length > 0 ? `${facet.name}: ${on.map((option) => option.name ?? '').join(', ')}` : facet.name}
               </span>
-              <ChevronDown aria-hidden="true" className="size-3.5 shrink-0" />
+              <ChevronDown aria-hidden="true" className="size-4 shrink-0" />
             </button>
           );
         })}
@@ -254,7 +254,7 @@ export function PhoneFilters({ facets, marks, showPresence, value, onApply, rubr
                 aria-haspopup={deeper ? 'true' : undefined}
                 onClick={() => { if (deeper) setLevel(one.id); else { onRubric(one.id); setRubricsOpen(false); } }}
                 className={cn(
-                  'flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border-0 px-2 py-1.5 text-left text-lead font-extrabold',
+                  'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border-0 px-2 py-1.5 text-left text-lead font-extrabold',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   on && !deeper ? 'bg-accent-soft text-accent-ink' : 'bg-transparent text-ink hover:bg-sunk',
                 )}>
@@ -286,7 +286,7 @@ export function PhoneFilters({ facets, marks, showPresence, value, onApply, rubr
           просвечивали под липкой полосой (просьба владельца 2026-11-05).
         */}
         <div className="flex min-h-0 flex-1 flex-col">
-        <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-5 overflow-y-auto px-4 pb-3">
+        <div className="-mx-4 flex min-h-0 flex-1 flex-col gap-4 overflow-y-auto px-4 pb-3">
           {marks.length > 0 ? (
             <section className="flex flex-col gap-2">
               <h3 className="m-0 text-lead font-extrabold text-ink">{t('catalog.marks.label')}</h3>
@@ -355,7 +355,7 @@ export function SortButton({ value, options, onChange }: {
               <button key={key} type="button" role="radio" aria-checked={on}
                 onClick={() => { onChange(key); setOpen(false); }}
                 className={cn(
-                  'flex min-h-14 cursor-pointer items-center justify-between gap-3 rounded-2xl border-0 px-2 py-1.5 text-left text-lead font-extrabold',
+                  'flex min-h-12 cursor-pointer items-center justify-between gap-3 rounded-2xl border-0 px-2 py-1.5 text-left text-lead font-extrabold',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                   on ? 'bg-accent-soft text-accent-ink' : 'bg-transparent text-ink hover:bg-sunk',
                 )}>
@@ -388,10 +388,10 @@ export function SortMenu({ value, options, onChange }: {
       <button type="button" aria-haspopup="menu" aria-expanded={open}
         aria-label={t('catalog.sort.button', { value: t(`catalog.sortShort.${value}`) })}
         onClick={() => setOpen((was) => !was)}
-        className={cn('flex h-10 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] bg-surface pl-3 pr-2.5 text-sm font-bold text-ink',
+        className={cn('flex h-9 cursor-pointer items-center gap-2 rounded-xl border-[1.5px] bg-surface pl-3 pr-2.5 text-sm font-bold text-ink',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
           open ? 'border-ink-muted' : 'border-line hover:border-ink-muted')}>
-        <ArrowUpDown aria-hidden="true" className="size-[1.125rem]" />
+        <ArrowUpDown aria-hidden="true" className="size-5" />
         {t(`catalog.sortShort.${value}`)}
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
       </button>
@@ -427,7 +427,7 @@ export function ChosenChips({ facets, value, onApply }: {
     .filter((option) => value.fields.includes(fieldKey(facet.code, option.code)))
     .map((option) => ({ key: fieldKey(facet.code, option.code), label: `${facet.name}: ${option.name ?? ''}` })));
   const CHIP = 'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-shop pl-3 pr-1.5 text-caption font-bold text-on-shop';
-  const cross = <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-white/20"><X className="size-3" /></span>;
+  const cross = <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-white/20"><X className="size-4" /></span>;
   if (chips.length === 0 && value.presence === 'IN_STOCK') return null;
   return (
     <div role="group" aria-label={t('catalog.filters.chosenLabel')} className={cn(CHIP_ROW, 'flex min-w-0 flex-1 items-center gap-2')}>

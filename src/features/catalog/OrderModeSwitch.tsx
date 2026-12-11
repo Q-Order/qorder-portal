@@ -39,7 +39,7 @@ export function OrderModeSwitch({ mode, onMode, note }: {
         <button key={value} type="button" role="radio" aria-checked={mode === value}
           onClick={() => onMode(value)}
           className={cn(
-            'flex min-h-14 flex-1 flex-col items-center justify-center rounded-[0.9375rem] px-2 leading-tight transition-colors duration-200',
+            'flex min-h-12 flex-1 flex-col items-center justify-center rounded-[0.9375rem] px-2 leading-tight transition-colors duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
             mode === value ? 'bg-surface text-ink' : 'text-night-sub hover:text-white',
           )}>
@@ -64,7 +64,10 @@ export function isCounts(value: unknown): value is ShowcaseCounts {
  * «Оптом | В розницу» в верхней панели монитора (решение владельца 2026-11-05): режим общий для каталога,
  * карточки и корзины, поэтому виден на любой странице. Только у магазина, который продаёт обоими способами.
  */
-export function HeaderOrderMode() {
+export function HeaderOrderMode({ phone = false }: {
+  /** В полосе телефона (просьба владельца 2026-12-12): без чисел, чтобы влезть между магазином и корзиной. */
+  phone?: boolean;
+} = {}) {
   const { t } = useTranslation();
   const { orderMode: chosen, setOrderMode, twoWays } = useShopChannel();
   const locked = useLockedMode();
@@ -78,19 +81,21 @@ export function HeaderOrderMode() {
   };
   if (!twoWays) return null;
   return (
-    <div role="radiogroup" aria-label={t('catalog.orderMode.label')} className="flex h-11 shrink-0 items-center gap-0.5 rounded-xl border-[1.5px] border-line bg-surface p-[3px]">
+    <div role="radiogroup" aria-label={t('catalog.orderMode.label')} className="flex h-9 shrink-0 items-center gap-0.5 rounded-lg border-[1.5px] border-line bg-surface p-[2px]">
       {(['WHOLESALE', 'RETAIL'] as const).map((mode) => (
         <button key={mode} type="button" role="radio" aria-checked={orderMode === mode} onClick={() => setOrderMode(mode)}
           disabled={!!locked && locked !== mode}
           title={locked && locked !== mode ? t(`catalog.orderMode.only.${locked}`) : undefined}
           className={cn(
-            'qo-hit flex h-9 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 items-center gap-1.5 whitespace-nowrap rounded-lg border-0 px-3 text-sm font-extrabold transition-colors duration-200',
+            // Поменьше (просьба владельца 2026-12-11): 36 точек вместо 44, подписи 12.
+            'qo-hit flex h-7 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 items-center gap-1 whitespace-nowrap rounded-md border-0 text-xs font-extrabold transition-colors duration-200',
+            phone ? 'px-1.5' : 'px-2.5',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
             // Выбранный — залит зелёным, как «Оптом / В розницу» в карточке: белое на сером путало клиентов (2026-11-20).
             orderMode === mode ? 'bg-accent text-on-accent' : 'bg-transparent text-ink-muted hover:bg-sunk hover:text-ink',
           )}>
           {t(`catalog.orderMode.${mode}`)}
-          <span className="text-xs font-semibold tabular-nums opacity-75">{number[mode]}</span>
+          {phone ? null : <span className="text-2xs font-semibold tabular-nums opacity-75">{number[mode]}</span>}
         </button>
       ))}
     </div>

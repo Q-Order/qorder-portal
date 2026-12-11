@@ -63,15 +63,15 @@ const button = cva(
         ghost: 'text-ink-muted hover:bg-ink/5',
       },
       size: {
-        md: 'h-12 rounded-[var(--radius-control)] px-5 text-body font-bold',
-        lg: 'h-14 rounded-[var(--radius-tile)] px-6 text-lead font-extrabold',
+        md: 'h-11 rounded-[var(--radius-control)] px-5 text-body font-bold',
+        lg: 'h-12 rounded-[var(--radius-tile)] px-5 text-lead font-extrabold',
         /*
          * Размер для действия, которое ищут глазами, а не читают: «В корзину»
          * на карточке товара, «Оформить заявку» в панели итога. Пятьдесят
          * шесть точек — это не «крупнее ради красоты», а цель, в которую
          * попадают не глядя, на ходу и одной рукой.
          */
-        xl: 'h-14 rounded-[var(--radius-tile)] px-7 text-lead',
+        xl: 'h-12 rounded-[var(--radius-tile)] px-5 text-lead',
         icon: 'size-11 rounded-[var(--radius-control)]',
         chip: 'qo-hit h-9 rounded-[var(--radius-pill)] px-4 text-caption',
       },

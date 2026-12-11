@@ -24,7 +24,7 @@ import { OpenInApp } from '../openInApp/OpenInApp';
 import { PhoneQr } from '../openInApp/PhoneQr';
 
 const INPUT = cn(
-  'h-14 rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4',
+  'h-12 rounded-[var(--radius-control)] border-2 border-field-line bg-surface px-4',
   'text-base text-ink outline-none focus:border-shop focus:ring-1 focus:ring-shop',
 );
 
@@ -103,9 +103,9 @@ export function JoinPage() {
   }
 
   return (
-    <div className="flex min-h-dvh items-center justify-center gap-6 p-4">
+    <div className="flex min-h-dvh items-center justify-center gap-4 p-4">
       <LanguageAsk />
-      <Card className="flex w-full max-w-[460px] flex-col gap-4 p-6">
+      <Card className="flex w-full max-w-[460px] flex-col gap-4 p-4">
         <div className="flex items-center gap-3">
           <Logo variant="links" height={36} decorative />
           <div>

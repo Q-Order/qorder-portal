@@ -72,7 +72,7 @@ export function ConsentsBlock() {
       </h2>
 
       {consents.isPending && (
-        <div className="h-16 animate-pulse rounded-[var(--radius-card)] border border-hairline bg-sunk" />
+        <div className="h-14 animate-pulse rounded-[var(--radius-card)] border border-hairline bg-sunk" />
       )}
 
       {/*

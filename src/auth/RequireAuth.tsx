@@ -29,7 +29,7 @@ export function RequireAuth({ children }: RequireAuthProps) {
 
   if (sessionRejected) {
     return (
-      <div className="flex min-h-screen items-center justify-center p-6">
+      <div className="flex min-h-screen items-center justify-center p-4">
         <div className="flex max-w-[420px] flex-col items-center gap-3 text-center">
           {/* Знак с лозунгом — одним блоком и с тесным зазором внутри: лозунг
               читается подписью при знаке, а не следующей строкой экрана. */}

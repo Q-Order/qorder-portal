@@ -108,7 +108,7 @@ export function PeriodChip({ value, onReset }: { value: Period; onReset: () => v
   const label = periodLabel(value, i18n.language);
   return (
     <button type="button" data-testid="period-chip" onClick={onReset} aria-label={t('orders.period.reset', { period: label })}
-      className="inline-flex min-h-12 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid border-shop bg-surface px-3 text-body font-extrabold text-ink hover:bg-sunk">
+      className="inline-flex min-h-11 shrink-0 cursor-pointer items-center gap-1.5 whitespace-nowrap rounded-2xl border-[3px] border-solid border-shop bg-surface px-3 text-body font-extrabold text-ink hover:bg-sunk">
       {label}
       <X aria-hidden="true" className="size-4" />
     </button>

@@ -177,7 +177,7 @@ export function VideoPlayer({
         >
           {/* Треугольник сдвинут вправо на две точки: у равностороннего
               знака в круге зрительный центр левее геометрического. */}
-          <Play className="ml-1 size-8 fill-current" aria-hidden="true" />
+          <Play className="ml-1 size-7 fill-current" aria-hidden="true" />
         </button>
       )}
 
@@ -234,7 +234,7 @@ export function VideoPlayer({
           label={t('catalog.fullscreen')}
           onClick={() => void frameRef.current?.requestFullscreen?.()}
         >
-          <Maximize2 className="size-[18px]" aria-hidden="true" />
+          <Maximize2 className="size-5" aria-hidden="true" />
         </BarButton>
       </div>
     </div>

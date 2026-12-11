@@ -57,7 +57,7 @@ function ConfirmPhone({ onVerified }: { onVerified: () => void }) {
   return (
     <div role="dialog" aria-modal="true" aria-labelledby="phone-gate-title"
       className="fixed inset-0 z-[60] flex items-center justify-center bg-ink/40 p-4">
-      <Card className="flex w-full max-w-[420px] flex-col gap-4 p-6">
+      <Card className="flex w-full max-w-[420px] flex-col gap-4 p-4">
         <h2 id="phone-gate-title" className="text-xl font-semibold tracking-tight text-ink">{t('phoneGate.title')}</h2>
         <p className="text-sm text-ink-muted">{t('phoneGate.lead')}</p>
         {fresh ? (
@@ -68,7 +68,7 @@ function ConfirmPhone({ onVerified }: { onVerified: () => void }) {
               <li>{t('joinShop.confirmStep3')}</li>
             </ol>
             <a href={fresh.waLink} target="_blank" rel="noreferrer"
-              className="flex h-12 items-center justify-center rounded-[var(--radius-control)] bg-whatsapp px-4 text-base font-semibold text-white">
+              className="flex h-11 items-center justify-center rounded-[var(--radius-control)] bg-whatsapp px-4 text-base font-semibold text-white">
               {t('joinShop.openWhatsApp')}
             </a>
             <p role="status" className="text-center text-xs text-ink-faint">{t('joinShop.waiting')}</p>

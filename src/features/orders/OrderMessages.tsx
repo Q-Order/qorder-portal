@@ -63,7 +63,7 @@ export function OrderMessages({ messages, onReply }: {
               {!mine && onReply ? (
                 <button type="button" onClick={() => onReply(quoteOf(message.text))}
                   aria-label={t('orders.v2.replyAria', { quote: quoteOf(message.text) })}
-                  className="mt-1 inline-flex cursor-pointer items-center gap-1 self-start text-caption font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  className="mt-1 inline-flex cursor-pointer items-center gap-1 self-start relative before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] text-caption font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                   <MessageCircle aria-hidden="true" className="size-4" />
                   {t('orders.v2.reply')}
                 </button>

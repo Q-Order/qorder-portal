@@ -1,15 +1,19 @@
 import { useEffect, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import { BackTitle } from '../../ui/BackTitle';
+import { LoadFailed } from '../../ui/LoadFailed';
 import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
 import { Bell, Check, FileText, MessageCircle, PenLine, ShoppingCart, Sparkles, Tag, Truck, type IconComponent } from '../../ui/icons';
-import { useQueryClient } from '@tanstack/react-query';
+import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { PUSH_RECEIVED_EVENT } from '../../shared/webview/bridge';
 import {
   getGetPortalNotificationsQueryKey,
+  getGetPortalReadNotificationsQueryKey,
   getGetPortalUnreadSummaryQueryKey,
   useGetPortalNotifications,
+  useGetPortalReadNotifications,
+  useReadAllPortalNotifications,
   useReadPortalNotification,
   type PortalNotificationDto,
 } from '../../api/generated';
@@ -41,6 +45,8 @@ const KNOWN_REASONS = [
   'INVOICE_SENT',
   'NEW_ARRIVALS',
   'PROMO_STARTED',
+  'ORDER_GOODS_SHIPPED',
+  'ORDER_GOODS_ARRIVED',
   'ORDER_ON_ROUTE',
   'ORDER_DELIVERED',
   'TEMPLATE_READY',
@@ -187,6 +193,8 @@ export function NotificationsBell({
         {list.length === 0 ? (
           <p className="text-sm text-ink-subtle">{t('notifications.empty')}</p>
         ) : (
+          <div className="flex flex-col gap-1">
+          <ReadAllButton />
           <ul className="flex flex-col divide-y divide-hairline">
             {list.map((notification) => (
               <li key={notification.id}>
@@ -197,32 +205,81 @@ export function NotificationsBell({
               </li>
             ))}
           </ul>
+          </div>
         )}
       </Sheet>
     </>
   );
 }
 
+/** После отметки прочитанным список, сводка и «Прочитанные» говорят одно и то же. */
+function refreshNotifications(queryClient: QueryClient) {
+  void queryClient.invalidateQueries({ queryKey: getGetPortalNotificationsQueryKey() });
+  void queryClient.invalidateQueries({ queryKey: getGetPortalUnreadSummaryQueryKey() });
+  void queryClient.invalidateQueries({ queryKey: getGetPortalReadNotificationsQueryKey() });
+}
+
+/** «Отметить все прочитанными» — над списком непрочитанного (окно колокольчика и вкладка «Новые»). */
+function ReadAllButton() {
+  const { t } = useTranslation();
+  const queryClient = useQueryClient();
+  const readAll = useReadAllPortalNotifications({ mutation: { onSuccess: () => refreshNotifications(queryClient) } });
+  return (
+    <button type="button" disabled={readAll.isPending} onClick={() => readAll.mutate()}
+      className="inline-flex min-h-9 items-center gap-1.5 self-end rounded-[var(--radius-control)] px-2 text-caption font-semibold text-accent-ink hover:bg-accent-soft disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+      <Check aria-hidden="true" className="size-4" />
+      {t('notifications.readAll')}
+    </button>
+  );
+}
+
+type Box = 'new' | 'read' | 'archive';
+
 /**
- * «Уведомления» экраном — «Вариант Б» (SimplePicNotifications): тот же список, что в листе
- * колокольчика, крупными строками; открывается из «Всех разделов».
+ * «Уведомления» экраном (из «Всех разделов»): «Новые», «Прочитанные» (30 дней) и «Архив»
+ * (ещё 3 месяца, дальше сервер стирает) — решение владельца 2026-12-11.
  */
 export function NotificationsPage() {
   const { t } = useTranslation();
-  const notifications = useGetPortalNotifications();
-  const list = notifications.data?.status === 200 ? notifications.data.data : [];
+  const [box, setBox] = useState<Box>('new');
+  const unread = useGetPortalNotifications();
+  const history = useGetPortalReadNotifications({ archived: box === 'archive' }, { query: { enabled: box !== 'new' } });
+  const fresh = unread.data?.status === 200 ? unread.data.data : [];
+  const list = box === 'new' ? fresh : history.data?.status === 200 ? history.data.data : [];
+  const loading = box !== 'new' && history.isPending;
+  // Сбой — не «пусто»: иначе ошибка сервера читалась бы как «Архив пуст».
+  const failed = box !== 'new' && !history.isPending && history.data?.status !== 200;
   return (
     <div className="flex flex-col gap-4">
       <BackTitle title={t('notifications.title')}
-        subtitle={list.length > 0 ? t('notifications.withCount', { count: list.length }) : undefined} />
-      {list.length === 0 ? (
-        <p className="rounded-[var(--radius-card)] border-2 border-line bg-surface p-5 text-ink-muted">{t('notifications.empty')}</p>
+        subtitle={fresh.length > 0 ? t('notifications.withCount', { count: fresh.length }) : undefined} />
+      <div role="tablist" aria-label={t('notifications.title')} className="grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sunk p-1 lg:self-start">
+        {(['new', 'read', 'archive'] as const).map((key) => (
+          <button key={key} type="button" role="tab" aria-selected={box === key} onClick={() => setBox(key)}
+            className={cn(
+              'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-4px)] px-3 text-caption font-semibold',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              box === key ? 'bg-surface text-ink shadow-soft' : 'text-ink-muted hover:text-ink',
+            )}>
+            {t(`notifications.box.${key}`)}
+            {key === 'new' && fresh.length > 0 && (
+              <span className="min-w-4 rounded-full bg-accent px-1 text-2xs leading-4 text-on-accent">{fresh.length > 99 ? '99+' : fresh.length}</span>
+            )}
+          </button>
+        ))}
+      </div>
+      {box === 'archive' && <p className="m-0 text-caption text-ink-muted">{t('notifications.archiveNote')}</p>}
+      {loading ? null : failed ? <LoadFailed onRetry={() => void history.refetch()} /> : list.length === 0 ? (
+        <p className="rounded-[var(--radius-card)] border-2 border-line bg-surface p-4 text-ink-muted">{t(`notifications.emptyBox.${box}`)}</p>
       ) : (
-        <ul className="flex flex-col divide-y-2 divide-hairline rounded-[var(--radius-card)] border-2 border-line bg-surface px-2">
-          {list.map((notification) => (
-            <li key={notification.id}><NotificationRow notification={notification} onFollowed={() => undefined} /></li>
-          ))}
-        </ul>
+        <div className="flex flex-col gap-1">
+          {box === 'new' && <ReadAllButton />}
+          <ul className="flex flex-col divide-y-2 divide-hairline rounded-[var(--radius-card)] border-2 border-line bg-surface px-2">
+            {list.map((notification) => (
+              <li key={notification.id}><NotificationRow notification={notification} unread={box === 'new'} onFollowed={() => undefined} /></li>
+            ))}
+          </ul>
+        </div>
       )}
     </div>
   );
@@ -241,6 +298,8 @@ export const LOOKS: Record<string, { icon: IconComponent; tone: string }> = {
   INVOICE_SENT: { icon: FileText, tone: 'bg-accent-soft text-accent-ink' },
   NEW_ARRIVALS: { icon: Sparkles, tone: 'bg-sage-soft text-accent-ink' },
   PROMO_STARTED: { icon: Tag, tone: 'bg-sale-soft text-sale-ink' },
+  ORDER_GOODS_SHIPPED: { icon: Truck, tone: 'bg-accent-soft text-accent-ink' },
+  ORDER_GOODS_ARRIVED: { icon: Check, tone: 'bg-ok-soft text-ok-ink' },
   ORDER_ON_ROUTE: { icon: Truck, tone: 'bg-accent-soft text-accent-ink' },
   ORDER_DELIVERED: { icon: Check, tone: 'bg-ok-soft text-ok-ink' },
   TEMPLATE_READY: { icon: ShoppingCart, tone: 'bg-sage-soft text-accent-ink' },
@@ -252,9 +311,12 @@ export const LOOKS: Record<string, { icon: IconComponent; tone: string }> = {
 function NotificationRow({
   notification,
   onFollowed,
+  unread = true,
 }: {
   notification: PortalNotificationDto;
   onFollowed: () => void;
+  /** Прочитанное — без точки и без «Отметить как прочитано», переход его не трогает. */
+  unread?: boolean;
 }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
@@ -266,8 +328,7 @@ function NotificationRow({
         // «Поставщики»), и без её инвалидации колокольчик гаснет, а те
         // счётчики остаются прежними — то самое расхождение, которого ради
         // них и не должно быть.
-        void queryClient.invalidateQueries({ queryKey: getGetPortalNotificationsQueryKey() });
-        void queryClient.invalidateQueries({ queryKey: getGetPortalUnreadSummaryQueryKey() });
+        refreshNotifications(queryClient);
       },
     },
   });
@@ -275,25 +336,34 @@ function NotificationRow({
   const look = LOOKS[notification.kind] ?? { icon: Bell, tone: 'bg-sunk text-ink-muted' };
   const Icon = look.icon;
   return (
+    <div className="flex flex-col">
     <Link
       to={destinationOf(notification.kind, notification.draftId)}
       onClick={() => {
-        read.mutate({ id: notification.id });
+        if (unread) read.mutate({ id: notification.id });
         onFollowed();
       }}
       className={cn(
-        'flex min-h-14 items-start gap-3 rounded-[var(--radius-control)] px-2 py-2.5',
+        'flex min-h-12 items-start gap-3 rounded-[var(--radius-control)] px-2 py-2',
         'transition-colors duration-200 hover:bg-canvas active:scale-[.98]',
       )}
     >
-      <span aria-hidden="true" className={cn('flex size-10 shrink-0 items-center justify-center rounded-xl', look.tone)}>
+      <span aria-hidden="true" className={cn('flex size-9 shrink-0 items-center justify-center rounded-xl', look.tone)}>
         <Icon className="size-5" />
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-body font-semibold text-ink">{reasonOf(notification.kind, t, notification.detail)}</span>
         <span className="text-caption text-ink-subtle">{shortDate(notification.createdAt)}</span>
       </span>
-      <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-sale" />
+      {unread && <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-sale" />}
     </Link>
+    {unread && (
+      <button type="button" disabled={read.isPending} onClick={() => read.mutate({ id: notification.id })}
+        className="-mt-1 mb-1 ml-[3.25rem] inline-flex min-h-8 items-center gap-1 self-start rounded-[var(--radius-control)] px-1.5 text-caption font-semibold text-accent-ink hover:bg-accent-soft disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        <Check aria-hidden="true" className="size-3.5" />
+        {t('notifications.markRead')}
+      </button>
+    )}
+    </div>
   );
 }

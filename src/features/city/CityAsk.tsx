@@ -46,7 +46,7 @@ export function CityAsk() {
           // Пояснения под заголовком нет — вопрос «Откуда вы?» понятен сам.
           aria-describedby={undefined}
           className={cn(
-            'qo-dialog fixed z-50 border border-hairline bg-surface p-5 shadow-lg',
+            'qo-dialog fixed z-50 border border-hairline bg-surface p-4 shadow-lg',
             // Телефон — окно снизу, под палец; монитор — по центру.
             'inset-x-0 bottom-0 max-h-[90dvh] overflow-y-auto rounded-t-[var(--radius-gallery)]',
             'sm:inset-x-auto sm:bottom-auto sm:left-1/2 sm:top-1/2 sm:w-[min(26rem,calc(100vw-2rem))] sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-[var(--radius-gallery)]',
@@ -60,11 +60,11 @@ export function CityAsk() {
                 <p className="m-0 text-body text-ink">{t('city.guess', { name: suggested.name })}</p>
                 <button type="button" disabled={busy}
                   onClick={() => void answer({ country: suggested.country!, placeId: suggested.placeId })}
-                  className="h-12 cursor-pointer rounded-[var(--radius-control)] border-0 bg-accent px-4 text-body font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-60">
+                  className="h-11 cursor-pointer rounded-[var(--radius-control)] border-0 bg-accent px-4 text-body font-bold text-white focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-wait disabled:opacity-60">
                   {t('city.confirm')}
                 </button>
                 <button type="button" onClick={() => setPicking(true)}
-                  className="h-12 cursor-pointer rounded-[var(--radius-control)] border border-hairline bg-transparent px-4 text-body font-medium text-ink hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  className="h-11 cursor-pointer rounded-[var(--radius-control)] border border-hairline bg-transparent px-4 text-body font-medium text-ink hover:bg-ink/5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                   {t('city.other')}
                 </button>
               </div>

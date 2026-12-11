@@ -31,7 +31,7 @@ export function BackTitle({ title, subtitle, back = true, to = HOME, action }: {
           onClick={() => navigate(to)}
           className={BACK}
         >
-          <ChevronLeft aria-hidden="true" className="size-7" />
+          <ChevronLeft aria-hidden="true" className="size-6" />
           <span aria-hidden="true" className="hidden lg:inline">{t('common.back')}</span>
         </button>
       )}

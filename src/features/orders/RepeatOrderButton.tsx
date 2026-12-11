@@ -54,7 +54,7 @@ export function RepeatOrderButton({ variant = 'soft', className, row = false }: 
         <span className="flex-1 text-body font-bold text-ink">
           {repeat.isPending ? t('orders.collecting') : t('orders.repeat')}
         </span>
-        <ChevronRight aria-hidden="true" className="size-[18px] text-ink-faint" />
+        <ChevronRight aria-hidden="true" className="size-5 text-ink-faint" />
       </button>
       <NothingAdded skipped={nothing} />
       </>

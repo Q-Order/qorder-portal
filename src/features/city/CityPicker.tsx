@@ -4,7 +4,7 @@ import { useSearchPortalPlaces, type SetPortalCityRequest } from '../../api/gene
 import { cn } from '../../ui/cn';
 import { countryOptions } from './countries';
 
-const FIELD = cn('h-12 w-full rounded-[var(--radius-control)] border border-hairline bg-surface px-3 text-body text-ink',
+const FIELD = cn('h-11 w-full rounded-[var(--radius-control)] border border-hairline bg-surface px-3 text-body text-ink',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent');
 const ROW = cn('flex min-h-11 w-full cursor-pointer items-center rounded-[var(--radius-control)] border-0 bg-transparent px-3',
   'text-left text-body text-ink hover:bg-sunk focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',

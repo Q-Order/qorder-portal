@@ -131,13 +131,12 @@
       "volume": "{{percent}}% off requests from {{amount}}",
       "firstOrder": "−{{percent}}% on your first request"
     },
-    "inDebt": "Outstanding debt",
     "tips": {
-      "home": "Home page",
-      "catalog": "Shop products",
-      "messages": "Questions to the seller, reviews and notifications",
+      "home": "Home",
+      "catalog": "Catalogue",
+      "messages": "Messages",
       "checkout": "Your cart",
-      "delivery": "Delivery and pickup",
+      "delivery": "Delivery",
       "more": "All sections",
       "profile": "Your profile and settings"
     },
@@ -245,6 +244,17 @@
     "password": {
       "title": "Sign-in password",
       "hint": "Set or change it to sign in with phone and password"
+    },
+    "photo": {
+      "title": "Profile photo",
+      "hint": "Your shops see it — it helps the seller recognise you",
+      "add": "Upload photo",
+      "change": "Change",
+      "remove": "Remove",
+      "saving": "Uploading…",
+      "alt": "Your photo",
+      "failed": "The photo did not upload — choose a JPEG, PNG or WebP image up to 2 MB",
+      "zoom": "Open the photo larger"
     }
   },
   "notifications": {
@@ -284,7 +294,22 @@
       "PORTAL_INVITATION": "A shop invites you to its account",
       "MANAGER_CHANGED": "Your manager has changed",
       "MANAGER_CHANGED_named": "Your new manager is {{name}}",
-      "PRICE_NAMED": "The seller named the cost — confirm the amount"
+      "PRICE_NAMED": "The seller named the cost — confirm the amount",
+      "ORDER_GOODS_SHIPPED": "Your goods left another warehouse",
+      "ORDER_GOODS_ARRIVED": "Your goods arrived at the pickup warehouse"
+    },
+    "readAll": "Mark all as read",
+    "markRead": "Mark as read",
+    "archiveNote": "Read more than a month ago. The archive is kept for 3 months, then deleted.",
+    "box": {
+      "new": "New",
+      "read": "Read",
+      "archive": "Archive"
+    },
+    "emptyBox": {
+      "new": "No news.",
+      "read": "Nothing read in the last month.",
+      "archive": "The archive is empty."
     }
   },
   "activation": {
@@ -819,7 +844,6 @@
       "wholesaleDeal": "Discount"
     },
     "dealWholesale": "wholesale per {{unit}}",
-    "photos": "Photos: {{count}}",
     "orderMode": {
       "label": "How you order: wholesale or retail",
       "WHOLESALE": "Wholesale",
@@ -849,6 +873,8 @@
       "piecesAt": "{{pieces}} pcs × {{price}}"
     },
     "expectedOn": "arrives {{date}}",
+    "transferNote": "Part will be brought from another warehouse, approximately by {{date}}",
+    "transferNoteNoEta": "Part will be brought from another warehouse, the manager will confirm the date",
     "delivery": {
       "title": "Delivery",
       "terminal": "To the carrier terminal — you pick it up",
@@ -1202,6 +1228,15 @@
       "namedPrice": "{{what}} — the seller named the cost: {{price}}",
       "delivery": "Delivery: {{name}}",
       "deliveryPrice": "Delivery: {{name}}, {{price}}"
+    },
+    "transfers": {
+      "title": "Coming from another warehouse",
+      "preparing": "preparing to ship from {{from}}, {{wait}}",
+      "shipped": "left {{from}} for {{to}} on {{date}}, {{wait}}",
+      "arrived": "arrived in {{to}} on {{date}}",
+      "eta": "expected by {{date}}",
+      "noEta": "the manager will confirm the date",
+      "otherWarehouse": "another warehouse"
     }
   },
   "templates": {
@@ -2466,7 +2501,6 @@
     "likeLastTime": "Repeat order",
     "askSeller": "Ask the seller",
     "allSections": "All sections",
-    "allSectionsHint": "Favourites, templates, reviews, shops…",
     "inProgress": "Requests in progress: {{count}}",
     "yourOrder": "Your request",
     "look": "View",
@@ -2878,7 +2912,9 @@
     "none": "Not set",
     "branch": "Branch: {{name}}",
     "branchHint": "Stock and prices are this branch's. Change your city in the profile.",
-    "header": "Your city: {{name}}. Change it in the profile"
+    "header": "Your city: {{name}}. Change it in the profile",
+    "headerLine": "Your city: {{name}}",
+    "salePoint": "Your shop"
   },
   "phonePlus7": {
     "eight": "Enter the number after +7, without 8",

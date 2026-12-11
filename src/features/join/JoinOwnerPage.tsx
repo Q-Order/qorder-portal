@@ -31,7 +31,7 @@ export function JoinOwnerPage() {
   return (
     <div className="flex min-h-dvh items-center justify-center p-4">
       <LanguageAsk />
-      <Card className="flex w-full max-w-[460px] flex-col gap-4 p-6">
+      <Card className="flex w-full max-w-[460px] flex-col gap-4 p-4">
         <div className="flex items-center gap-2">
           <Logo variant="links" height={22} decorative />
           <div className="text-sm font-semibold leading-tight text-ink">Q-Order</div>

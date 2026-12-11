@@ -785,7 +785,8 @@ describe('мои заявки на телефоне', () => {
     openOrders([ready]);
 
     const card = await screen.findByRole('article', { name: 'Заявка №1045' });
-    expect(within(card).getByText('4821')).toBeInTheDocument();
+    // Цифры — по ячейкам талона; целиком код читается подписью для диктора.
+    expect(within(card).getByLabelText('4 8 2 1')).toBeInTheDocument();
     expect(within(card).getByText('Барахолка «Кенжехан-2» · ряд 4')).toBeInTheDocument();
   });
 

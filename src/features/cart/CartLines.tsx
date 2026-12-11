@@ -405,7 +405,7 @@ function LineSaving({ line, currency }: { line: CartLineDto; currency: Currency 
         )}
       >
         {t('cart.lineSaving', { saving: money(saving, currency) })}
-        <Info aria-hidden="true" className="size-3.5 opacity-70" />
+        <Info aria-hidden="true" className="size-4 opacity-70" />
       </button>
       {open ? (
         <span data-testid="line-saving-why" className="basis-full text-caption text-ink-muted">

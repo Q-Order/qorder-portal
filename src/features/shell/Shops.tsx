@@ -164,7 +164,7 @@ export function ShopsDialog({
           aria-current={current ? 'true' : undefined}
           onClick={() => onSwitch(supplier.supplierId)}
           className={cn(
-            'flex min-h-14 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-control)] px-2 py-1 text-left',
+            'flex min-h-12 min-w-0 flex-1 items-center gap-3 rounded-[var(--radius-control)] px-2 py-1 text-left',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
           )}
         >
@@ -183,7 +183,7 @@ export function ShopsDialog({
               {t('shops.here')}
             </span>
           ) : (
-            <ChevronRight aria-hidden="true" className="size-[18px] shrink-0 text-ink-subtle" />
+            <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-subtle" />
           )}
         </button>
         {pin && <Star role="img" aria-hidden={false} aria-label={t('shops.pinnedMark')} className="size-4 shrink-0 fill-star text-star" />}
@@ -219,7 +219,7 @@ export function ShopsDialog({
         >
           <div
             className={cn(
-              'flex flex-col gap-3.5 px-5 pb-4 lg:px-6 lg:pt-6',
+              'flex flex-col gap-3.5 px-5 pb-4 lg:px-5 lg:pt-6',
               wide ? 'border-b border-hairline pt-5' : 'bg-surface px-4 pt-[calc(0.875rem+env(safe-area-inset-top))] shadow-[0_4px_16px_rgba(58,48,30,.06)]',
             )}
           >
@@ -229,7 +229,7 @@ export function ShopsDialog({
                   aria-label={t('catalog.back')}
                   className="flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] bg-canvas text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
                 >
-                  <ChevronLeft aria-hidden="true" className="size-[1.375rem]" />
+                  <ChevronLeft aria-hidden="true" className="size-6" />
                 </Dialog.Close>
               )}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
@@ -262,7 +262,7 @@ export function ShopsDialog({
 
             <label
               className={cn(
-                'flex h-14 cursor-text items-center gap-3 rounded-[calc(var(--radius-tile)*1.125)] border-2 border-line bg-sunk pl-4 pr-2',
+                'flex h-12 cursor-text items-center gap-3 rounded-[calc(var(--radius-tile)*1.125)] border-2 border-line bg-sunk pl-4 pr-2',
                 'focus-within:border-accent focus-within:shadow-[0_0_0_4px_var(--color-accent-soft)]',
               )}
             >
@@ -397,7 +397,7 @@ export function ShopsDialog({
                 type="button"
                 onClick={onInvite}
                 className={cn(
-                  'flex min-h-12 items-center gap-2 rounded-[calc(var(--radius-tile)*1.125)] border-[1.5px] border-dashed border-line px-4',
+                  'flex min-h-11 items-center gap-2 rounded-[calc(var(--radius-tile)*1.125)] border-[1.5px] border-dashed border-line px-4',
                   'text-body font-semibold text-ink hover:border-ink',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 )}
@@ -413,7 +413,7 @@ export function ShopsDialog({
                 className="flex items-center gap-3 rounded-[1.375rem] bg-accent-soft p-3.5 text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
               >
                 <span aria-hidden="true" className="flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] bg-accent text-on-accent">
-                  <Plus className="size-[1.375rem]" />
+                  <Plus className="size-6" />
                 </span>
                 <span className="flex min-w-0 flex-col gap-0.5">
                   <span className="text-body font-bold text-accent-ink">{t('referral.shopsItem')}</span>

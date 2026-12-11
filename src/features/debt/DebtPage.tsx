@@ -27,7 +27,7 @@ import { LoadFailed } from '../../ui/LoadFailed';
 import { LineThumb } from '../cart/LineThumb';
 import { Bank, Check, Clock, CreditCard, Send, Wallet } from '../../ui/icons';
 
-const INPUT = 'h-10 rounded-[var(--radius-control)] border border-hairline bg-surface px-3 text-sm text-ink';
+const INPUT = 'h-11 rounded-[var(--radius-control)] border border-hairline bg-surface px-3 text-sm text-ink';
 const BANK_TARGETS = Object.values(DebtClaimRequestBankTarget);
 const STATUS_LOOK: Record<DebtClaimDto['status'], string> = {
   PENDING: 'bg-sunk text-ink-muted',
@@ -85,7 +85,7 @@ export function DebtPage() {
 
       {/* Как в макете SimplePicDebt: остаток крупно, полоса оплаченного, «было» и «оплачено». */}
       <section aria-label={t('debt.left')}
-        className={cn('flex flex-col gap-1 rounded-[var(--radius-card)] border-[3px] border-solid bg-surface p-[1.1rem]',
+        className={cn('flex flex-col gap-1 rounded-[var(--radius-card)] border-2 border-solid bg-surface p-4',
           debt.debt > 0 ? 'border-sale' : 'border-shop')}>
         {debt.debt > 0 ? (
           <>
@@ -121,7 +121,7 @@ export function DebtPage() {
       ) : null}
 
       {debt.debt - debt.pending > 0 && !paying && (
-        <Button type="button" variant="accent" className="h-16 w-full rounded-[1.375rem] text-lead font-extrabold lg:w-auto lg:self-start lg:px-10" onClick={() => setPaying(true)}>
+        <Button type="button" variant="accent" className="h-12 w-full rounded-[var(--radius-tile)] text-lead font-extrabold lg:w-auto lg:self-start lg:px-10" onClick={() => setPaying(true)}>
           <Check aria-hidden="true" className="size-6" />
           {t('debt.iPaid')}
         </Button>
@@ -309,7 +309,7 @@ function Tile({ name, checked, onChange, children, className }: {
   return (
     <label className={cn(
       // `relative`: скрытая радиокнопка не выпадает из прокручиваемого ряда и не раздвигает страницу вбок.
-      'relative flex min-h-16 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.25rem] border-[3px] border-solid px-3 py-2 text-center text-body font-extrabold leading-tight',
+      'relative flex min-h-14 cursor-pointer flex-col items-center justify-center gap-1 rounded-[1.25rem] border-[3px] border-solid px-3 py-2 text-center text-body font-extrabold leading-tight',
       'focus-within:ring-2 focus-within:ring-accent',
       checked ? 'border-shop bg-ok-soft text-ok-ink' : 'border-line bg-surface text-ink', className,
     )}>
@@ -420,7 +420,7 @@ function PayForm({ debt, onDone }: { debt: CustomerDebtDto; onDone: () => void }
             <Tile name={`${id}-sum`} checked={how === 'part'} onChange={() => setHow('part')}>{t('debt.part')}</Tile>
           </div>
           {how === 'part' && (
-            <label className="mt-2 flex h-16 items-center gap-2 rounded-[1.125rem] border-[3px] border-solid border-shop bg-surface px-4">
+            <label className="mt-2 flex h-14 items-center gap-2 rounded-[1.125rem] border-[3px] border-solid border-shop bg-surface px-4">
               <span className="sr-only">{t('debt.partAmount')}</span>
               <input inputMode="decimal" value={part} onChange={(event) => setPart(event.target.value)}
                 className="min-w-0 flex-1 border-0 bg-transparent text-title font-extrabold text-ink outline-none" />
@@ -485,7 +485,7 @@ function PayForm({ debt, onDone }: { debt: CustomerDebtDto; onDone: () => void }
       <label htmlFor={`${id}-comment`} className="flex flex-col gap-1 text-base font-bold text-ink">
         {t('debt.comment')}
         <input id={`${id}-comment`} value={comment} maxLength={rules.DebtClaimRequest.comment.maxLength}
-          onChange={(event) => setComment(event.target.value)} className={cn(INPUT, 'h-12 text-base')} />
+          onChange={(event) => setComment(event.target.value)} className={cn(INPUT, 'h-11 text-base')} />
       </label>
       {failed && <p role="alert" className="m-0 text-sm font-semibold text-sale-ink">{failed}</p>}
       <div className="flex flex-col gap-2">

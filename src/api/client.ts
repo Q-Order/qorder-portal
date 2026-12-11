@@ -1,7 +1,7 @@
 import { getConfig } from '../config';
 import { getSessionToken, requestReauthentication } from '../auth/session';
 import { currentSupplierId } from '../supplier/supplier';
-import { currentPickupPoint } from '../supplier/pickupPoint';
+import { currentPickupPoint, currentSalePoint } from '../supplier/pickupPoint';
 import { currentLanguage } from '../i18n';
 
 const NO_BODY_STATUSES = new Set([204, 205, 304]);
@@ -67,6 +67,9 @@ export async function apiRequest<T>(url: string, options: ApiRequestOptions = {}
   // Точка самовывоза из шапки: по её складу сервер считает наличие витрины и корзины.
   const point = currentPickupPoint();
   if (point) headers.set('X-Pickup-Point', point);
+  // Магазин, выбранный клиентом в своём городе: его наличие и цены.
+  const salePoint = currentSalePoint();
+  if (salePoint) headers.set('X-Sale-Point', salePoint);
 
   const target = `${getConfig().API_URL}${url}`;
   const response = onUploadProgress && init.body instanceof FormData

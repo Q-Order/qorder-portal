@@ -138,7 +138,7 @@ export function FavoritesPage() {
         // Главное действие — внизу крупной кнопкой, как в макете. «Доступное», а не «всё»: снятое
         // с витрины в заявку не уедет, и обещать обратное значило бы удивить списком пропущенного.
         <div className="flex flex-col gap-2 lg:items-start">
-          <Button size="lg" className="h-16 w-full rounded-[1.375rem] text-lead font-extrabold lg:w-auto lg:px-10"
+          <Button size="lg" className="h-12 w-full rounded-[var(--radius-tile)] text-lead font-extrabold lg:w-auto lg:px-10"
             disabled={toCart.isPending} onClick={() => toCart.mutate({ params: { mode: orderMode } })}>
             <Plus aria-hidden="true" className="size-6" />
             {t('favorites.addAvailable')}

@@ -50,9 +50,9 @@ import { PhoneLine } from '../shell/PhoneLine';
 import { MapViewButton } from '../maps/MapViewButton';
 import { pointOf } from '../maps/mapProvider';
 import { useCurrentShop } from '../shell/Shops';
-import { OrderStages, hasStages } from './OrderStages';
+import { OrderStages, OrderTransfers, hasStages } from './OrderStages';
 import { kindOf } from './myOrdersModel';
-import { OldPrice, Pill } from './OrderRow';
+import { LinePrice, Pill } from './OrderRow';
 import { OrderLineGroup, orderRows } from './OrderLineGroup';
 import { isAboutOrder } from '../shell/messageCounts';
 
@@ -198,7 +198,7 @@ export function OrderPage() {
 
   return (
     // На мониторе справа — колонка «Есть вопрос?», как в макете SimplePicWebOrder (решение владельца 2026-11-05).
-    <div className="lg:flex lg:items-start lg:gap-8">
+    <div className="qo-compact lg:flex lg:items-start lg:gap-6">
     <div className="flex min-w-0 flex-1 flex-col gap-4 pb-28">
       {/* Шапка «Варианта Б»: крупная «Назад» к списку, номер, день и магазин, состояние. */}
       <div className="flex min-w-0 items-center gap-3.5 pt-1">
@@ -207,7 +207,7 @@ export function OrderPage() {
           aria-label={t('orders.toAll')}
           className={BACK}
         >
-          <ChevronLeft aria-hidden="true" className="size-7" />
+          <ChevronLeft aria-hidden="true" className="size-6" />
           <span aria-hidden="true" className="hidden lg:inline">{t('common.back')}</span>
         </Link>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
@@ -227,6 +227,8 @@ export function OrderPage() {
       </div>
 
       <OrderStages kind={kindOf(order)} delivery={order.pickup === false} />
+      {/* Часть заказа везут с другого склада: где она сейчас — городами, без названий складов. */}
+      <OrderTransfers transfers={order.transfers} names={(order.proposed ?? order.submitted ?? []).map((line) => line.name)} />
 
       {order.answerExpectedBy ? (
         <p data-testid="order-answer-by" className="m-0 text-sm text-ink-muted">{answerExpectedText(order.answerExpectedBy, t)}</p>
@@ -303,7 +305,7 @@ export function OrderPage() {
             {order.sellerAnswer}
           </p>
           <button type="button" onClick={() => setAsking({ quote: quoteOf(order.sellerAnswer ?? '') })}
-            className="mt-2 inline-flex cursor-pointer items-center gap-1 text-caption font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            className="mt-2 inline-flex cursor-pointer items-center gap-1 relative before:absolute before:-inset-x-2 before:-inset-y-3.5 before:content-[''] text-caption font-semibold text-accent-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
             <MessageCircle aria-hidden="true" className="size-4" />
             {t('orders.v2.reply')}
           </button>
@@ -317,7 +319,7 @@ export function OrderPage() {
       ) : kindOf(order) === 'done' || kindOf(order) === 'cancelled' ? null : (
         // На мониторе то же действие — «Написать продавцу» в колонке справа; вторая кнопка — повтор.
         <Button variant="outline" className="self-start lg:hidden" onClick={() => setAsking({})}>
-          <MessageCircleQuestion aria-hidden="true" className="size-[18px]" />
+          <MessageCircleQuestion aria-hidden="true" className="size-5" />
           {t('orders.ask')}
         </Button>
       )}
@@ -542,7 +544,7 @@ function Revision({ title, lines, total, testId, breakdown, currency, diff = [],
                 <span className="tabular-nums text-ink-muted">
                   {/* Цена — сразу за упаковками, штуки — в конце: «4 упаковки × 30 000 · 40 шт.», как в панели монитора. */}
                   {line.unit ? quantityWithUnit(line.quantity, line.unit) : decimal(line.quantity)}
-                  {line.price === undefined ? null : <> × <OldPrice line={line} currency={currency} />{money(line.price, currency)}</>}{packNote(line, t)}
+                  <LinePrice line={line} currency={currency} />{packNote(line, t)}
                 </span>
                 <LineStock line={line} stock={stock} />
                 {/* Сейчас нет, но продавец ждёт к дате склада — клиент соглашается ждать или отказывается. */}
@@ -551,6 +553,14 @@ function Revision({ title, lines, total, testId, breakdown, currency, diff = [],
                     {t('orders.expectedOn', {
                       date: dayMonth(line.expectedOn),
                     })}
+                  </span>
+                ) : null}
+                {/* Часть строки привезут с другого склада — клиент соглашается на это вместе с предложением. */}
+                {line.transfer ? (
+                  <span data-testid="order-line-transfer" className="text-xs font-semibold text-ink-muted">
+                    {line.transfer.eta
+                      ? t('orders.transferNote', { date: dayMonth(line.transfer.eta) })
+                      : t('orders.transferNoteNoEta')}
                   </span>
                 ) : null}
               </span>

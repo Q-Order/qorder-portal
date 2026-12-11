@@ -208,7 +208,7 @@ describe('оболочка кабинета', () => {
     expect(within(drawer).getByRole('link', { name: /Оформить заявку/ })).toHaveAttribute('href', '/checkout');
   });
 
-  it('на телефоне шапки нет: главные разделы — в нижнем меню', async () => {
+  it('на телефоне: разделы — в нижнем меню, корзина — в правом углу верхней полосы, которая уходит при прокрутке', async () => {
     stubFetch(shellRules(filledCart));
 
     await renderShell({ route: '/catalog' });
@@ -217,11 +217,12 @@ describe('оболочка кабинета', () => {
     expect(tabs.className).toContain('lg:hidden');
     expect(within(tabs).getByRole('link', { name: 'Каталог' })).toHaveAttribute('aria-current', 'page');
     expect(within(tabs).getAllByRole('link').map((link) => link.textContent?.replace(/\d+$/, '')))
-      .toEqual(['Главная', 'Сообщения', 'Каталог', 'Корзина', 'Доставка']);
+      .toEqual(['Главная', 'Сообщения', 'Каталог', 'Заявки', 'Доставка']);
+    const bar = screen.getByTestId('phone-bar');
+    expect(bar.className).not.toContain('sticky');
+    expect(within(bar).getByRole('link', { name: 'Корзина' })).toHaveAttribute('href', '/checkout');
     // Число в корзине названо словами: голую цифру диктор прочёл бы без смысла.
-    expect(await within(tabs).findByLabelText('В корзине 1 позиция')).toBeInTheDocument();
-    // «Вариант Б»: у экрана своё «Назад», выход и магазины — во «Всех разделах».
-    expect(screen.queryByRole('banner')).not.toBeInTheDocument();
+    expect(await within(bar).findByLabelText('В корзине 1 позиция')).toBeInTheDocument();
   });
 
   it('в «Моих заявках» «Главная» не горит — ни внизу на телефоне, ни в шапке монитора', async () => {
@@ -229,6 +230,47 @@ describe('оболочка кабинета', () => {
     await renderShell({ route: '/orders' });
     const tabs = await screen.findByRole('navigation', { name: 'Главное меню' });
     expect(within(tabs).getByRole('link', { name: 'Главная' })).not.toHaveAttribute('aria-current');
+  });
+
+  it('«Оптом / В розницу» в шапке монитора — только в каталоге и корзине, на «Главной» его нет', async () => {
+    stubWideScreen();
+    const counts = { all: 20, byCategory: {}, retail: 12, wholesale: 6, both: 2 };
+    stubFetch([get('/api/portal/catalog/counts', counts), get('/api/portal/orders', []), ...shellRules()]);
+    const { unmount } = await renderShell({ route: '/catalog' });
+    const label = 'Как заказываете: оптом или в розницу';
+    expect(await within(await screen.findByTestId('client-bar')).findByRole('radiogroup', { name: label })).toBeInTheDocument();
+    unmount();
+
+    await renderShell({ route: '/home' });
+    const bar = await screen.findByTestId('client-bar');
+    await within(bar).findByRole('link', { name: 'Главная' });
+    expect(within(bar).queryByRole('radiogroup', { name: label })).not.toBeInTheDocument();
+  });
+
+  it('«Оптом / В розницу» на телефоне — в верхней полосе каталога, без чисел; на «Главной» его нет (2026-12-12)', async () => {
+    const counts = { all: 20, byCategory: {}, retail: 12, wholesale: 6, both: 2 };
+    stubFetch([get('/api/portal/catalog/counts', counts), get('/api/portal/orders', []), ...shellRules()]);
+    const { unmount } = await renderShell({ route: '/catalog' });
+    const label = 'Как заказываете: оптом или в розницу';
+    const group = await within(await screen.findByTestId('phone-bar')).findByRole('radiogroup', { name: label });
+    expect(within(group).getAllByRole('radio').map((radio) => radio.textContent)).toEqual(['Оптом', 'В розницу']);
+    expect(screen.getAllByRole('radiogroup', { name: label })).toHaveLength(1);
+    unmount();
+
+    await renderShell({ route: '/home' });
+    const bar = await screen.findByTestId('phone-bar');
+    await within(bar).findByRole('link', { name: 'Корзина' });
+    expect(within(bar).queryByRole('radiogroup', { name: label })).not.toBeInTheDocument();
+  });
+
+  it('на «Главной» телефона в строке «кто вошёл» — фото из профиля, если оно есть (2026-12-12)', async () => {
+    URL.createObjectURL = vi.fn(() => 'blob:me');
+    stubFetch([get('/api/portal/orders', []),
+      { match: (url) => url.includes('/api/portal/me/photo'), status: 200, body: 'png', headers: { 'content-type': 'image/png' } },
+      ...shellRules()]);
+    await renderShell({ route: '/home' });
+    const who = await screen.findByText((_, el) => el?.tagName === 'SUMMARY');
+    await waitFor(() => expect(who.querySelector('img')).toHaveAttribute('src', 'blob:me'));
   });
 
   it('в «Моих заявках» на мониторе «Главная» в шапке не горит', async () => {
@@ -376,6 +418,18 @@ describe('мои магазины', () => {
 
     expect(await screen.findByText('Вы перешли в магазин Бумага оптом')).toHaveAttribute('role', 'status');
     expect(screen.queryByRole('dialog', { name: 'Мои магазины' })).not.toBeInTheDocument();
+  });
+
+  it('со страницы «Все магазины» нажатие на открытый магазин возвращает в него', async () => {
+    stubFetch(shellRules());
+    // Без оболочки: «Все магазины» рисуются вместо неё.
+    renderScreen(<Shell />, { route: '/all-shops?view=shops', supplierId: 'supplier-1' });
+
+    const [row] = await screen.findAllByRole('button', { name: /^СтройБаза Алматы/ });
+    await userEvent.click(row);
+
+    expect(await screen.findByRole('heading', { name: /Здравствуйте/ })).toBeInTheDocument();
+    expect(screen.queryByText(/Вы перешли в магазин/)).not.toBeInTheDocument();
   });
 
   it('в другом магазине витрина начинается заново: «Все товары» и пустой поиск', async () => {

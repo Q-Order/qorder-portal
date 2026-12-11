@@ -992,6 +992,129 @@ export interface FeedbackDto {
 }
 
 /**
+ * Периодичность оплаты: MONTH — каждый месяц, YEAR — раз в год
+ */
+export type SavePlatformExpenseRequestPeriod = typeof SavePlatformExpenseRequestPeriod[keyof typeof SavePlatformExpenseRequestPeriod];
+
+
+export const SavePlatformExpenseRequestPeriod = {
+  MONTH: 'MONTH',
+  YEAR: 'YEAR',
+} as const;
+
+/**
+ * Сервис платформы: что, у кого, сколько и когда платить
+ */
+export interface SavePlatformExpenseRequest {
+  /**
+     * @minLength 0
+     * @maxLength 200
+     */
+  name: string;
+  /**
+     * У кого арендуется
+     * @minLength 0
+     * @maxLength 200
+     */
+  provider: string;
+  /**
+     * Сумма счёта в его валюте
+     * @minimum 0
+     */
+  amount: number;
+  /**
+     * ISO-код валюты счёта
+     * @pattern [A-Z]{3}
+     */
+  currency: string;
+  /** Периодичность оплаты: MONTH — каждый месяц, YEAR — раз в год */
+  period: SavePlatformExpenseRequestPeriod;
+  /** Дата следующей оплаты */
+  nextDueDate: string;
+  /**
+     * Ссылка на онлайн-сервис; у оплат вне онлайн-сервисов пусто
+     * @minLength 0
+     * @maxLength 2048
+     * @pattern https?://.+
+     */
+  url?: string;
+  /**
+     * @minLength 0
+     * @maxLength 1000
+     */
+  note?: string;
+}
+
+/**
+ * Периодичность оплаты: MONTH — каждый месяц, YEAR — раз в год
+ */
+export type PlatformExpenseDtoPeriod = typeof PlatformExpenseDtoPeriod[keyof typeof PlatformExpenseDtoPeriod];
+
+
+export const PlatformExpenseDtoPeriod = {
+  MONTH: 'MONTH',
+  YEAR: 'YEAR',
+} as const;
+
+/**
+ * Сервис платформы
+ */
+export interface PlatformExpenseDto {
+  id: string;
+  name: string;
+  /** У кого арендуется */
+  provider: string;
+  amount: number;
+  /** ISO-код валюты счёта */
+  currency: string;
+  /** Периодичность оплаты: MONTH — каждый месяц, YEAR — раз в год */
+  period: PlatformExpenseDtoPeriod;
+  nextDueDate: string;
+  url?: string;
+  note?: string;
+  archived: boolean;
+  /** Сколько периодов отмечено неоплаченными */
+  missed: number;
+  /** По какой день оплачено; пусто, если оплат ещё не было */
+  paidUntil?: string;
+}
+
+/**
+ * Фактическая оплата сервиса
+ */
+export interface MarkExpensePaidRequest {
+  paidOn: string;
+  /**
+     * Списанная сумма
+     * @minimum 0
+     */
+  amount: number;
+  /**
+     * Валюта списания
+     * @pattern [A-Z]{3}
+     */
+  currency: string;
+  /**
+     * @minLength 0
+     * @maxLength 1000
+     */
+  note?: string;
+  /**
+     * За сколько периодов вперёд оплачено; пусто — за один. При правке оплаты не учитывается
+     * @minimum 1
+     * @maximum 36
+     */
+  periods?: number;
+}
+
+/**
+ * Архив: снятый сервис не входит в «к оплате», его оплаты остаются
+ */
+export interface SetExpenseArchivedRequest {
+  archived: boolean;
+}
+
+/**
  * Включить или выключить дополнение для всех арендаторов
  */
 export interface SetAddonEnabledRequest {
@@ -1898,30 +2021,6 @@ export interface SaveWarehouseRequest {
   longitude?: number;
   /** Город склада из справочника мест; пусто — по точке на карте (ближайший в пределах 50 км), без точки — не указан */
   placeId?: number;
-  /**
-     * Города, которые склад обслуживает как филиал, кроме своего; город может обслуживать только один склад
-     * @minItems 0
-     * @maxItems 200
-     */
-  servedPlaceIds?: number[];
-  /**
-     * Менеджеры филиала: им уходят новые ничьи заявки клиентов филиала; только сотрудники, ведущие заявки. Пусто — не менять, [] — очистить
-     * @minItems 0
-     * @maxItems 50
-     */
-  managerIds?: string[];
-  /** Вид цен 1С филиала: клиент филиала видит цены этого вида; пусто — общая цена */
-  priceTypeId?: string;
-}
-
-/**
- * Город из справочника
- */
-export interface WarehousePlaceDto {
-  /** Место справочника */
-  placeId: number;
-  /** Название на языке запроса */
-  name: string;
 }
 
 /**
@@ -1934,25 +2033,16 @@ export interface WarehouseDto {
   sellable?: boolean;
   isDefault?: boolean;
   archived?: boolean;
-  pickupPoints?: string[];
   /** Адрес склада; пусто — не указан */
   address?: string;
   /** Широта склада на карте; пусто — на карте не указан */
   latitude?: number;
   /** Долгота склада на карте; пусто — на карте не указан */
   longitude?: number;
-  /** Город склада из справочника; пусто — не указан */
+  /** Город склада из справочника; по нему считается, какой склад ближе */
   placeId?: number;
   /** Название города склада на языке запроса */
   placeName?: string;
-  /** Города, которые склад обслуживает как филиал, кроме своего */
-  servedPlaces?: WarehousePlaceDto[];
-  /** Менеджеры филиала — сотрудники, которым уходят новые ничьи заявки его клиентов */
-  managerIds?: string[];
-  /** Вид цен 1С филиала; пусто — общая цена */
-  priceTypeId?: string;
-  /** Название вида цен филиала */
-  priceTypeName?: string;
 }
 
 /**
@@ -2152,6 +2242,13 @@ export interface SaveStorageUnitRequest {
   version?: number;
 }
 
+/**
+ * Ориентировочная дата прибытия перемещения
+ */
+export interface TransferEtaRequest {
+  eta?: string;
+}
+
 export type StockSettingsDtoAccounting = typeof StockSettingsDtoAccounting[keyof typeof StockSettingsDtoAccounting];
 
 
@@ -2176,6 +2273,89 @@ export interface StockSettingsDto {
   readonly timezone?: string;
   /** Вид «3D» на схеме склада (R-16); по умолчанию выключен. Не передан при сохранении — остаётся как был */
   layout3d?: boolean;
+}
+
+export interface SaveSalePointRequest {
+  /**
+     * @minLength 0
+     * @maxLength 255
+     */
+  name: string;
+  /** Город точки из справочника; пусто — по точке на карте (ближайший в пределах 50 км) */
+  placeId?: number;
+  /**
+     * Широта точки на карте; вместе с долготой
+     * @minimum -90
+     * @maximum 90
+     */
+  latitude?: number;
+  /**
+     * Долгота точки на карте; вместе с широтой
+     * @minimum -180
+     * @maximum 180
+     */
+  longitude?: number;
+  /**
+     * Города, которые обслуживает точка, кроме своего; один город могут обслуживать несколько точек — клиент выбирает сам
+     * @minItems 0
+     * @maxItems 200
+     */
+  servedPlaceIds?: number[];
+  /**
+     * Менеджеры точки — только сотрудники, ведущие заявки
+     * @minItems 0
+     * @maxItems 50
+     */
+  managerIds?: string[];
+  /** Вид цен 1С точки; пусто — общая цена */
+  priceTypeId?: string;
+  /**
+     * Местные склады точки в порядке поиска товара; пусто — основной склад
+     * @minItems 0
+     * @maxItems 50
+     */
+  warehouseIds?: string[];
+  isDefault?: boolean;
+  archived?: boolean;
+}
+
+/**
+ * Город из справочника
+ */
+export interface WarehousePlaceDto {
+  /** Место справочника */
+  placeId: number;
+  /** Название на языке запроса */
+  name: string;
+}
+
+/**
+ * Точка продаж (магазин): город, менеджеры, вид цен и склады, с которых она продаёт
+ */
+export interface SalePointDto {
+  id?: string;
+  name?: string;
+  /** Город точки из справочника; пусто — не указан */
+  placeId?: number;
+  /** Название города на языке запроса */
+  placeName?: string;
+  /** Широта точки на карте; пусто — не отмечена */
+  latitude?: number;
+  /** Долгота точки на карте; пусто — не отмечена */
+  longitude?: number;
+  /** Вид цен 1С точки; пусто — общая цена */
+  priceTypeId?: string;
+  /** Название вида цен */
+  priceTypeName?: string;
+  /** Точка по умолчанию: клиент без своей точки покупает здесь */
+  isDefault?: boolean;
+  archived?: boolean;
+  /** Города, которые обслуживает точка, кроме своего */
+  servedPlaces?: WarehousePlaceDto[];
+  /** Менеджеры точки — им уходят новые ничьи заявки её клиентов */
+  managerIds?: string[];
+  /** Местные склады точки в порядке поиска товара; пусто — основной склад */
+  warehouseIds?: string[];
 }
 
 /**
@@ -2799,6 +2979,8 @@ export const PushPreferencesDtoMutedItem = {
   INVOICE_SENT: 'INVOICE_SENT',
   ORDER_ON_ROUTE: 'ORDER_ON_ROUTE',
   ORDER_DELIVERED: 'ORDER_DELIVERED',
+  ORDER_GOODS_SHIPPED: 'ORDER_GOODS_SHIPPED',
+  ORDER_GOODS_ARRIVED: 'ORDER_GOODS_ARRIVED',
   TEMPLATE_READY: 'TEMPLATE_READY',
   ACCESS_REQUESTED: 'ACCESS_REQUESTED',
   TRIAL_ENDING: 'TRIAL_ENDING',
@@ -2809,6 +2991,9 @@ export const PushPreferencesDtoMutedItem = {
   STOCK_CELLS_REDUCED: 'STOCK_CELLS_REDUCED',
   STOCK_RECEIPT_ASKED: 'STOCK_RECEIPT_ASKED',
   STOCK_EXPIRY_SOON: 'STOCK_EXPIRY_SOON',
+  TRANSFER_TO_SHIP: 'TRANSFER_TO_SHIP',
+  TRANSFER_TO_RECEIVE: 'TRANSFER_TO_RECEIVE',
+  TRANSFER_SHORT: 'TRANSFER_SHORT',
   CATALOG_VIDEO_FAILED: 'CATALOG_VIDEO_FAILED',
   NEW_ARRIVALS: 'NEW_ARRIVALS',
   PROMO_STARTED: 'PROMO_STARTED',
@@ -4452,6 +4637,14 @@ export interface LinePackItem {
 }
 
 /**
+ * Часть строки привезут с другого склада
+ */
+export interface LineTransferNote {
+  /** Ориентировочно к этой дате; пусто — срок уточнит менеджер */
+  eta?: string;
+}
+
+/**
  * Кто сообщил: клиент или продавец со слов клиента
  */
 export type PaymentReportDtoAuthor = typeof PaymentReportDtoAuthor[keyof typeof PaymentReportDtoAuthor];
@@ -4704,6 +4897,8 @@ export interface SnapshotLineDto {
   lineChanged?: boolean;
   /** Подпись варианта позиции — цвет и размер («Чёрный · 48»), как в корзине; пусто — у позиции нет вариантов */
   variantLabel?: string;
+  /** Часть строки привезут с другого склада — клиент соглашается на это вместе с предложением; пусто — всё на складе выдачи */
+  transfer?: LineTransferNote;
 }
 
 /**
@@ -4885,6 +5080,36 @@ export interface PortalOrderRatingDto {
 }
 
 /**
+ * REQUESTED — готовят к отправке, SHIPPED — в пути, RECEIVED — прибыло
+ */
+export type PortalTransferDtoState = typeof PortalTransferDtoState[keyof typeof PortalTransferDtoState];
+
+
+export const PortalTransferDtoState = {
+  REQUESTED: 'REQUESTED',
+  SHIPPED: 'SHIPPED',
+  RECEIVED: 'RECEIVED',
+} as const;
+
+/**
+ * Часть заказа везут с другого склада
+ */
+export interface PortalTransferDto {
+  /** Город, откуда везут; пусто — не указан */
+  fromCity?: string;
+  /** Город склада выдачи; пусто — не указан */
+  toCity?: string;
+  /** REQUESTED — готовят к отправке, SHIPPED — в пути, RECEIVED — прибыло */
+  state: PortalTransferDtoState;
+  /** Ориентировочная дата прибытия; пусто — срок уточнит менеджер */
+  eta?: string;
+  shippedAt?: string;
+  receivedAt?: string;
+  /** Номера строк заказа (с 1, по порядку строк предложения), которые едут этим перемещением */
+  lineNos: number[];
+}
+
+/**
  * Заявка клиента в кабинете
  */
 export interface PortalOrderDto {
@@ -4967,6 +5192,8 @@ export interface PortalOrderDto {
   saleMode?: PortalOrderDtoSaleMode;
   /** Наличие позиций на сейчас — только у открытой заявки (отправлена, на проверке, ждёт подтверждения) и только в карточке заявки, не в списке. Бронь самой заявки не вычитается. Пусто — заявка не открыта или продавец наличие не показывает */
   stock?: PortalLineStockDto[];
+  /** Что везут с других складов и где оно сейчас — только в карточке принятого заказа, не в списке. Пусто — всё на складе выдачи */
+  transfers?: PortalTransferDto[];
   /** Предложение, которое ждёт ответа: его id передаётся в `confirm` и `answer`, чтобы ответ относился к увиденной редакции. Пусто — отвечать не на что */
   offerId?: string;
 }
@@ -6413,6 +6640,55 @@ export interface TransportReceiptRequest {
   comment?: string;
 }
 
+/**
+ * Склад-источник перемещения
+ */
+export interface DraftTransferSource {
+  warehouseId: string;
+  /** @minimum 0 */
+  quantity: number;
+  /** Ориентировочная дата прибытия; пусто — срок уточнит менеджер */
+  eta?: string;
+}
+
+/**
+ * Выбор менеджера: откуда везти недостающее по строке
+ */
+export interface SetDraftLineTransferRequest {
+  /**
+     * @minItems 1
+     * @maxItems 20
+     */
+  sources: DraftTransferSource[];
+}
+
+/**
+ * LOCAL — местный склад точки; TRANSFER — привезём с этого склада; SHORTAGE — не хватает
+ */
+export type DraftLinePlanDtoKind = typeof DraftLinePlanDtoKind[keyof typeof DraftLinePlanDtoKind];
+
+
+export const DraftLinePlanDtoKind = {
+  LOCAL: 'LOCAL',
+  TRANSFER: 'TRANSFER',
+  SHORTAGE: 'SHORTAGE',
+} as const;
+
+/**
+ * Откуда часть строки заявки
+ */
+export interface DraftLinePlanDto {
+  warehouseId?: string;
+  warehouseName?: string;
+  quantity?: number;
+  /** LOCAL — местный склад точки; TRANSFER — привезём с этого склада; SHORTAGE — не хватает */
+  kind?: DraftLinePlanDtoKind;
+  /** Ориентировочная дата прибытия перемещения; пусто — срок уточнит менеджер */
+  eta?: string;
+  /** Перемещение выбрал менеджер; false — подсказка системы */
+  chosen?: boolean;
+}
+
 export type PickupPointRequestWorkingDaysItem = typeof PickupPointRequestWorkingDaysItem[keyof typeof PickupPointRequestWorkingDaysItem];
 
 
@@ -6456,8 +6732,8 @@ export interface PickupPointRequest {
   opensAt?: string;
   /** Закрывается; позже открытия */
   closesAt?: string;
-  /** Склад, с которого идут заказы точки; пусто — основной склад */
-  warehouseId?: string;
+  /** Точка продаж, чьё это место выдачи: её склады и цены; пусто — точка по умолчанию */
+  salePointId?: string;
   /**
      * Широта точки на карте; задаётся вместе с долготой, пусто — не указана
      * @minimum -90
@@ -6494,8 +6770,8 @@ export interface PickupPointDto {
   workingDays?: PickupPointDtoWorkingDaysItem[];
   opensAt?: string;
   closesAt?: string;
-  /** Склад заказов этой точки; пусто — основной склад */
-  warehouseId?: string;
+  /** Точка продаж, чьё это место выдачи; пусто — точка по умолчанию */
+  salePointId?: string;
   /** Широта точки на карте; пусто — не указана */
   latitude?: number;
   /** Долгота точки на карте; пусто — не указана */
@@ -8838,6 +9114,29 @@ export interface StaffCreatedDto {
   joinToken: string;
 }
 
+export type TestFilesDeleteRequestBucket = typeof TestFilesDeleteRequestBucket[keyof typeof TestFilesDeleteRequestBucket];
+
+
+export const TestFilesDeleteRequestBucket = {
+  CATALOG: 'CATALOG',
+  PEOPLE: 'PEOPLE',
+  EXCHANGE: 'EXCHANGE',
+} as const;
+
+export interface TestFilesDeleteRequest {
+  bucket: TestFilesDeleteRequestBucket;
+  /**
+     * @minItems 0
+     * @maxItems 1000
+     */
+  keys: string[];
+}
+
+export interface TestFilesDeletedDto {
+  deleted: number;
+  skipped: number;
+}
+
 /**
  * Сменить тариф
  */
@@ -8997,6 +9296,44 @@ export interface NewsDto {
 }
 
 /**
+ * PAID — оплачено, UNPAID — период пропущен
+ */
+export type AddPastExpensePaymentRequestStatus = typeof AddPastExpensePaymentRequestStatus[keyof typeof AddPastExpensePaymentRequestStatus];
+
+
+export const AddPastExpensePaymentRequestStatus = {
+  PAID: 'PAID',
+  UNPAID: 'UNPAID',
+} as const;
+
+/**
+ * Прошлая оплата сервиса или пропущенный период
+ */
+export interface AddPastExpensePaymentRequest {
+  /** За какую дату оплаты, раньше даты следующей оплаты */
+  dueDate: string;
+  /** PAID — оплачено, UNPAID — период пропущен */
+  status: AddPastExpensePaymentRequestStatus;
+  /** Обязательна для PAID */
+  paidOn?: string;
+  /**
+     * Списанная сумма, обязательна для PAID
+     * @minimum 0
+     */
+  amount?: number;
+  /**
+     * Валюта списания, обязательна для PAID
+     * @pattern [A-Z]{3}
+     */
+  currency?: string;
+  /**
+     * @minLength 0
+     * @maxLength 1000
+     */
+  note?: string;
+}
+
+/**
  * Просьба о доработке
  */
 export interface SendFeedbackRequest {
@@ -9150,6 +9487,32 @@ export interface SubstitutionDto {
   until?: string;
   /** Идёт сейчас: заявки уже у заменяющего */
   active: boolean;
+}
+
+/**
+ * Принятое по строке перемещения
+ */
+export interface ReceivedTransferLine {
+  lineId: string;
+  /** @minimum 0 */
+  quantity: number;
+  /**
+     * Почему меньше отправленного: бой, недостача
+     * @minLength 0
+     * @maxLength 255
+     */
+  reason?: string;
+}
+
+/**
+ * Что принято на складе выдачи; пустой список — всё, как отправлено
+ */
+export interface ReceiveTransferRequest {
+  /**
+     * @minItems 0
+     * @maxItems 200
+     */
+  lines?: ReceivedTransferLine[];
 }
 
 /**
@@ -9566,6 +9929,8 @@ export interface StockRequestLineDto {
   substitutes?: StockSubstituteDto[];
   answer?: StockLineAnswerDto;
   photoUrl?: string;
+  warehouseId?: string;
+  warehouseName?: string;
 }
 
 export interface StockRequestDetailDto {
@@ -11640,6 +12005,8 @@ export interface ConfirmationLineDto {
   listPrice?: number;
   lineKey?: string;
   lines?: number;
+  /** Часть строки привезут с другого склада; пусто — всё есть на месте */
+  transfer?: LineTransferNote;
 }
 
 /**
@@ -12281,6 +12648,44 @@ export interface ModelImportColour {
 }
 
 /**
+ * Код ошибки
+ */
+export type ModelImportIssueCode = typeof ModelImportIssueCode[keyof typeof ModelImportIssueCode];
+
+
+export const ModelImportIssueCode = {
+  EXISTS: 'EXISTS',
+  NO_SIZE_FIELD: 'NO_SIZE_FIELD',
+  UNKNOWN_SIZES: 'UNKNOWN_SIZES',
+  SIZES_UNREADABLE: 'SIZES_UNREADABLE',
+  NO_NAME: 'NO_NAME',
+  NO_CATEGORY: 'NO_CATEGORY',
+  CATEGORY_NOT_FOUND: 'CATEGORY_NOT_FOUND',
+  NO_SIZES: 'NO_SIZES',
+  UNIT_TOO_LONG: 'UNIT_TOO_LONG',
+  NO_COLOUR: 'NO_COLOUR',
+  QUANTITY_NOT_NUMBER: 'QUANTITY_NOT_NUMBER',
+  COLOUR_REPEATED: 'COLOUR_REPEATED',
+  PRICE_NOT_NUMBER: 'PRICE_NOT_NUMBER',
+  COST_NOT_NUMBER: 'COST_NOT_NUMBER',
+} as const;
+
+/**
+ * Подстановки: name, sizes, field, category, unit, line, value, colour
+ */
+export type ModelImportIssueParams = {[key: string]: string};
+
+/**
+ * Ошибка модели: код и подстановки для текста
+ */
+export interface ModelImportIssue {
+  /** Код ошибки */
+  code: ModelImportIssueCode;
+  /** Подстановки: name, sizes, field, category, unit, line, value, colour */
+  params: ModelImportIssueParams;
+}
+
+/**
  * Модель из файла
  */
 export interface ModelImportModel {
@@ -12292,11 +12697,15 @@ export interface ModelImportModel {
   category?: string;
   /** Размеры подписями; пусто — ряд не разобран */
   sizes: string[];
+  /** Единица количества и цены; пусто в файле — «шт» */
+  unit: string;
   colours: ModelImportColour[];
   price?: number;
   purchasePrice?: number;
   /** Что не так — словами; пусто — модель годна */
   problem?: string;
+  /** Те же ошибки кодами — экран пишет их на языке кабинета; пусто — модель годна */
+  issues: ModelImportIssue[];
   /** Модель с таким названием в этой рубрике уже есть — строку убрать, остаток добавить приходом */
   exists: boolean;
 }
@@ -12506,6 +12915,10 @@ export const CellFixColumn = {
   CATEGORY: 'CATEGORY',
   DESCRIPTION: 'DESCRIPTION',
   BARCODE: 'BARCODE',
+  SALE_MODE: 'SALE_MODE',
+  WHOLESALE_PRICE: 'WHOLESALE_PRICE',
+  WHOLESALE_UNIT: 'WHOLESALE_UNIT',
+  WHOLESALE_PACK_QTY: 'WHOLESALE_PACK_QTY',
 } as const;
 
 /**
@@ -12555,6 +12968,8 @@ export interface CommitImportRequest {
      * @maxItems 500
      */
   fixes?: CellFix[];
+  /** Раздел, выбранный перед загрузкой: в него ложатся строки без раздела, у которых раздела ещё нет (новые товары и товары «Без раздела»). Товар, уже лежащий в разделе, не переезжает. Пусто — как раньше, раздел только из файла */
+  defaultCategoryId?: string;
 }
 
 /**
@@ -12566,6 +12981,18 @@ export interface ImportPreviewColumn {
   /** Значение этой колонки в первой непустой строке данных, до 100 символов. Показывается независимо от того, сопоставлена колонка с полем каталога или нет */
   sample?: string;
 }
+
+/**
+ * Как продаётся товар по файлу: из колонки «Как продаёте», а без неё — по заполненным ценам. Пусто — файл про опт ничего не говорит, и режим товара остаётся прежним
+ */
+export type ImportRowSaleMode = typeof ImportRowSaleMode[keyof typeof ImportRowSaleMode];
+
+
+export const ImportRowSaleMode = {
+  RETAIL: 'RETAIL',
+  WHOLESALE: 'WHOLESALE',
+  BOTH: 'BOTH',
+} as const;
 
 /**
  * Значения полей категории по коду поля — только из непустых ячеек: пустая ячейка значит «про поле ничего не сказано» и прежнее значение позиции не стирает. Вариант списка уже переведён из подписи в код
@@ -12608,6 +13035,14 @@ export interface ImportRow {
   description?: string;
   /** Штрихкод из файла. Пусто, если колонка не сопоставлена или ячейка пуста */
   barcode?: string;
+  /** Как продаётся товар по файлу: из колонки «Как продаёте», а без неё — по заполненным ценам. Пусто — файл про опт ничего не говорит, и режим товара остаётся прежним */
+  saleMode?: ImportRowSaleMode;
+  /** Цена одной оптовой единицы из файла */
+  wholesalePrice?: number;
+  /** Оптовая единица так, как она названа в файле */
+  wholesaleUnit?: string;
+  /** Сколько розничных единиц в одной оптовой */
+  wholesalePackQty?: number;
 }
 
 /**
@@ -12994,6 +13429,60 @@ export interface StaffLastLoginDto {
   at: string;
 }
 
+export type BrokenTestFileBucket = typeof BrokenTestFileBucket[keyof typeof BrokenTestFileBucket];
+
+
+export const BrokenTestFileBucket = {
+  CATALOG: 'CATALOG',
+  PEOPLE: 'PEOPLE',
+  EXCHANGE: 'EXCHANGE',
+} as const;
+
+export interface BrokenTestFile {
+  fileId: string;
+  bucket: BrokenTestFileBucket;
+  key: string;
+  tenantId: string;
+  purpose: string;
+  created: string;
+}
+
+export type TestFileBucket = typeof TestFileBucket[keyof typeof TestFileBucket];
+
+
+export const TestFileBucket = {
+  CATALOG: 'CATALOG',
+  PEOPLE: 'PEOPLE',
+  EXCHANGE: 'EXCHANGE',
+} as const;
+
+export type TestFileState = typeof TestFileState[keyof typeof TestFileState];
+
+
+export const TestFileState = {
+  USED: 'USED',
+  ORPHAN: 'ORPHAN',
+} as const;
+
+export interface TestFile {
+  bucket: TestFileBucket;
+  key: string;
+  size: number;
+  modified: string;
+  tenantId?: string;
+  copy: boolean;
+  state: TestFileState;
+  purpose?: string;
+  fileId?: string;
+  url: string;
+}
+
+export interface TestFilesDto {
+  files: TestFile[];
+  broken: BrokenTestFile[];
+  truncated: boolean;
+}
+
 /**
  * Списание с карты
  */
@@ -13099,6 +13588,71 @@ export interface PlatformReferralsDto {
   funnel: ReferralFunnelDto;
   /** Заявки: ждущие хода платформы сверху */
   leads: PlatformReferralDto[];
+}
+
+/**
+ * PAID — оплачено, UNPAID — период пропущен
+ */
+export type ExpensePaymentDtoStatus = typeof ExpensePaymentDtoStatus[keyof typeof ExpensePaymentDtoStatus];
+
+
+export const ExpensePaymentDtoStatus = {
+  PAID: 'PAID',
+  UNPAID: 'UNPAID',
+} as const;
+
+/**
+ * Оплата сервиса платформы
+ */
+export interface ExpensePaymentDto {
+  id: string;
+  expenseId: string;
+  /** PAID — оплачено, UNPAID — период пропущен */
+  status: ExpensePaymentDtoStatus;
+  /** Пусто у пропущенного периода */
+  paidOn?: string;
+  /** Сколько списал банк; пусто у пропущенного */
+  amount?: number;
+  currency?: string;
+  /** Первый день периода — за какую дату оплаты */
+  dueDate: string;
+  /** Последний день, который покрывает запись */
+  paidUntil: string;
+  note?: string;
+}
+
+/**
+ * Сумма в одной валюте
+ */
+export interface CurrencyAmountDto {
+  currency: string;
+  amount: number;
+}
+
+/**
+ * Оплачено за месяц в одной валюте
+ */
+export interface ExpenseMonthDto {
+  /** Месяц, YYYY-MM */
+  month: string;
+  /** ISO-код валюты */
+  currency: string;
+  /** Сумма оплат */
+  amount: number;
+}
+
+/**
+ * Итоги расходов платформы за период
+ */
+export interface ExpenseSummaryDto {
+  /** Начислено: периоды сервисов, начинающиеся в выбранном периоде; оплаченные — суммой списания, остальные — по тарифу */
+  planned: CurrencyAmountDto[];
+  /** Оплачено фактически: по дате оплаты в периоде */
+  paid: CurrencyAmountDto[];
+  /** Осталось оплатить: неоплаченные периоды из начисленных, а если период включает сегодня — и долг за более ранние */
+  remaining: CurrencyAmountDto[];
+  /** Оплачено по месяцам периода: месяц по возрастанию, внутри — валюты по алфавиту */
+  months: ExpenseMonthDto[];
 }
 
 /**
@@ -13421,6 +13975,49 @@ export interface AttentionDto {
   hasUnits: boolean;
   /** Сроки: просроченные и скоро истекающие партии склада, ближайшее окончание — выше. Сервер присылает всегда; необязательно для клиентов, собранных до учёта сроков */
   expiry?: ExpiryAttentionDto[];
+}
+
+export type OrderTransferDtoState = typeof OrderTransferDtoState[keyof typeof OrderTransferDtoState];
+
+
+export const OrderTransferDtoState = {
+  REQUESTED: 'REQUESTED',
+  SHIPPED: 'SHIPPED',
+  RECEIVED: 'RECEIVED',
+  CANCELLED: 'CANCELLED',
+} as const;
+
+/**
+ * Строка перемещения
+ */
+export interface OrderTransferLine {
+  id?: string;
+  orderLineId?: string;
+  itemId?: string;
+  itemName?: string;
+  quantity?: number;
+  /** Сколько принято; пусто — ещё не принимали */
+  receivedQuantity?: number;
+}
+
+/**
+ * Перемещение под заказ
+ */
+export interface OrderTransferDto {
+  id?: string;
+  number?: number;
+  orderId?: string;
+  orderNumber?: string;
+  fromWarehouseId?: string;
+  fromName?: string;
+  toWarehouseId?: string;
+  toName?: string;
+  state?: OrderTransferDtoState;
+  /** Ориентировочная дата прибытия; пусто — срок уточнит менеджер */
+  eta?: string;
+  shippedAt?: string;
+  receivedAt?: string;
+  lines?: OrderTransferLine[];
 }
 
 export interface StockSyncDto {
@@ -13938,6 +14535,8 @@ export const PortalNotificationDtoKind = {
   INVOICE_SENT: 'INVOICE_SENT',
   ORDER_ON_ROUTE: 'ORDER_ON_ROUTE',
   ORDER_DELIVERED: 'ORDER_DELIVERED',
+  ORDER_GOODS_SHIPPED: 'ORDER_GOODS_SHIPPED',
+  ORDER_GOODS_ARRIVED: 'ORDER_GOODS_ARRIVED',
   TEMPLATE_READY: 'TEMPLATE_READY',
   ACCESS_REQUESTED: 'ACCESS_REQUESTED',
   TRIAL_ENDING: 'TRIAL_ENDING',
@@ -13948,6 +14547,9 @@ export const PortalNotificationDtoKind = {
   STOCK_CELLS_REDUCED: 'STOCK_CELLS_REDUCED',
   STOCK_RECEIPT_ASKED: 'STOCK_RECEIPT_ASKED',
   STOCK_EXPIRY_SOON: 'STOCK_EXPIRY_SOON',
+  TRANSFER_TO_SHIP: 'TRANSFER_TO_SHIP',
+  TRANSFER_TO_RECEIVE: 'TRANSFER_TO_RECEIVE',
+  TRANSFER_SHORT: 'TRANSFER_SHORT',
   CATALOG_VIDEO_FAILED: 'CATALOG_VIDEO_FAILED',
   NEW_ARRIVALS: 'NEW_ARRIVALS',
   PROMO_STARTED: 'PROMO_STARTED',
@@ -14573,13 +15175,25 @@ export interface ShowcaseCounts {
 }
 
 /**
- * Филиал клиента
+ * Магазин для выбора
+ */
+export interface Choice {
+  id: string;
+  name: string;
+}
+
+/**
+ * Магазин (точка продаж) клиента в режиме «Филиалы»: наличие и цены — его
  */
 export interface PortalBranchDto {
-  /** Название склада-филиала */
+  /** Точка продаж; передаётся заголовком X-Sale-Point, когда клиент выбрал другую */
+  id?: string;
+  /** Название магазина */
   name?: string;
-  /** Город филиала на языке запроса; пусто — не указан */
+  /** Город магазина на языке запроса; пусто — не указан */
   placeName?: string;
+  /** Магазины города клиента, между которыми он выбирает; меньше двух — выбора нет */
+  choices: Choice[];
 }
 
 /**
@@ -14814,6 +15428,8 @@ export const NotificationDtoKind = {
   INVOICE_SENT: 'INVOICE_SENT',
   ORDER_ON_ROUTE: 'ORDER_ON_ROUTE',
   ORDER_DELIVERED: 'ORDER_DELIVERED',
+  ORDER_GOODS_SHIPPED: 'ORDER_GOODS_SHIPPED',
+  ORDER_GOODS_ARRIVED: 'ORDER_GOODS_ARRIVED',
   TEMPLATE_READY: 'TEMPLATE_READY',
   ACCESS_REQUESTED: 'ACCESS_REQUESTED',
   TRIAL_ENDING: 'TRIAL_ENDING',
@@ -14824,6 +15440,9 @@ export const NotificationDtoKind = {
   STOCK_CELLS_REDUCED: 'STOCK_CELLS_REDUCED',
   STOCK_RECEIPT_ASKED: 'STOCK_RECEIPT_ASKED',
   STOCK_EXPIRY_SOON: 'STOCK_EXPIRY_SOON',
+  TRANSFER_TO_SHIP: 'TRANSFER_TO_SHIP',
+  TRANSFER_TO_RECEIVE: 'TRANSFER_TO_RECEIVE',
+  TRANSFER_SHORT: 'TRANSFER_SHORT',
   CATALOG_VIDEO_FAILED: 'CATALOG_VIDEO_FAILED',
   NEW_ARRIVALS: 'NEW_ARRIVALS',
   PROMO_STARTED: 'PROMO_STARTED',
@@ -15065,6 +15684,8 @@ export interface DraftLineStockDto {
   lineId?: string;
   lineNo?: number;
   warehouses?: WarehouseStockDto[];
+  /** Откуда возьмут строку: местные склады точки, перемещение, нехватка; у строки-пресса пусто */
+  plan?: DraftLinePlanDto[];
 }
 
 /**
@@ -16940,6 +17561,10 @@ export type ForgetPortalPushDeviceParams = {
 token: string;
 };
 
+export type SaveMyCabinetPhotoBody = {
+  file: Blob | File;
+};
+
 export type KeycloakLinkLoginParams = {
 token: string;
 };
@@ -16950,6 +17575,10 @@ token: string;
 
 export type IssueKeycloakLoginCodeParams = {
 phone: string;
+};
+
+export type ListPlatformExpensesParams = {
+archived?: boolean;
 };
 
 export type GetBusinessDaysParams = {
@@ -17326,6 +17955,25 @@ export type GetPlatformFeedbackParams = {
 status?: string;
 };
 
+export type GetPlatformExpenseSummaryParams = {
+/**
+ * Начало периода
+ */
+from: string;
+/**
+ * Конец периода, включительно
+ */
+to: string;
+/**
+ * Только этот поставщик, как в поле provider
+ */
+provider?: string;
+/**
+ * Только этот сервис
+ */
+expenseId?: string;
+};
+
 export type ListPlatformChannelSharesParams = {
 /**
  * Первый день периода
@@ -17361,6 +18009,21 @@ export const GetMyOnboarding200Item = {
 } as const;
 
 export type ListUnansweredBySeller200 = {[key: string]: number};
+
+export type ListOrderTransfersParams = {
+state?: ListOrderTransfersState;
+orderId?: string;
+};
+
+export type ListOrderTransfersState = typeof ListOrderTransfersState[keyof typeof ListOrderTransfersState];
+
+
+export const ListOrderTransfersState = {
+  REQUESTED: 'REQUESTED',
+  SHIPPED: 'SHIPPED',
+  RECEIVED: 'RECEIVED',
+  CANCELLED: 'CANCELLED',
+} as const;
 
 export type SearchWarehousePlacesParams = {
 /**
@@ -19554,6 +20217,10 @@ confirm?: boolean;
 
 export type BreakUpWithCustomerParams = {
 confirm?: boolean;
+};
+
+export type GetPortalReadNotificationsParams = {
+archived?: boolean;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -23339,6 +24006,489 @@ export const useDecideFeedback = <TError = ErrorResponse,
       return useMutation(getDecideFeedbackMutationOptions(options), queryClient);
     }
 
+export type updatePlatformExpenseResponse200 = {
+  data: PlatformExpenseDto
+  status: 200
+}
+
+export type updatePlatformExpenseResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updatePlatformExpenseResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updatePlatformExpenseResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type updatePlatformExpenseResponseSuccess = (updatePlatformExpenseResponse200) & {
+  headers: Headers;
+};
+export type updatePlatformExpenseResponseError = (updatePlatformExpenseResponse400 | updatePlatformExpenseResponse404 | updatePlatformExpenseResponse500) & {
+  headers: Headers;
+};
+
+export type updatePlatformExpenseResponse = (updatePlatformExpenseResponseSuccess | updatePlatformExpenseResponseError)
+
+export const getUpdatePlatformExpenseUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}`
+}
+
+/**
+ * Здесь же правят дату следующей оплаты, если оплату отметили по ошибке.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сменить сумму на `25.50` — в ответе `amount: 25.5`.
+ * 2. Негативный 404: чужой идентификатор.
+ * @summary Изменить сервис
+ */
+export const updatePlatformExpense = async (id: string,
+    savePlatformExpenseRequest: SavePlatformExpenseRequest, options?: Parameters<typeof apiRequest>[1]): Promise<updatePlatformExpenseResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<updatePlatformExpenseResponse>(getUpdatePlatformExpenseUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(savePlatformExpenseRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdatePlatformExpenseMutationKey = () => ['updatePlatformExpense'] as const;
+
+export const getUpdatePlatformExpenseMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlatformExpense>>, TError,UpdatePlatformExpenseMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof updatePlatformExpense>>, TError,UpdatePlatformExpenseMutationVariables, TContext> => {
+
+const mutationKey = getUpdatePlatformExpenseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updatePlatformExpense>>, UpdatePlatformExpenseMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updatePlatformExpense(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdatePlatformExpenseMutationResult = NonNullable<Awaited<ReturnType<typeof updatePlatformExpense>>>
+    export type UpdatePlatformExpenseMutationBody = SavePlatformExpenseRequest
+    export type UpdatePlatformExpenseMutationError = ErrorResponse
+    export type UpdatePlatformExpenseMutationVariables = {id: string;data: SavePlatformExpenseRequest}
+
+    /**
+ * @summary Изменить сервис
+ */
+export const useUpdatePlatformExpense = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updatePlatformExpense>>, TError,UpdatePlatformExpenseMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updatePlatformExpense>>,
+        TError,
+        UpdatePlatformExpenseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdatePlatformExpenseMutationOptions(options), queryClient);
+    }
+
+export type deletePlatformExpenseResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deletePlatformExpenseResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deletePlatformExpenseResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deletePlatformExpenseResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deletePlatformExpenseResponseSuccess = (deletePlatformExpenseResponse204) & {
+  headers: Headers;
+};
+export type deletePlatformExpenseResponseError = (deletePlatformExpenseResponse400 | deletePlatformExpenseResponse404 | deletePlatformExpenseResponse500) & {
+  headers: Headers;
+};
+
+export type deletePlatformExpenseResponse = (deletePlatformExpenseResponseSuccess | deletePlatformExpenseResponseError)
+
+export const getDeletePlatformExpenseUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}`
+}
+
+/**
+ * Сервис удаляется вместе со всеми его оплатами: они пропадают и из итогов. Сервис, которым перестали пользоваться, отправляют в архив — история оплат там сохраняется.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Удалить сервис — 204, его нет ни в списке, ни в `?archived=true`.
+ * 2. Негативный 404: чужой идентификатор.
+ * @summary Удалить ошибочно добавленный сервис
+ */
+export const deletePlatformExpense = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<deletePlatformExpenseResponse> => {
+
+  return apiRequest<deletePlatformExpenseResponse>(getDeletePlatformExpenseUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeletePlatformExpenseMutationKey = () => ['deletePlatformExpense'] as const;
+
+export const getDeletePlatformExpenseMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePlatformExpense>>, TError,DeletePlatformExpenseMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePlatformExpense>>, TError,DeletePlatformExpenseMutationVariables, TContext> => {
+
+const mutationKey = getDeletePlatformExpenseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePlatformExpense>>, DeletePlatformExpenseMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deletePlatformExpense(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePlatformExpenseMutationResult = NonNullable<Awaited<ReturnType<typeof deletePlatformExpense>>>
+
+    export type DeletePlatformExpenseMutationError = ErrorResponse
+    export type DeletePlatformExpenseMutationVariables = {id: string}
+
+    /**
+ * @summary Удалить ошибочно добавленный сервис
+ */
+export const useDeletePlatformExpense = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePlatformExpense>>, TError,DeletePlatformExpenseMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePlatformExpense>>,
+        TError,
+        DeletePlatformExpenseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePlatformExpenseMutationOptions(options), queryClient);
+    }
+
+export type settlePlatformExpensePaymentResponse200 = {
+  data: PlatformExpenseDto
+  status: 200
+}
+
+export type settlePlatformExpensePaymentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type settlePlatformExpensePaymentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type settlePlatformExpensePaymentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type settlePlatformExpensePaymentResponseSuccess = (settlePlatformExpensePaymentResponse200) & {
+  headers: Headers;
+};
+export type settlePlatformExpensePaymentResponseError = (settlePlatformExpensePaymentResponse400 | settlePlatformExpensePaymentResponse404 | settlePlatformExpensePaymentResponse500) & {
+  headers: Headers;
+};
+
+export type settlePlatformExpensePaymentResponse = (settlePlatformExpensePaymentResponseSuccess | settlePlatformExpensePaymentResponseError)
+
+export const getSettlePlatformExpensePaymentUrl = (id: string,
+    paymentId: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}/payments/${paymentId}/paid`
+}
+
+/**
+ * Пропущенный период оплатили позже: запись получает дату, сумму и валюту списания.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"paidOn":"2026-12-08","amount":10500,"currency":"KZT"}` — 200, `missed` уменьшился.
+ * 2. Негативный 404: чужая запись.
+ * @summary Отметить период оплаченным
+ */
+export const settlePlatformExpensePayment = async (id: string,
+    paymentId: string,
+    markExpensePaidRequest: MarkExpensePaidRequest, options?: Parameters<typeof apiRequest>[1]): Promise<settlePlatformExpensePaymentResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<settlePlatformExpensePaymentResponse>(getSettlePlatformExpensePaymentUrl(id,paymentId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(markExpensePaidRequest)
+  }
+);}
+
+
+
+
+
+export const getSettlePlatformExpensePaymentMutationKey = () => ['settlePlatformExpensePayment'] as const;
+
+export const getSettlePlatformExpensePaymentMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settlePlatformExpensePayment>>, TError,SettlePlatformExpensePaymentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof settlePlatformExpensePayment>>, TError,SettlePlatformExpensePaymentMutationVariables, TContext> => {
+
+const mutationKey = getSettlePlatformExpensePaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof settlePlatformExpensePayment>>, SettlePlatformExpensePaymentMutationVariables> = (props) => {
+          const {id,paymentId,data} = props ?? {};
+
+          return  settlePlatformExpensePayment(id,paymentId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SettlePlatformExpensePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof settlePlatformExpensePayment>>>
+    export type SettlePlatformExpensePaymentMutationBody = MarkExpensePaidRequest
+    export type SettlePlatformExpensePaymentMutationError = ErrorResponse
+    export type SettlePlatformExpensePaymentMutationVariables = {id: string;paymentId: string;data: MarkExpensePaidRequest}
+
+    /**
+ * @summary Отметить период оплаченным
+ */
+export const useSettlePlatformExpensePayment = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof settlePlatformExpensePayment>>, TError,SettlePlatformExpensePaymentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof settlePlatformExpensePayment>>,
+        TError,
+        SettlePlatformExpensePaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSettlePlatformExpensePaymentMutationOptions(options), queryClient);
+    }
+
+export type setPlatformExpenseArchivedResponse200 = {
+  data: PlatformExpenseDto
+  status: 200
+}
+
+export type setPlatformExpenseArchivedResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setPlatformExpenseArchivedResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setPlatformExpenseArchivedResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setPlatformExpenseArchivedResponseSuccess = (setPlatformExpenseArchivedResponse200) & {
+  headers: Headers;
+};
+export type setPlatformExpenseArchivedResponseError = (setPlatformExpenseArchivedResponse400 | setPlatformExpenseArchivedResponse404 | setPlatformExpenseArchivedResponse500) & {
+  headers: Headers;
+};
+
+export type setPlatformExpenseArchivedResponse = (setPlatformExpenseArchivedResponseSuccess | setPlatformExpenseArchivedResponseError)
+
+export const getSetPlatformExpenseArchivedUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}/archived`
+}
+
+/**
+ * Снятый сервис не входит в «к оплате» и напоминания; его прошлые оплаты остаются в итогах.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"archived":true}` — 200, сервис пропал из основного списка.
+ * 2. Негативный 404: чужой идентификатор.
+ * @summary В архив или из архива
+ */
+export const setPlatformExpenseArchived = async (id: string,
+    setExpenseArchivedRequest: SetExpenseArchivedRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformExpenseArchivedResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setPlatformExpenseArchivedResponse>(getSetPlatformExpenseArchivedUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setExpenseArchivedRequest)
+  }
+);}
+
+
+
+
+
+export const getSetPlatformExpenseArchivedMutationKey = () => ['setPlatformExpenseArchived'] as const;
+
+export const getSetPlatformExpenseArchivedMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformExpenseArchived>>, TError,SetPlatformExpenseArchivedMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPlatformExpenseArchived>>, TError,SetPlatformExpenseArchivedMutationVariables, TContext> => {
+
+const mutationKey = getSetPlatformExpenseArchivedMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformExpenseArchived>>, SetPlatformExpenseArchivedMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setPlatformExpenseArchived(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPlatformExpenseArchivedMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformExpenseArchived>>>
+    export type SetPlatformExpenseArchivedMutationBody = SetExpenseArchivedRequest
+    export type SetPlatformExpenseArchivedMutationError = ErrorResponse
+    export type SetPlatformExpenseArchivedMutationVariables = {id: string;data: SetExpenseArchivedRequest}
+
+    /**
+ * @summary В архив или из архива
+ */
+export const useSetPlatformExpenseArchived = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformExpenseArchived>>, TError,SetPlatformExpenseArchivedMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPlatformExpenseArchived>>,
+        TError,
+        SetPlatformExpenseArchivedMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPlatformExpenseArchivedMutationOptions(options), queryClient);
+    }
+
 export type setPlatformAddonEnabledResponse200 = {
   data: PlatformAddonDto[]
   status: 200
@@ -26785,6 +27935,130 @@ export const useDeleteStorageUnit = <TError = ErrorResponse,
       return useMutation(getDeleteStorageUnitMutationOptions(options), queryClient);
     }
 
+export type setTransferEtaResponse204 = {
+  data: void
+  status: 204
+}
+
+export type setTransferEtaResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setTransferEtaResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setTransferEtaResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setTransferEtaResponseSuccess = (setTransferEtaResponse204) & {
+  headers: Headers;
+};
+export type setTransferEtaResponseError = (setTransferEtaResponse400 | setTransferEtaResponse404 | setTransferEtaResponse500) & {
+  headers: Headers;
+};
+
+export type setTransferEtaResponse = (setTransferEtaResponseSuccess | setTransferEtaResponseError)
+
+export const getSetTransferEtaUrl = (id: string,) => {
+
+
+
+
+  return `/api/stock/transfers/${id}/eta`
+}
+
+/**
+ * Менеджер заказов правит дату, пока товар не прибыл; клиент видит новую. Пусто — «срок уточнит менеджер».
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `PUT /api/stock/transfers/{id}/eta` с `{"eta":"2026-12-20"}` — 204.
+ * 2. Негативный 409 `STOCK_TRANSFER_STATE`: перемещение уже принято.
+ * @summary Ориентировочная дата перемещения
+ */
+export const setTransferEta = async (id: string,
+    transferEtaRequest: TransferEtaRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setTransferEtaResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setTransferEtaResponse>(getSetTransferEtaUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(transferEtaRequest)
+  }
+);}
+
+
+
+
+
+export const getSetTransferEtaMutationKey = () => ['setTransferEta'] as const;
+
+export const getSetTransferEtaMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTransferEta>>, TError,SetTransferEtaMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setTransferEta>>, TError,SetTransferEtaMutationVariables, TContext> => {
+
+const mutationKey = getSetTransferEtaMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setTransferEta>>, SetTransferEtaMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setTransferEta(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetTransferEtaMutationResult = NonNullable<Awaited<ReturnType<typeof setTransferEta>>>
+    export type SetTransferEtaMutationBody = TransferEtaRequest
+    export type SetTransferEtaMutationError = ErrorResponse
+    export type SetTransferEtaMutationVariables = {id: string;data: TransferEtaRequest}
+
+    /**
+ * @summary Ориентировочная дата перемещения
+ */
+export const useSetTransferEta = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setTransferEta>>, TError,SetTransferEtaMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setTransferEta>>,
+        TError,
+        SetTransferEtaMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetTransferEtaMutationOptions(options), queryClient);
+    }
+
 export type getStockSettingsResponse200 = {
   data: StockSettingsDto
   status: 200
@@ -27042,6 +28316,131 @@ export const useUpdateStockSettings = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getUpdateStockSettingsMutationOptions(options), queryClient);
+    }
+
+export type updateSalePointResponse200 = {
+  data: SalePointDto
+  status: 200
+}
+
+export type updateSalePointResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateSalePointResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateSalePointResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type updateSalePointResponseSuccess = (updateSalePointResponse200) & {
+  headers: Headers;
+};
+export type updateSalePointResponseError = (updateSalePointResponse400 | updateSalePointResponse404 | updateSalePointResponse500) & {
+  headers: Headers;
+};
+
+export type updateSalePointResponse = (updateSalePointResponseSuccess | updateSalePointResponseError)
+
+export const getUpdateSalePointUrl = (id: string,) => {
+
+
+
+
+  return `/api/stock/sale-points/${id}`
+}
+
+/**
+ * Списки городов, менеджеров и складов сохраняются целиком. Точку по умолчанию нельзя снять или убрать в архив.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти администратором.
+ * 2. `PUT` точки по умолчанию с `archived: true` — 409 `STOCK_DEFAULT_REQUIRED`.
+ * 3. `PUT` случайного id — 404 `STOCK_SALE_POINT_NOT_FOUND`.
+ * @summary Изменить точку продаж или убрать в архив (администратор)
+ */
+export const updateSalePoint = async (id: string,
+    saveSalePointRequest: SaveSalePointRequest, options?: Parameters<typeof apiRequest>[1]): Promise<updateSalePointResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<updateSalePointResponse>(getUpdateSalePointUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveSalePointRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateSalePointMutationKey = () => ['updateSalePoint'] as const;
+
+export const getUpdateSalePointMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSalePoint>>, TError,UpdateSalePointMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateSalePoint>>, TError,UpdateSalePointMutationVariables, TContext> => {
+
+const mutationKey = getUpdateSalePointMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateSalePoint>>, UpdateSalePointMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  updateSalePoint(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateSalePointMutationResult = NonNullable<Awaited<ReturnType<typeof updateSalePoint>>>
+    export type UpdateSalePointMutationBody = SaveSalePointRequest
+    export type UpdateSalePointMutationError = ErrorResponse
+    export type UpdateSalePointMutationVariables = {id: string;data: SaveSalePointRequest}
+
+    /**
+ * @summary Изменить точку продаж или убрать в архив (администратор)
+ */
+export const useUpdateSalePoint = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateSalePoint>>, TError,UpdateSalePointMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateSalePoint>>,
+        TError,
+        UpdateSalePointMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateSalePointMutationOptions(options), queryClient);
     }
 
 export type saveWarehouseKeeperResponse200 = {
@@ -34219,6 +35618,369 @@ export const useRateMyPortalOrder = <TError = ErrorResponse,
       return useMutation(getRateMyPortalOrderMutationOptions(options), queryClient);
     }
 
+export type getMyCabinetPhotoResponse200 = {
+  data: Blob
+  status: 200
+}
+
+export type getMyCabinetPhotoResponse204 = {
+  data: string
+  status: 204
+}
+
+export type getMyCabinetPhotoResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getMyCabinetPhotoResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getMyCabinetPhotoResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getMyCabinetPhotoResponseSuccess = (getMyCabinetPhotoResponse200 | getMyCabinetPhotoResponse204) & {
+  headers: Headers;
+};
+export type getMyCabinetPhotoResponseError = (getMyCabinetPhotoResponse400 | getMyCabinetPhotoResponse404 | getMyCabinetPhotoResponse500) & {
+  headers: Headers;
+};
+
+export type getMyCabinetPhotoResponse = (getMyCabinetPhotoResponseSuccess | getMyCabinetPhotoResponseError)
+
+export const getGetMyCabinetPhotoUrl = () => {
+
+
+
+
+  return `/api/portal/me/photo`
+}
+
+/**
+ * Фото, загруженное в профиле, байтами. Одно на все магазины клиента. Не загружено — 204.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Новый клиент — 204.
+ * 2. После `PUT /api/portal/me/photo` — 200, картинка того же типа.
+ * @summary Моё фото
+ */
+export const getMyCabinetPhoto = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getMyCabinetPhotoResponse> => {
+
+  return apiRequest<getMyCabinetPhotoResponse>(getGetMyCabinetPhotoUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMyCabinetPhotoQueryKey = () => {
+    return [
+    `/api/portal/me/photo`
+    ] as const;
+    }
+
+
+export const getGetMyCabinetPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMyCabinetPhotoQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyCabinetPhoto>>> = ({ signal }) => getMyCabinetPhoto({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMyCabinetPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getMyCabinetPhoto>>>
+export type GetMyCabinetPhotoQueryError = ErrorResponse
+
+
+export function useGetMyCabinetPhoto<TData = Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCabinetPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCabinetPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCabinetPhoto<TData = Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMyCabinetPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getMyCabinetPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMyCabinetPhoto<TData = Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Моё фото
+ */
+
+export function useGetMyCabinetPhoto<TData = Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyCabinetPhoto>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMyCabinetPhotoQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type saveMyCabinetPhotoResponse204 = {
+  data: void
+  status: 204
+}
+
+export type saveMyCabinetPhotoResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type saveMyCabinetPhotoResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type saveMyCabinetPhotoResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type saveMyCabinetPhotoResponseSuccess = (saveMyCabinetPhotoResponse204) & {
+  headers: Headers;
+};
+export type saveMyCabinetPhotoResponseError = (saveMyCabinetPhotoResponse400 | saveMyCabinetPhotoResponse404 | saveMyCabinetPhotoResponse500) & {
+  headers: Headers;
+};
+
+export type saveMyCabinetPhotoResponse = (saveMyCabinetPhotoResponseSuccess | saveMyCabinetPhotoResponseError)
+
+export const getSaveMyCabinetPhotoUrl = () => {
+
+
+
+
+  return `/api/portal/me/photo`
+}
+
+/**
+ * Заменяет прежнее фото во всех магазинах клиента. Продавцы видят его вместо фото из WhatsApp. JPEG, PNG или WebP до 2 МБ (кабинет сжимает снимок перед отправкой).
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Отправить снимок полем `file` — 204; `GET /api/portal/me/photo` отдаёт его.
+ * 2. Негативный 415 `REVIEW_PHOTO_UNSUPPORTED`: текстовый файл.
+ * 3. Негативный 413 `REVIEW_PHOTO_TOO_LARGE`: снимок больше 2 МБ.
+ * @summary Загрузить моё фото
+ */
+export const saveMyCabinetPhoto = async (saveMyCabinetPhotoBody?: SaveMyCabinetPhotoBody, options?: Parameters<typeof apiRequest>[1]): Promise<saveMyCabinetPhotoResponse> => {
+    const formData = new FormData();
+if(saveMyCabinetPhotoBody?.file !== undefined) {
+ formData.append(`file`, saveMyCabinetPhotoBody.file);
+ }
+
+  return apiRequest<saveMyCabinetPhotoResponse>(getSaveMyCabinetPhotoUrl(),
+  {
+    ...options,
+    method: 'PUT'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getSaveMyCabinetPhotoMutationKey = () => ['saveMyCabinetPhoto'] as const;
+
+export const getSaveMyCabinetPhotoMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMyCabinetPhoto>>, TError,SaveMyCabinetPhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveMyCabinetPhoto>>, TError,SaveMyCabinetPhotoMutationVariables, TContext> => {
+
+const mutationKey = getSaveMyCabinetPhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveMyCabinetPhoto>>, SaveMyCabinetPhotoMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  saveMyCabinetPhoto(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveMyCabinetPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof saveMyCabinetPhoto>>>
+    export type SaveMyCabinetPhotoMutationBody = SaveMyCabinetPhotoBody | undefined
+    export type SaveMyCabinetPhotoMutationError = ErrorResponse
+    export type SaveMyCabinetPhotoMutationVariables = {data?: SaveMyCabinetPhotoBody}
+
+    /**
+ * @summary Загрузить моё фото
+ */
+export const useSaveMyCabinetPhoto = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveMyCabinetPhoto>>, TError,SaveMyCabinetPhotoMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveMyCabinetPhoto>>,
+        TError,
+        SaveMyCabinetPhotoMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveMyCabinetPhotoMutationOptions(options), queryClient);
+    }
+
+export type deleteMyCabinetPhotoResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteMyCabinetPhotoResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteMyCabinetPhotoResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteMyCabinetPhotoResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deleteMyCabinetPhotoResponseSuccess = (deleteMyCabinetPhotoResponse204) & {
+  headers: Headers;
+};
+export type deleteMyCabinetPhotoResponseError = (deleteMyCabinetPhotoResponse400 | deleteMyCabinetPhotoResponse404 | deleteMyCabinetPhotoResponse500) & {
+  headers: Headers;
+};
+
+export type deleteMyCabinetPhotoResponse = (deleteMyCabinetPhotoResponseSuccess | deleteMyCabinetPhotoResponseError)
+
+export const getDeleteMyCabinetPhotoUrl = () => {
+
+
+
+
+  return `/api/portal/me/photo`
+}
+
+/**
+ * Фото снимается во всех магазинах; продавцы снова видят фото из WhatsApp.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Вызвать — 204; `GET /api/portal/me/photo` — 204.
+ * @summary Убрать моё фото
+ */
+export const deleteMyCabinetPhoto = async ( options?: Parameters<typeof apiRequest>[1]): Promise<deleteMyCabinetPhotoResponse> => {
+
+  return apiRequest<deleteMyCabinetPhotoResponse>(getDeleteMyCabinetPhotoUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteMyCabinetPhotoMutationKey = () => ['deleteMyCabinetPhoto'] as const;
+
+export const getDeleteMyCabinetPhotoMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyCabinetPhoto>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteMyCabinetPhoto>>, TError,void, TContext> => {
+
+const mutationKey = getDeleteMyCabinetPhotoMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteMyCabinetPhoto>>, void> = () => {
+
+
+          return  deleteMyCabinetPhoto(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteMyCabinetPhotoMutationResult = NonNullable<Awaited<ReturnType<typeof deleteMyCabinetPhoto>>>
+
+    export type DeleteMyCabinetPhotoMutationError = ErrorResponse
+
+
+    /**
+ * @summary Убрать моё фото
+ */
+export const useDeleteMyCabinetPhoto = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteMyCabinetPhoto>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteMyCabinetPhoto>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getDeleteMyCabinetPhotoMutationOptions(options), queryClient);
+    }
+
 export type getPortalLanguageResponse200 = {
   data: PortalLanguageDto
   status: 200
@@ -36206,6 +37968,244 @@ export const useAttachTransportReceipt = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getAttachTransportReceiptMutationOptions(options), queryClient);
+    }
+
+export type setDraftLineTransferResponse200 = {
+  data: DraftLinePlanDto[]
+  status: 200
+}
+
+export type setDraftLineTransferResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setDraftLineTransferResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setDraftLineTransferResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setDraftLineTransferResponseSuccess = (setDraftLineTransferResponse200) & {
+  headers: Headers;
+};
+export type setDraftLineTransferResponseError = (setDraftLineTransferResponse400 | setDraftLineTransferResponse404 | setDraftLineTransferResponse500) & {
+  headers: Headers;
+};
+
+export type setDraftLineTransferResponse = (setDraftLineTransferResponseSuccess | setDraftLineTransferResponseError)
+
+export const getSetDraftLineTransferUrl = (id: string,
+    lineId: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/lines/${lineId}/transfer`
+}
+
+/**
+ * Менеджер меняет подсказку системы: склады-источники, количество в штуках и ориентировочную дату. Источник — не местный склад точки заявки и не в архиве; всего — не больше, чем не хватает на местных складах. Выбор действует, пока не изменилось количество строки.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Режим «Филиалы», на местном складе точки 5, на другом 10, строка 8.
+ * 2. `PUT` с `{"sources":[{"warehouseId":"…","quantity":3,"eta":"2026-12-20"}]}` — 200, в `GET /api/drafts/{id}/stock` у строки `TRANSFER` с `chosen = true`.
+ * 3. Негативный 400 `DRAFT_TRANSFER_TOO_MUCH`: 4 при нехватке 3; 400 `DRAFT_TRANSFER_SOURCE_LOCAL`: местный склад.
+ * @summary Откуда везти недостающее по строке заявки
+ */
+export const setDraftLineTransfer = async (id: string,
+    lineId: string,
+    setDraftLineTransferRequest: SetDraftLineTransferRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setDraftLineTransferResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setDraftLineTransferResponse>(getSetDraftLineTransferUrl(id,lineId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setDraftLineTransferRequest)
+  }
+);}
+
+
+
+
+
+export const getSetDraftLineTransferMutationKey = () => ['setDraftLineTransfer'] as const;
+
+export const getSetDraftLineTransferMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDraftLineTransfer>>, TError,SetDraftLineTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setDraftLineTransfer>>, TError,SetDraftLineTransferMutationVariables, TContext> => {
+
+const mutationKey = getSetDraftLineTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setDraftLineTransfer>>, SetDraftLineTransferMutationVariables> = (props) => {
+          const {id,lineId,data} = props ?? {};
+
+          return  setDraftLineTransfer(id,lineId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetDraftLineTransferMutationResult = NonNullable<Awaited<ReturnType<typeof setDraftLineTransfer>>>
+    export type SetDraftLineTransferMutationBody = SetDraftLineTransferRequest
+    export type SetDraftLineTransferMutationError = ErrorResponse
+    export type SetDraftLineTransferMutationVariables = {id: string;lineId: string;data: SetDraftLineTransferRequest}
+
+    /**
+ * @summary Откуда везти недостающее по строке заявки
+ */
+export const useSetDraftLineTransfer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDraftLineTransfer>>, TError,SetDraftLineTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setDraftLineTransfer>>,
+        TError,
+        SetDraftLineTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetDraftLineTransferMutationOptions(options), queryClient);
+    }
+
+export type clearDraftLineTransferResponse204 = {
+  data: void
+  status: 204
+}
+
+export type clearDraftLineTransferResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type clearDraftLineTransferResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type clearDraftLineTransferResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type clearDraftLineTransferResponseSuccess = (clearDraftLineTransferResponse204) & {
+  headers: Headers;
+};
+export type clearDraftLineTransferResponseError = (clearDraftLineTransferResponse400 | clearDraftLineTransferResponse404 | clearDraftLineTransferResponse500) & {
+  headers: Headers;
+};
+
+export type clearDraftLineTransferResponse = (clearDraftLineTransferResponseSuccess | clearDraftLineTransferResponseError)
+
+export const getClearDraftLineTransferUrl = (id: string,
+    lineId: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/lines/${lineId}/transfer`
+}
+
+/**
+ * Строка остаётся с местным остатком и нехваткой — решает менеджер. Правка количества строки возвращает подсказку системы.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `DELETE` — 204, в `GET /api/drafts/{id}/stock` у строки `SHORTAGE` вместо `TRANSFER`.
+ * 2. Негативный 404 `DRAFT_LINE_NOT_FOUND`: случайная строка.
+ * @summary Не везти недостающее по строке заявки
+ */
+export const clearDraftLineTransfer = async (id: string,
+    lineId: string, options?: Parameters<typeof apiRequest>[1]): Promise<clearDraftLineTransferResponse> => {
+
+  return apiRequest<clearDraftLineTransferResponse>(getClearDraftLineTransferUrl(id,lineId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getClearDraftLineTransferMutationKey = () => ['clearDraftLineTransfer'] as const;
+
+export const getClearDraftLineTransferMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearDraftLineTransfer>>, TError,ClearDraftLineTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof clearDraftLineTransfer>>, TError,ClearDraftLineTransferMutationVariables, TContext> => {
+
+const mutationKey = getClearDraftLineTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof clearDraftLineTransfer>>, ClearDraftLineTransferMutationVariables> = (props) => {
+          const {id,lineId} = props ?? {};
+
+          return  clearDraftLineTransfer(id,lineId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ClearDraftLineTransferMutationResult = NonNullable<Awaited<ReturnType<typeof clearDraftLineTransfer>>>
+
+    export type ClearDraftLineTransferMutationError = ErrorResponse
+    export type ClearDraftLineTransferMutationVariables = {id: string;lineId: string}
+
+    /**
+ * @summary Не везти недостающее по строке заявки
+ */
+export const useClearDraftLineTransfer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof clearDraftLineTransfer>>, TError,ClearDraftLineTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof clearDraftLineTransfer>>,
+        TError,
+        ClearDraftLineTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getClearDraftLineTransferMutationOptions(options), queryClient);
     }
 
 export type updatePickupPointResponse200 = {
@@ -40180,6 +42180,121 @@ export const useUpdateSectionEntry = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getUpdateSectionEntryMutationOptions(options), queryClient);
+    }
+
+export type deleteSectionEntryResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteSectionEntryResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteSectionEntryResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteSectionEntryResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteSectionEntryResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deleteSectionEntryResponseSuccess = (deleteSectionEntryResponse204) & {
+  headers: Headers;
+};
+export type deleteSectionEntryResponseError = (deleteSectionEntryResponse400 | deleteSectionEntryResponse404 | deleteSectionEntryResponse409 | deleteSectionEntryResponse500) & {
+  headers: Headers;
+};
+
+export type deleteSectionEntryResponse = (deleteSectionEntryResponseSuccess | deleteSectionEntryResponseError)
+
+export const getDeleteSectionEntryUrl = (id: string,) => {
+
+
+
+
+  return `/api/catalog/section-dictionary/${id}`
+}
+
+/**
+ * Для опечаток и лишних названий: только строка, которой нет в каталоге и нет подразделов. Раздел, удалённый в последние 15 минут, тоже держит строку — его ещё можно вернуть.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Под администратором (`77010000101`) добавить «Юбкии» (`createSectionEntry`), удалить — 204, строки нет.
+ * 2. Негативный 409 `CATALOG_SECTION_ENTRY_PLACED`: строка, разложенная в каталог.
+ * 3. Негативный 403: под менеджером (`77010000102`).
+ * @summary Удалить название из справочника
+ */
+export const deleteSectionEntry = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<deleteSectionEntryResponse> => {
+
+  return apiRequest<deleteSectionEntryResponse>(getDeleteSectionEntryUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSectionEntryMutationKey = () => ['deleteSectionEntry'] as const;
+
+export const getDeleteSectionEntryMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSectionEntry>>, TError,DeleteSectionEntryMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSectionEntry>>, TError,DeleteSectionEntryMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSectionEntryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSectionEntry>>, DeleteSectionEntryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSectionEntry(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSectionEntryMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSectionEntry>>>
+
+    export type DeleteSectionEntryMutationError = ErrorResponse
+    export type DeleteSectionEntryMutationVariables = {id: string}
+
+    /**
+ * @summary Удалить название из справочника
+ */
+export const useDeleteSectionEntry = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSectionEntry>>, TError,DeleteSectionEntryMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSectionEntry>>,
+        TError,
+        DeleteSectionEntryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSectionEntryMutationOptions(options), queryClient);
     }
 
 export type setSectionEntryImageResponse200 = {
@@ -45813,6 +47928,252 @@ export const useCreateRole = <TError = ErrorResponse,
       return useMutation(getCreateRoleMutationOptions(options), queryClient);
     }
 
+export type deleteTestFilesResponse200 = {
+  data: TestFilesDeletedDto
+  status: 200
+}
+
+export type deleteTestFilesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteTestFilesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteTestFilesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deleteTestFilesResponseSuccess = (deleteTestFilesResponse200) & {
+  headers: Headers;
+};
+export type deleteTestFilesResponseError = (deleteTestFilesResponse400 | deleteTestFilesResponse404 | deleteTestFilesResponse500) & {
+  headers: Headers;
+};
+
+export type deleteTestFilesResponse = (deleteTestFilesResponseSuccess | deleteTestFilesResponseError)
+
+export const getDeleteTestFilesUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/test-files/delete`
+}
+
+/**
+ * Удаляет объекты бакета, на которые не ссылается ни одна запись. Используемые и ключи вне `test/` пропускаются (`skipped`): используемый файл удаляют в его форме или удалением тестового арендатора. Файл каталога уходит и из кеша CDN.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Ключ сироты — `deleted: 1`, в списке его больше нет.
+ * 2. Ключ используемого файла — `skipped: 1`, файл на месте.
+ * @summary Удалить тестовые файлы-сироты
+ */
+export const deleteTestFiles = async (testFilesDeleteRequest: TestFilesDeleteRequest, options?: Parameters<typeof apiRequest>[1]): Promise<deleteTestFilesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<deleteTestFilesResponse>(getDeleteTestFilesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(testFilesDeleteRequest)
+  }
+);}
+
+
+
+
+
+export const getDeleteTestFilesMutationKey = () => ['deleteTestFiles'] as const;
+
+export const getDeleteTestFilesMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTestFiles>>, TError,DeleteTestFilesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteTestFiles>>, TError,DeleteTestFilesMutationVariables, TContext> => {
+
+const mutationKey = getDeleteTestFilesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteTestFiles>>, DeleteTestFilesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  deleteTestFiles(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteTestFilesMutationResult = NonNullable<Awaited<ReturnType<typeof deleteTestFiles>>>
+    export type DeleteTestFilesMutationBody = TestFilesDeleteRequest
+    export type DeleteTestFilesMutationError = ErrorResponse
+    export type DeleteTestFilesMutationVariables = {data: TestFilesDeleteRequest}
+
+    /**
+ * @summary Удалить тестовые файлы-сироты
+ */
+export const useDeleteTestFiles = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteTestFiles>>, TError,DeleteTestFilesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteTestFiles>>,
+        TError,
+        DeleteTestFilesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteTestFilesMutationOptions(options), queryClient);
+    }
+
+export type forgetBrokenTestFilesResponse200 = {
+  data: TestFilesDeletedDto
+  status: 200
+}
+
+export type forgetBrokenTestFilesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type forgetBrokenTestFilesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type forgetBrokenTestFilesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type forgetBrokenTestFilesResponseSuccess = (forgetBrokenTestFilesResponse200) & {
+  headers: Headers;
+};
+export type forgetBrokenTestFilesResponseError = (forgetBrokenTestFilesResponse400 | forgetBrokenTestFilesResponse404 | forgetBrokenTestFilesResponse500) & {
+  headers: Headers;
+};
+
+export type forgetBrokenTestFilesResponse = (forgetBrokenTestFilesResponseSuccess | forgetBrokenTestFilesResponseError)
+
+export const getForgetBrokenTestFilesUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/test-files/broken/forget`
+}
+
+/**
+ * Помечает удалёнными записи тестовых файлов, объекта которых в бакете нет. Запись с объектом на месте и запись настоящего файла пропускаются.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Удалить объект руками в консоли бакета — запись появляется в `broken`.
+ * 2. Снять её — `deleted: 1`, в `broken` её больше нет.
+ * @summary Снять битые записи тестовых файлов
+ */
+export const forgetBrokenTestFiles = async (forgetBrokenTestFilesBody: string[], options?: Parameters<typeof apiRequest>[1]): Promise<forgetBrokenTestFilesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<forgetBrokenTestFilesResponse>(getForgetBrokenTestFilesUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(forgetBrokenTestFilesBody)
+  }
+);}
+
+
+
+
+
+export const getForgetBrokenTestFilesMutationKey = () => ['forgetBrokenTestFiles'] as const;
+
+export const getForgetBrokenTestFilesMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgetBrokenTestFiles>>, TError,ForgetBrokenTestFilesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof forgetBrokenTestFiles>>, TError,ForgetBrokenTestFilesMutationVariables, TContext> => {
+
+const mutationKey = getForgetBrokenTestFilesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof forgetBrokenTestFiles>>, ForgetBrokenTestFilesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  forgetBrokenTestFiles(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ForgetBrokenTestFilesMutationResult = NonNullable<Awaited<ReturnType<typeof forgetBrokenTestFiles>>>
+    export type ForgetBrokenTestFilesMutationBody = string[]
+    export type ForgetBrokenTestFilesMutationError = ErrorResponse
+    export type ForgetBrokenTestFilesMutationVariables = {data: string[]}
+
+    /**
+ * @summary Снять битые записи тестовых файлов
+ */
+export const useForgetBrokenTestFiles = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof forgetBrokenTestFiles>>, TError,ForgetBrokenTestFilesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof forgetBrokenTestFiles>>,
+        TError,
+        ForgetBrokenTestFilesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getForgetBrokenTestFilesMutationOptions(options), queryClient);
+    }
+
 export type listPlatformTenantsResponse200 = {
   data: PlatformTenantDto[]
   status: 200
@@ -47255,6 +49616,674 @@ export const usePublishNews = <TError = ErrorResponse | NewsDto,
         TContext
       > => {
       return useMutation(getPublishNewsMutationOptions(options), queryClient);
+    }
+
+export type listPlatformExpensesResponse200 = {
+  data: PlatformExpenseDto[]
+  status: 200
+}
+
+export type listPlatformExpensesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listPlatformExpensesResponse403 = {
+  data: PlatformExpenseDto[]
+  status: 403
+}
+
+export type listPlatformExpensesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listPlatformExpensesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listPlatformExpensesResponseSuccess = (listPlatformExpensesResponse200) & {
+  headers: Headers;
+};
+export type listPlatformExpensesResponseError = (listPlatformExpensesResponse400 | listPlatformExpensesResponse403 | listPlatformExpensesResponse404 | listPlatformExpensesResponse500) & {
+  headers: Headers;
+};
+
+export type listPlatformExpensesResponse = (listPlatformExpensesResponseSuccess | listPlatformExpensesResponseError)
+
+export const getListPlatformExpensesUrl = (params?: ListPlatformExpensesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tenant/platform/expenses?${stringifiedParams}` : `/api/tenant/platform/expenses`
+}
+
+/**
+ * Сервисы, ближайшая оплата первой. `archived=true` — снятые с учёта.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Завести сервис — он в списке.
+ * 2. Отправить его в архив — пропал из списка, есть в `?archived=true`.
+ * 3. Негативный 403: сотрудником арендатора.
+ * @summary Сервисы платформы
+ */
+export const listPlatformExpenses = async (params?: ListPlatformExpensesParams, options?: Parameters<typeof apiRequest>[1]): Promise<listPlatformExpensesResponse> => {
+
+  return apiRequest<listPlatformExpensesResponse>(getListPlatformExpensesUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPlatformExpensesQueryKey = (params?: ListPlatformExpensesParams,) => {
+    return [
+    `/api/tenant/platform/expenses`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListPlatformExpensesQueryOptions = <TData = Awaited<ReturnType<typeof listPlatformExpenses>>, TError = ErrorResponse | PlatformExpenseDto[]>(params?: ListPlatformExpensesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpenses>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPlatformExpensesQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlatformExpenses>>> = ({ signal }) => listPlatformExpenses(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpenses>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPlatformExpensesQueryResult = NonNullable<Awaited<ReturnType<typeof listPlatformExpenses>>>
+export type ListPlatformExpensesQueryError = ErrorResponse | PlatformExpenseDto[]
+
+
+export function useListPlatformExpenses<TData = Awaited<ReturnType<typeof listPlatformExpenses>>, TError = ErrorResponse | PlatformExpenseDto[]>(
+ params: undefined |  ListPlatformExpensesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpenses>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformExpenses>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformExpenses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPlatformExpenses<TData = Awaited<ReturnType<typeof listPlatformExpenses>>, TError = ErrorResponse | PlatformExpenseDto[]>(
+ params?: ListPlatformExpensesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpenses>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformExpenses>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformExpenses>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPlatformExpenses<TData = Awaited<ReturnType<typeof listPlatformExpenses>>, TError = ErrorResponse | PlatformExpenseDto[]>(
+ params?: ListPlatformExpensesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpenses>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Сервисы платформы
+ */
+
+export function useListPlatformExpenses<TData = Awaited<ReturnType<typeof listPlatformExpenses>>, TError = ErrorResponse | PlatformExpenseDto[]>(
+ params?: ListPlatformExpensesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpenses>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPlatformExpensesQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createPlatformExpenseResponse200 = {
+  data: PlatformExpenseDto
+  status: 200
+}
+
+export type createPlatformExpenseResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createPlatformExpenseResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createPlatformExpenseResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type createPlatformExpenseResponseSuccess = (createPlatformExpenseResponse200) & {
+  headers: Headers;
+};
+export type createPlatformExpenseResponseError = (createPlatformExpenseResponse400 | createPlatformExpenseResponse404 | createPlatformExpenseResponse500) & {
+  headers: Headers;
+};
+
+export type createPlatformExpenseResponse = (createPlatformExpenseResponseSuccess | createPlatformExpenseResponseError)
+
+export const getCreatePlatformExpenseUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/expenses`
+}
+
+/**
+ * Сумма — в валюте счёта; ссылка необязательна: оплаты бывают и вне онлайн-сервисов.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"name":"Cloudflare Pro","provider":"Cloudflare","amount":20,"currency":"USD","period":"MONTH","nextDueDate":"2026-12-12","url":"https://dash.cloudflare.com"}` — 200.
+ * 2. Негативный 400: `"url":"ftp://x"`, `"currency":"usd"` или `"amount":0`.
+ * @summary Завести сервис
+ */
+export const createPlatformExpense = async (savePlatformExpenseRequest: SavePlatformExpenseRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createPlatformExpenseResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<createPlatformExpenseResponse>(getCreatePlatformExpenseUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(savePlatformExpenseRequest)
+  }
+);}
+
+
+
+
+
+export const getCreatePlatformExpenseMutationKey = () => ['createPlatformExpense'] as const;
+
+export const getCreatePlatformExpenseMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPlatformExpense>>, TError,CreatePlatformExpenseMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPlatformExpense>>, TError,CreatePlatformExpenseMutationVariables, TContext> => {
+
+const mutationKey = getCreatePlatformExpenseMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPlatformExpense>>, CreatePlatformExpenseMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPlatformExpense(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePlatformExpenseMutationResult = NonNullable<Awaited<ReturnType<typeof createPlatformExpense>>>
+    export type CreatePlatformExpenseMutationBody = SavePlatformExpenseRequest
+    export type CreatePlatformExpenseMutationError = ErrorResponse
+    export type CreatePlatformExpenseMutationVariables = {data: SavePlatformExpenseRequest}
+
+    /**
+ * @summary Завести сервис
+ */
+export const useCreatePlatformExpense = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPlatformExpense>>, TError,CreatePlatformExpenseMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPlatformExpense>>,
+        TError,
+        CreatePlatformExpenseMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePlatformExpenseMutationOptions(options), queryClient);
+    }
+
+export type listPlatformExpensePaymentsResponse200 = {
+  data: ExpensePaymentDto[]
+  status: 200
+}
+
+export type listPlatformExpensePaymentsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listPlatformExpensePaymentsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listPlatformExpensePaymentsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listPlatformExpensePaymentsResponseSuccess = (listPlatformExpensePaymentsResponse200) & {
+  headers: Headers;
+};
+export type listPlatformExpensePaymentsResponseError = (listPlatformExpensePaymentsResponse400 | listPlatformExpensePaymentsResponse404 | listPlatformExpensePaymentsResponse500) & {
+  headers: Headers;
+};
+
+export type listPlatformExpensePaymentsResponse = (listPlatformExpensePaymentsResponseSuccess | listPlatformExpensePaymentsResponseError)
+
+export const getListPlatformExpensePaymentsUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}/payments`
+}
+
+/**
+ * История фактических оплат, новые сверху.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Отметить оплату — она в списке с `dueDate`, за какую дату внесена.
+ * 2. Негативный 404: чужой идентификатор.
+ * @summary Оплаты сервиса
+ */
+export const listPlatformExpensePayments = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<listPlatformExpensePaymentsResponse> => {
+
+  return apiRequest<listPlatformExpensePaymentsResponse>(getListPlatformExpensePaymentsUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListPlatformExpensePaymentsQueryKey = (id: string,) => {
+    return [
+    `/api/tenant/platform/expenses/${id}/payments`
+    ] as const;
+    }
+
+
+export const getListPlatformExpensePaymentsQueryOptions = <TData = Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListPlatformExpensePaymentsQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listPlatformExpensePayments>>> = ({ signal }) => listPlatformExpensePayments(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListPlatformExpensePaymentsQueryResult = NonNullable<Awaited<ReturnType<typeof listPlatformExpensePayments>>>
+export type ListPlatformExpensePaymentsQueryError = ErrorResponse
+
+
+export function useListPlatformExpensePayments<TData = Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformExpensePayments>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformExpensePayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPlatformExpensePayments<TData = Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listPlatformExpensePayments>>,
+          TError,
+          Awaited<ReturnType<typeof listPlatformExpensePayments>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListPlatformExpensePayments<TData = Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Оплаты сервиса
+ */
+
+export function useListPlatformExpensePayments<TData = Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listPlatformExpensePayments>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListPlatformExpensePaymentsQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type markPlatformExpensePaidResponse200 = {
+  data: PlatformExpenseDto
+  status: 200
+}
+
+export type markPlatformExpensePaidResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type markPlatformExpensePaidResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type markPlatformExpensePaidResponse409 = {
+  data: PlatformExpenseDto
+  status: 409
+}
+
+export type markPlatformExpensePaidResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type markPlatformExpensePaidResponseSuccess = (markPlatformExpensePaidResponse200) & {
+  headers: Headers;
+};
+export type markPlatformExpensePaidResponseError = (markPlatformExpensePaidResponse400 | markPlatformExpensePaidResponse404 | markPlatformExpensePaidResponse409 | markPlatformExpensePaidResponse500) & {
+  headers: Headers;
+};
+
+export type markPlatformExpensePaidResponse = (markPlatformExpensePaidResponseSuccess | markPlatformExpensePaidResponseError)
+
+export const getMarkPlatformExpensePaidUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}/payments`
+}
+
+/**
+ * Записывает, сколько фактически списал банк (после своей конвертации), и переносит дату следующей оплаты на `periods` месяцев или лет вперёд (по умолчанию на один). Напоминание придёт уже к новой дате.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"paidOn":"2026-12-08","amount":10340,"currency":"KZT"}` — 200, `nextDueDate` сдвинута.
+ * 2. С `"periods":3` у помесячного сервиса — `nextDueDate` на три месяца вперёд, `paidUntil` — день до неё.
+ * 3. Негативный 409: сервис в архиве.
+ * @summary Отметить оплату
+ */
+export const markPlatformExpensePaid = async (id: string,
+    markExpensePaidRequest: MarkExpensePaidRequest, options?: Parameters<typeof apiRequest>[1]): Promise<markPlatformExpensePaidResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<markPlatformExpensePaidResponse>(getMarkPlatformExpensePaidUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(markExpensePaidRequest)
+  }
+);}
+
+
+
+
+
+export const getMarkPlatformExpensePaidMutationKey = () => ['markPlatformExpensePaid'] as const;
+
+export const getMarkPlatformExpensePaidMutationOptions = <TError = ErrorResponse | PlatformExpenseDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPlatformExpensePaid>>, TError,MarkPlatformExpensePaidMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof markPlatformExpensePaid>>, TError,MarkPlatformExpensePaidMutationVariables, TContext> => {
+
+const mutationKey = getMarkPlatformExpensePaidMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof markPlatformExpensePaid>>, MarkPlatformExpensePaidMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  markPlatformExpensePaid(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type MarkPlatformExpensePaidMutationResult = NonNullable<Awaited<ReturnType<typeof markPlatformExpensePaid>>>
+    export type MarkPlatformExpensePaidMutationBody = MarkExpensePaidRequest
+    export type MarkPlatformExpensePaidMutationError = ErrorResponse | PlatformExpenseDto
+    export type MarkPlatformExpensePaidMutationVariables = {id: string;data: MarkExpensePaidRequest}
+
+    /**
+ * @summary Отметить оплату
+ */
+export const useMarkPlatformExpensePaid = <TError = ErrorResponse | PlatformExpenseDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof markPlatformExpensePaid>>, TError,MarkPlatformExpensePaidMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof markPlatformExpensePaid>>,
+        TError,
+        MarkPlatformExpensePaidMutationVariables,
+        TContext
+      > => {
+      return useMutation(getMarkPlatformExpensePaidMutationOptions(options), queryClient);
+    }
+
+export type addPastPlatformExpensePaymentResponse200 = {
+  data: PlatformExpenseDto
+  status: 200
+}
+
+export type addPastPlatformExpensePaymentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type addPastPlatformExpensePaymentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type addPastPlatformExpensePaymentResponse409 = {
+  data: PlatformExpenseDto
+  status: 409
+}
+
+export type addPastPlatformExpensePaymentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type addPastPlatformExpensePaymentResponseSuccess = (addPastPlatformExpensePaymentResponse200) & {
+  headers: Headers;
+};
+export type addPastPlatformExpensePaymentResponseError = (addPastPlatformExpensePaymentResponse400 | addPastPlatformExpensePaymentResponse404 | addPastPlatformExpensePaymentResponse409 | addPastPlatformExpensePaymentResponse500) & {
+  headers: Headers;
+};
+
+export type addPastPlatformExpensePaymentResponse = (addPastPlatformExpensePaymentResponseSuccess | addPastPlatformExpensePaymentResponseError)
+
+export const getAddPastPlatformExpensePaymentUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}/payments/past`
+}
+
+/**
+ * Запись за дату оплаты раньше следующей: оплачено (с датой, суммой и валютой списания) или пропущено. Дата следующей оплаты не меняется. Одна запись на период.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"dueDate":"2026-11-12","status":"UNPAID"}` — 200, `missed` вырос на 1.
+ * 2. Негативный 400: дата не раньше `nextDueDate` или PAID без суммы.
+ * 3. Негативный 409: за эту дату запись уже есть.
+ * @summary Внести прошлый период
+ */
+export const addPastPlatformExpensePayment = async (id: string,
+    addPastExpensePaymentRequest: AddPastExpensePaymentRequest, options?: Parameters<typeof apiRequest>[1]): Promise<addPastPlatformExpensePaymentResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<addPastPlatformExpensePaymentResponse>(getAddPastPlatformExpensePaymentUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(addPastExpensePaymentRequest)
+  }
+);}
+
+
+
+
+
+export const getAddPastPlatformExpensePaymentMutationKey = () => ['addPastPlatformExpensePayment'] as const;
+
+export const getAddPastPlatformExpensePaymentMutationOptions = <TError = ErrorResponse | PlatformExpenseDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPastPlatformExpensePayment>>, TError,AddPastPlatformExpensePaymentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof addPastPlatformExpensePayment>>, TError,AddPastPlatformExpensePaymentMutationVariables, TContext> => {
+
+const mutationKey = getAddPastPlatformExpensePaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof addPastPlatformExpensePayment>>, AddPastPlatformExpensePaymentMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  addPastPlatformExpensePayment(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AddPastPlatformExpensePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof addPastPlatformExpensePayment>>>
+    export type AddPastPlatformExpensePaymentMutationBody = AddPastExpensePaymentRequest
+    export type AddPastPlatformExpensePaymentMutationError = ErrorResponse | PlatformExpenseDto
+    export type AddPastPlatformExpensePaymentMutationVariables = {id: string;data: AddPastExpensePaymentRequest}
+
+    /**
+ * @summary Внести прошлый период
+ */
+export const useAddPastPlatformExpensePayment = <TError = ErrorResponse | PlatformExpenseDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof addPastPlatformExpensePayment>>, TError,AddPastPlatformExpensePaymentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof addPastPlatformExpensePayment>>,
+        TError,
+        AddPastPlatformExpensePaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAddPastPlatformExpensePaymentMutationOptions(options), queryClient);
     }
 
 export type markMyNewsReadResponse204 = {
@@ -49158,6 +52187,500 @@ export const useClearStorageUnit = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getClearStorageUnitMutationOptions(options), queryClient);
+    }
+
+export type shipTransferResponse204 = {
+  data: void
+  status: 204
+}
+
+export type shipTransferResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type shipTransferResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type shipTransferResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type shipTransferResponseSuccess = (shipTransferResponse204) & {
+  headers: Headers;
+};
+export type shipTransferResponseError = (shipTransferResponse400 | shipTransferResponse404 | shipTransferResponse500) & {
+  headers: Headers;
+};
+
+export type shipTransferResponse = (shipTransferResponseSuccess | shipTransferResponseError)
+
+export const getShipTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/stock/transfers/${id}/ship`
+}
+
+/**
+ * Кладовщик склада-источника: товар списан с источника и в пути, резерв источника снят. В режиме 1С — только состояние.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `POST /api/stock/transfers/{id}/ship` — 204, в списке `SHIPPED`.
+ * 2. Негативный 409 `STOCK_TRANSFER_STATE`: повторно; 404 `STOCK_TRANSFER_NOT_FOUND`: кладовщик другого склада.
+ * @summary Перемещение отправлено
+ */
+export const shipTransfer = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<shipTransferResponse> => {
+
+  return apiRequest<shipTransferResponse>(getShipTransferUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getShipTransferMutationKey = () => ['shipTransfer'] as const;
+
+export const getShipTransferMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shipTransfer>>, TError,ShipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof shipTransfer>>, TError,ShipTransferMutationVariables, TContext> => {
+
+const mutationKey = getShipTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof shipTransfer>>, ShipTransferMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  shipTransfer(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ShipTransferMutationResult = NonNullable<Awaited<ReturnType<typeof shipTransfer>>>
+
+    export type ShipTransferMutationError = ErrorResponse
+    export type ShipTransferMutationVariables = {id: string}
+
+    /**
+ * @summary Перемещение отправлено
+ */
+export const useShipTransfer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof shipTransfer>>, TError,ShipTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof shipTransfer>>,
+        TError,
+        ShipTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getShipTransferMutationOptions(options), queryClient);
+    }
+
+export type receiveTransferResponse204 = {
+  data: void
+  status: 204
+}
+
+export type receiveTransferResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type receiveTransferResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type receiveTransferResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type receiveTransferResponseSuccess = (receiveTransferResponse204) & {
+  headers: Headers;
+};
+export type receiveTransferResponseError = (receiveTransferResponse400 | receiveTransferResponse404 | receiveTransferResponse500) & {
+  headers: Headers;
+};
+
+export type receiveTransferResponse = (receiveTransferResponseSuccess | receiveTransferResponseError)
+
+export const getReceiveTransferUrl = (id: string,) => {
+
+
+
+
+  return `/api/stock/transfers/${id}/receive`
+}
+
+/**
+ * Кладовщик склада выдачи: товар в «Не размещено», резерв строки заказа — на складе выдачи. Принято меньше — разница списывается с причиной, менеджер получает новость. Пустое тело — принято всё.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `POST /api/stock/transfers/{id}/receive` с `{"lines":[{"lineId":"…","quantity":2,"reason":"Бой"}]}` — 204, состояние `RECEIVED`.
+ * 2. Негативный 400 `STOCK_TRANSFER_RECEIVED_TOO_MUCH`: больше отправленного.
+ * @summary Перемещение принято
+ */
+export const receiveTransfer = async (id: string,
+    receiveTransferRequest?: ReceiveTransferRequest, options?: Parameters<typeof apiRequest>[1]): Promise<receiveTransferResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<receiveTransferResponse>(getReceiveTransferUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(receiveTransferRequest)
+  }
+);}
+
+
+
+
+
+export const getReceiveTransferMutationKey = () => ['receiveTransfer'] as const;
+
+export const getReceiveTransferMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveTransfer>>, TError,ReceiveTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof receiveTransfer>>, TError,ReceiveTransferMutationVariables, TContext> => {
+
+const mutationKey = getReceiveTransferMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof receiveTransfer>>, ReceiveTransferMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  receiveTransfer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReceiveTransferMutationResult = NonNullable<Awaited<ReturnType<typeof receiveTransfer>>>
+    export type ReceiveTransferMutationBody = ReceiveTransferRequest | undefined
+    export type ReceiveTransferMutationError = ErrorResponse
+    export type ReceiveTransferMutationVariables = {id: string;data?: ReceiveTransferRequest}
+
+    /**
+ * @summary Перемещение принято
+ */
+export const useReceiveTransfer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof receiveTransfer>>, TError,ReceiveTransferMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof receiveTransfer>>,
+        TError,
+        ReceiveTransferMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReceiveTransferMutationOptions(options), queryClient);
+    }
+
+export type listSalePointsResponse200 = {
+  data: SalePointDto[]
+  status: 200
+}
+
+export type listSalePointsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listSalePointsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listSalePointsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listSalePointsResponseSuccess = (listSalePointsResponse200) & {
+  headers: Headers;
+};
+export type listSalePointsResponseError = (listSalePointsResponse400 | listSalePointsResponse404 | listSalePointsResponse500) & {
+  headers: Headers;
+};
+
+export type listSalePointsResponse = (listSalePointsResponseSuccess | listSalePointsResponseError)
+
+export const getListSalePointsUrl = () => {
+
+
+
+
+  return `/api/stock/sale-points`
+}
+
+/**
+ * Магазины, где покупают клиенты: город, менеджеры, вид цен и местные склады в порядке поиска товара. Первое обращение заводит точку по умолчанию.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти сотрудником с правом «Склад» на просмотр.
+ * 2. `GET /api/stock/sale-points` — 200, есть точка с `isDefault: true`.
+ * @summary Точки продаж арендатора
+ */
+export const listSalePoints = async ( options?: Parameters<typeof apiRequest>[1]): Promise<listSalePointsResponse> => {
+
+  return apiRequest<listSalePointsResponse>(getListSalePointsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSalePointsQueryKey = () => {
+    return [
+    `/api/stock/sale-points`
+    ] as const;
+    }
+
+
+export const getListSalePointsQueryOptions = <TData = Awaited<ReturnType<typeof listSalePoints>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalePoints>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSalePointsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSalePoints>>> = ({ signal }) => listSalePoints({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSalePoints>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSalePointsQueryResult = NonNullable<Awaited<ReturnType<typeof listSalePoints>>>
+export type ListSalePointsQueryError = ErrorResponse
+
+
+export function useListSalePoints<TData = Awaited<ReturnType<typeof listSalePoints>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalePoints>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalePoints>>,
+          TError,
+          Awaited<ReturnType<typeof listSalePoints>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalePoints<TData = Awaited<ReturnType<typeof listSalePoints>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalePoints>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSalePoints>>,
+          TError,
+          Awaited<ReturnType<typeof listSalePoints>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSalePoints<TData = Awaited<ReturnType<typeof listSalePoints>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalePoints>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Точки продаж арендатора
+ */
+
+export function useListSalePoints<TData = Awaited<ReturnType<typeof listSalePoints>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSalePoints>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSalePointsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createSalePointResponse200 = {
+  data: SalePointDto
+  status: 200
+}
+
+export type createSalePointResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createSalePointResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createSalePointResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type createSalePointResponseSuccess = (createSalePointResponse200) & {
+  headers: Headers;
+};
+export type createSalePointResponseError = (createSalePointResponse400 | createSalePointResponse404 | createSalePointResponse500) & {
+  headers: Headers;
+};
+
+export type createSalePointResponse = (createSalePointResponseSuccess | createSalePointResponseError)
+
+export const getCreateSalePointUrl = () => {
+
+
+
+
+  return `/api/stock/sale-points`
+}
+
+/**
+ * Склады точки — в порядке поиска товара; один склад может быть у нескольких точек. Точка «по умолчанию» снимает признак с прежней.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти администратором.
+ * 2. `POST` `{"name":"Магазин на Абая","warehouseIds":["<id склада>"],"isDefault":false,"archived":false}` — 200, `warehouseIds` как отправлены.
+ * 3. Негативный 404 `STOCK_WAREHOUSE_NOT_FOUND`: случайный id склада.
+ * 4. Негативный 403 `STOCK_ADMIN_ONLY`: сотрудником без прав администратора.
+ * @summary Добавить точку продаж (администратор)
+ */
+export const createSalePoint = async (saveSalePointRequest: SaveSalePointRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createSalePointResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<createSalePointResponse>(getCreateSalePointUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveSalePointRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateSalePointMutationKey = () => ['createSalePoint'] as const;
+
+export const getCreateSalePointMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSalePoint>>, TError,CreateSalePointMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSalePoint>>, TError,CreateSalePointMutationVariables, TContext> => {
+
+const mutationKey = getCreateSalePointMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSalePoint>>, CreateSalePointMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSalePoint(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSalePointMutationResult = NonNullable<Awaited<ReturnType<typeof createSalePoint>>>
+    export type CreateSalePointMutationBody = SaveSalePointRequest
+    export type CreateSalePointMutationError = ErrorResponse
+    export type CreateSalePointMutationVariables = {data: SaveSalePointRequest}
+
+    /**
+ * @summary Добавить точку продаж (администратор)
+ */
+export const useCreateSalePoint = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSalePoint>>, TError,CreateSalePointMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSalePoint>>,
+        TError,
+        CreateSalePointMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSalePointMutationOptions(options), queryClient);
     }
 
 export type listItemReceiptsResponse200 = {
@@ -78325,6 +81848,128 @@ export const useCreateCatalogCategory = <TError = ErrorResponse,
       return useMutation(getCreateCatalogCategoryMutationOptions(options), queryClient);
     }
 
+export type restoreCatalogCategoryResponse204 = {
+  data: void
+  status: 204
+}
+
+export type restoreCatalogCategoryResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type restoreCatalogCategoryResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type restoreCatalogCategoryResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type restoreCatalogCategoryResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type restoreCatalogCategoryResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type restoreCatalogCategoryResponseSuccess = (restoreCatalogCategoryResponse204) & {
+  headers: Headers;
+};
+export type restoreCatalogCategoryResponseError = (restoreCatalogCategoryResponse400 | restoreCatalogCategoryResponse403 | restoreCatalogCategoryResponse404 | restoreCatalogCategoryResponse409 | restoreCatalogCategoryResponse500) & {
+  headers: Headers;
+};
+
+export type restoreCatalogCategoryResponse = (restoreCatalogCategoryResponseSuccess | restoreCatalogCategoryResponseError)
+
+export const getRestoreCatalogCategoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/catalog/categories/${id}/restore`
+}
+
+/**
+ * Кнопка «Отменить» после удаления раздела: раздел, удалённые вместе с ним подразделы и товары, оставшиеся из-за удаления без раздела, возвращаются на место. Товар, который за это время положили в другой раздел, остаётся там. Работает 15 минут после удаления; живой раздел — 204 без изменений.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти администратором (`77010000101`), положить в раздел два товара.
+ * 2. Удалить раздел (`DELETE /api/catalog/categories/{id}`) — товары без раздела.
+ * 3. `POST /api/catalog/categories/{id}/restore` — 204, раздел снова в дереве, товары в нём.
+ * 4. Негативный 409: через 15 минут после удаления — «вернуть можно только в течение 15 минут».
+ * 5. Негативный 403: тот же запрос под менеджером (`77010000102`).
+ * @summary Вернуть удалённый раздел
+ */
+export const restoreCatalogCategory = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<restoreCatalogCategoryResponse> => {
+
+  return apiRequest<restoreCatalogCategoryResponse>(getRestoreCatalogCategoryUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestoreCatalogCategoryMutationKey = () => ['restoreCatalogCategory'] as const;
+
+export const getRestoreCatalogCategoryMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreCatalogCategory>>, TError,RestoreCatalogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreCatalogCategory>>, TError,RestoreCatalogCategoryMutationVariables, TContext> => {
+
+const mutationKey = getRestoreCatalogCategoryMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreCatalogCategory>>, RestoreCatalogCategoryMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreCatalogCategory(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreCatalogCategoryMutationResult = NonNullable<Awaited<ReturnType<typeof restoreCatalogCategory>>>
+
+    export type RestoreCatalogCategoryMutationError = ErrorResponse
+    export type RestoreCatalogCategoryMutationVariables = {id: string}
+
+    /**
+ * @summary Вернуть удалённый раздел
+ */
+export const useRestoreCatalogCategory = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreCatalogCategory>>, TError,RestoreCatalogCategoryMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreCatalogCategory>>,
+        TError,
+        RestoreCatalogCategoryMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreCatalogCategoryMutationOptions(options), queryClient);
+    }
+
 export type getCategoryFieldsResponse200 = {
   data: FieldDefinitionDto[]
   status: 200
@@ -81624,6 +85269,147 @@ export function useListSections<TData = Awaited<ReturnType<typeof listSections>>
 
 
 
+export type listTestFilesResponse200 = {
+  data: TestFilesDto
+  status: 200
+}
+
+export type listTestFilesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listTestFilesResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type listTestFilesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listTestFilesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listTestFilesResponseSuccess = (listTestFilesResponse200) & {
+  headers: Headers;
+};
+export type listTestFilesResponseError = (listTestFilesResponse400 | listTestFilesResponse403 | listTestFilesResponse404 | listTestFilesResponse500) & {
+  headers: Headers;
+};
+
+export type listTestFilesResponse = (listTestFilesResponseSuccess | listTestFilesResponseError)
+
+export const getListTestFilesUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/test-files`
+}
+
+/**
+ * Объекты под `test/` трёх бакетов (каталог, фото людей, обмен) с размером, датой, арендатором и состоянием: `USED` — на файл ссылается запись, `ORPHAN` — записи нет. Плюс `broken` — записи тестовых файлов, объекта которых в бакете нет. Под `test/` лежат файлы тестовых арендаторов, на машине разработчика — все. До 5000 объектов на бакет, больше — `truncated: true`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Тестовому арендатору загрузить фото — в списке строка `USED` с его `fileId`.
+ * 2. Токен сотрудника арендатора — 403.
+ * @summary Тестовые файлы
+ */
+export const listTestFiles = async ( options?: Parameters<typeof apiRequest>[1]): Promise<listTestFilesResponse> => {
+
+  return apiRequest<listTestFilesResponse>(getListTestFilesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTestFilesQueryKey = () => {
+    return [
+    `/api/tenant/platform/test-files`
+    ] as const;
+    }
+
+
+export const getListTestFilesQueryOptions = <TData = Awaited<ReturnType<typeof listTestFiles>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestFiles>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTestFilesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTestFiles>>> = ({ signal }) => listTestFiles({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTestFiles>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTestFilesQueryResult = NonNullable<Awaited<ReturnType<typeof listTestFiles>>>
+export type ListTestFilesQueryError = ErrorResponse
+
+
+export function useListTestFiles<TData = Awaited<ReturnType<typeof listTestFiles>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestFiles>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTestFiles>>,
+          TError,
+          Awaited<ReturnType<typeof listTestFiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTestFiles<TData = Awaited<ReturnType<typeof listTestFiles>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestFiles>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTestFiles>>,
+          TError,
+          Awaited<ReturnType<typeof listTestFiles>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTestFiles<TData = Awaited<ReturnType<typeof listTestFiles>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestFiles>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Тестовые файлы
+ */
+
+export function useListTestFiles<TData = Awaited<ReturnType<typeof listTestFiles>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTestFiles>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTestFilesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getPlatformTenantSubscriptionResponse200 = {
   data: SubscriptionDto
   status: 200
@@ -82451,6 +86237,151 @@ export function useGetPlatformFeedback<TData = Awaited<ReturnType<typeof getPlat
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPlatformFeedbackQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPlatformExpenseSummaryResponse200 = {
+  data: ExpenseSummaryDto
+  status: 200
+}
+
+export type getPlatformExpenseSummaryResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformExpenseSummaryResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformExpenseSummaryResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformExpenseSummaryResponseSuccess = (getPlatformExpenseSummaryResponse200) & {
+  headers: Headers;
+};
+export type getPlatformExpenseSummaryResponseError = (getPlatformExpenseSummaryResponse400 | getPlatformExpenseSummaryResponse404 | getPlatformExpenseSummaryResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformExpenseSummaryResponse = (getPlatformExpenseSummaryResponseSuccess | getPlatformExpenseSummaryResponseError)
+
+export const getGetPlatformExpenseSummaryUrl = (params: GetPlatformExpenseSummaryParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tenant/platform/expenses/summary?${stringifiedParams}` : `/api/tenant/platform/expenses/summary`
+}
+
+/**
+ * `planned` — начислено: периоды сервисов, начинающиеся в выбранном периоде (оплаченные — суммой списания, неоплаченные и будущие — по тарифу). `remaining` — осталось оплатить: неоплаченные из них, а если период включает сегодня, то и просрочка за более ранние. `paid` — фактически списано, по дате оплаты; `months` — то же по месяцам. Каждая валюта — отдельной строкой, без пересчёта. `provider` и `expenseId` сужают итоги до поставщика или одного сервиса.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сервисы на 20 USD и 6000 KZT в этом месяце — `planned` и `remaining` из двух строк, KZT и USD.
+ * 2. Отметить оплату 10340 KZT — она в `paid`, `remaining` без этого сервиса.
+ * 3. С `provider` другого поставщика — суммы пусты.
+ * 4. Негативный 400: `from` позже `to`.
+ * @summary Итоги расходов за период
+ */
+export const getPlatformExpenseSummary = async (params: GetPlatformExpenseSummaryParams, options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformExpenseSummaryResponse> => {
+
+  return apiRequest<getPlatformExpenseSummaryResponse>(getGetPlatformExpenseSummaryUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformExpenseSummaryQueryKey = (params?: GetPlatformExpenseSummaryParams,) => {
+    return [
+    `/api/tenant/platform/expenses/summary`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPlatformExpenseSummaryQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError = ErrorResponse>(params: GetPlatformExpenseSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformExpenseSummaryQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformExpenseSummary>>> = ({ signal }) => getPlatformExpenseSummary(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformExpenseSummaryQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformExpenseSummary>>>
+export type GetPlatformExpenseSummaryQueryError = ErrorResponse
+
+
+export function useGetPlatformExpenseSummary<TData = Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError = ErrorResponse>(
+ params: GetPlatformExpenseSummaryParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformExpenseSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformExpenseSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformExpenseSummary<TData = Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError = ErrorResponse>(
+ params: GetPlatformExpenseSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformExpenseSummary>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformExpenseSummary>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformExpenseSummary<TData = Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError = ErrorResponse>(
+ params: GetPlatformExpenseSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Итоги расходов за период
+ */
+
+export function useGetPlatformExpenseSummary<TData = Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError = ErrorResponse>(
+ params: GetPlatformExpenseSummaryParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformExpenseSummary>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformExpenseSummaryQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -84674,6 +88605,149 @@ export function useGetWarehouseAttention<TData = Awaited<ReturnType<typeof getWa
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetWarehouseAttentionQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listOrderTransfersResponse200 = {
+  data: OrderTransferDto[]
+  status: 200
+}
+
+export type listOrderTransfersResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listOrderTransfersResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listOrderTransfersResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listOrderTransfersResponseSuccess = (listOrderTransfersResponse200) & {
+  headers: Headers;
+};
+export type listOrderTransfersResponseError = (listOrderTransfersResponse400 | listOrderTransfersResponse404 | listOrderTransfersResponse500) & {
+  headers: Headers;
+};
+
+export type listOrderTransfersResponse = (listOrderTransfersResponseSuccess | listOrderTransfersResponseError)
+
+export const getListOrderTransfersUrl = (params?: ListOrderTransfersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/stock/transfers?${stringifiedParams}` : `/api/stock/transfers`
+}
+
+/**
+ * Без `state` — ждущие отправки и в пути; с `orderId` — все перемещения заказа (карточка заказа, видит и менеджер с правом «Очередь»). Кладовщик с закреплёнными складами видит те, где его склад — источник или склад выдачи. Цен нет.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Принять заказ, в котором часть везут с другого склада.
+ * 2. `GET /api/stock/transfers` — 200, перемещение `REQUESTED` с номером заказа и строками.
+ * @summary Перемещения под заказ
+ */
+export const listOrderTransfers = async (params?: ListOrderTransfersParams, options?: Parameters<typeof apiRequest>[1]): Promise<listOrderTransfersResponse> => {
+
+  return apiRequest<listOrderTransfersResponse>(getListOrderTransfersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListOrderTransfersQueryKey = (params?: ListOrderTransfersParams,) => {
+    return [
+    `/api/stock/transfers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListOrderTransfersQueryOptions = <TData = Awaited<ReturnType<typeof listOrderTransfers>>, TError = ErrorResponse>(params?: ListOrderTransfersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderTransfers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListOrderTransfersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listOrderTransfers>>> = ({ signal }) => listOrderTransfers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listOrderTransfers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListOrderTransfersQueryResult = NonNullable<Awaited<ReturnType<typeof listOrderTransfers>>>
+export type ListOrderTransfersQueryError = ErrorResponse
+
+
+export function useListOrderTransfers<TData = Awaited<ReturnType<typeof listOrderTransfers>>, TError = ErrorResponse>(
+ params: undefined |  ListOrderTransfersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderTransfers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderTransfers>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderTransfers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrderTransfers<TData = Awaited<ReturnType<typeof listOrderTransfers>>, TError = ErrorResponse>(
+ params?: ListOrderTransfersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderTransfers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listOrderTransfers>>,
+          TError,
+          Awaited<ReturnType<typeof listOrderTransfers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListOrderTransfers<TData = Awaited<ReturnType<typeof listOrderTransfers>>, TError = ErrorResponse>(
+ params?: ListOrderTransfersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderTransfers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Перемещения под заказ
+ */
+
+export function useListOrderTransfers<TData = Awaited<ReturnType<typeof listOrderTransfers>>, TError = ErrorResponse>(
+ params?: ListOrderTransfersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listOrderTransfers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListOrderTransfersQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -95456,7 +99530,7 @@ export const getGetPortalBranchUrl = () => {
 }
 
 /**
- * Только в режиме магазина «Филиалы»: склад, наличие которого видит клиент, — по его городу. Обслуживающий город филиал, затем в том же городе, затем ближайший, иначе основной. Пусто — магазин без филиалов или это сотрудник, открывший витрину.
+ * Только в режиме магазина «Филиалы»: точка продаж, наличие и цены которой видит клиент. Выбранная заголовком `X-Sale-Point`, иначе по городу: обслуживающая город, затем в том же городе, затем ближайшая, иначе по умолчанию. `choices` — магазины его города для выбора. Пусто — магазин без филиалов или это сотрудник, открывший витрину.
  *
  * **Как проверить вручную**
  *
@@ -101917,6 +105991,142 @@ export function useGetReferralSellers<TData = Awaited<ReturnType<typeof getRefer
 
 
 
+export type getCustomerPortalPhotoResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getCustomerPortalPhotoResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getCustomerPortalPhotoResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getCustomerPortalPhotoResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getCustomerPortalPhotoResponseSuccess = (getCustomerPortalPhotoResponse200) & {
+  headers: Headers;
+};
+export type getCustomerPortalPhotoResponseError = (getCustomerPortalPhotoResponse400 | getCustomerPortalPhotoResponse404 | getCustomerPortalPhotoResponse500) & {
+  headers: Headers;
+};
+
+export type getCustomerPortalPhotoResponse = (getCustomerPortalPhotoResponseSuccess | getCustomerPortalPhotoResponseError)
+
+export const getGetCustomerPortalPhotoUrl = (accountId: string,) => {
+
+
+
+
+  return `/api/customers/portal-photos/${accountId}`
+}
+
+/**
+ * Байты фото, которое клиент загрузил в профиле кабинета. Адрес приходит в `url` `getContactAvatar` и `getDraftCustomerAvatar`, когда такое фото есть: оно важнее фото из WhatsApp. Только со входом и только у своего клиента с действующим кабинетом.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Клиент загружает фото в профиле; администратор (`77010000101`) открывает его заявку — `url` вида `/api/customers/portal-photos/<id>?v=…`, по нему — картинка.
+ * 2. Негативный 404: тот же адрес с токеном сотрудника другого арендатора.
+ * @summary Фото клиента из профиля кабинета
+ */
+export const getCustomerPortalPhoto = async (accountId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getCustomerPortalPhotoResponse> => {
+
+  return apiRequest<getCustomerPortalPhotoResponse>(getGetCustomerPortalPhotoUrl(accountId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerPortalPhotoQueryKey = (accountId: string,) => {
+    return [
+    `/api/customers/portal-photos/${accountId}`
+    ] as const;
+    }
+
+
+export const getGetCustomerPortalPhotoQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError = ErrorResponse>(accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerPortalPhotoQueryKey(accountId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerPortalPhoto>>> = ({ signal }) => getCustomerPortalPhoto(accountId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: accountId !== null && accountId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerPortalPhotoQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerPortalPhoto>>>
+export type GetCustomerPortalPhotoQueryError = ErrorResponse
+
+
+export function useGetCustomerPortalPhoto<TData = Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError = ErrorResponse>(
+ accountId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPortalPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPortalPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPortalPhoto<TData = Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError = ErrorResponse>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPortalPhoto>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPortalPhoto>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPortalPhoto<TData = Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError = ErrorResponse>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Фото клиента из профиля кабинета
+ */
+
+export function useGetCustomerPortalPhoto<TData = Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError = ErrorResponse>(
+ accountId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPortalPhoto>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerPortalPhotoQueryOptions(accountId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getMessengerContactsResponse200 = {
   data: MessengerContactDto[]
   status: 200
@@ -104184,6 +108394,148 @@ export function useExportCatalogItems<TData = Awaited<ReturnType<typeof exportCa
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getExportCatalogItemsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getRemovedCatalogCategoriesResponse200 = {
+  data: ItemCategoryDto[]
+  status: 200
+}
+
+export type getRemovedCatalogCategoriesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getRemovedCatalogCategoriesResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getRemovedCatalogCategoriesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getRemovedCatalogCategoriesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getRemovedCatalogCategoriesResponseSuccess = (getRemovedCatalogCategoriesResponse200) & {
+  headers: Headers;
+};
+export type getRemovedCatalogCategoriesResponseError = (getRemovedCatalogCategoriesResponse400 | getRemovedCatalogCategoriesResponse403 | getRemovedCatalogCategoriesResponse404 | getRemovedCatalogCategoriesResponse500) & {
+  headers: Headers;
+};
+
+export type getRemovedCatalogCategoriesResponse = (getRemovedCatalogCategoriesResponseSuccess | getRemovedCatalogCategoriesResponseError)
+
+export const getGetRemovedCatalogCategoriesUrl = () => {
+
+
+
+
+  return `/api/catalog/categories/removed`
+}
+
+/**
+ * Разделы, которые ещё можно вернуть (`restoreCatalogCategory`): удалены не раньше 15 минут назад, родитель на месте. Подраздел, удалённый вместе с родителем, отдельно не приходит.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Под администратором (`77010000101`) удалить раздел — он в списке.
+ * 2. Вернуть его — список пуст.
+ * 3. Негативный 403: под менеджером (`77010000102`).
+ * @summary Недавно удалённые разделы
+ */
+export const getRemovedCatalogCategories = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getRemovedCatalogCategoriesResponse> => {
+
+  return apiRequest<getRemovedCatalogCategoriesResponse>(getGetRemovedCatalogCategoriesUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetRemovedCatalogCategoriesQueryKey = () => {
+    return [
+    `/api/catalog/categories/removed`
+    ] as const;
+    }
+
+
+export const getGetRemovedCatalogCategoriesQueryOptions = <TData = Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetRemovedCatalogCategoriesQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getRemovedCatalogCategories>>> = ({ signal }) => getRemovedCatalogCategories({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetRemovedCatalogCategoriesQueryResult = NonNullable<Awaited<ReturnType<typeof getRemovedCatalogCategories>>>
+export type GetRemovedCatalogCategoriesQueryError = ErrorResponse
+
+
+export function useGetRemovedCatalogCategories<TData = Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRemovedCatalogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof getRemovedCatalogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRemovedCatalogCategories<TData = Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getRemovedCatalogCategories>>,
+          TError,
+          Awaited<ReturnType<typeof getRemovedCatalogCategories>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetRemovedCatalogCategories<TData = Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Недавно удалённые разделы
+ */
+
+export function useGetRemovedCatalogCategories<TData = Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getRemovedCatalogCategories>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetRemovedCatalogCategoriesQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -110738,6 +115090,117 @@ export const useDeletePlatformTenantAccount = <TError = ErrorResponse,
       return useMutation(getDeletePlatformTenantAccountMutationOptions(options), queryClient);
     }
 
+export type deletePlatformExpensePaymentResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deletePlatformExpensePaymentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deletePlatformExpensePaymentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deletePlatformExpensePaymentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deletePlatformExpensePaymentResponseSuccess = (deletePlatformExpensePaymentResponse204) & {
+  headers: Headers;
+};
+export type deletePlatformExpensePaymentResponseError = (deletePlatformExpensePaymentResponse400 | deletePlatformExpensePaymentResponse404 | deletePlatformExpensePaymentResponse500) & {
+  headers: Headers;
+};
+
+export type deletePlatformExpensePaymentResponse = (deletePlatformExpensePaymentResponseSuccess | deletePlatformExpensePaymentResponseError)
+
+export const getDeletePlatformExpensePaymentUrl = (id: string,
+    paymentId: string,) => {
+
+
+
+
+  return `/api/tenant/platform/expenses/${id}/payments/${paymentId}`
+}
+
+/**
+ * Дата следующей оплаты не откатывается — её правят в сервисе.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Удалить оплату — 204, её нет в истории.
+ * 2. Негативный 404: чужая оплата.
+ * @summary Удалить ошибочную оплату
+ */
+export const deletePlatformExpensePayment = async (id: string,
+    paymentId: string, options?: Parameters<typeof apiRequest>[1]): Promise<deletePlatformExpensePaymentResponse> => {
+
+  return apiRequest<deletePlatformExpensePaymentResponse>(getDeletePlatformExpensePaymentUrl(id,paymentId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeletePlatformExpensePaymentMutationKey = () => ['deletePlatformExpensePayment'] as const;
+
+export const getDeletePlatformExpensePaymentMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePlatformExpensePayment>>, TError,DeletePlatformExpensePaymentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deletePlatformExpensePayment>>, TError,DeletePlatformExpensePaymentMutationVariables, TContext> => {
+
+const mutationKey = getDeletePlatformExpensePaymentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deletePlatformExpensePayment>>, DeletePlatformExpensePaymentMutationVariables> = (props) => {
+          const {id,paymentId} = props ?? {};
+
+          return  deletePlatformExpensePayment(id,paymentId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeletePlatformExpensePaymentMutationResult = NonNullable<Awaited<ReturnType<typeof deletePlatformExpensePayment>>>
+
+    export type DeletePlatformExpensePaymentMutationError = ErrorResponse
+    export type DeletePlatformExpensePaymentMutationVariables = {id: string;paymentId: string}
+
+    /**
+ * @summary Удалить ошибочную оплату
+ */
+export const useDeletePlatformExpensePayment = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deletePlatformExpensePayment>>, TError,DeletePlatformExpensePaymentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deletePlatformExpensePayment>>,
+        TError,
+        DeletePlatformExpensePaymentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeletePlatformExpensePaymentMutationOptions(options), queryClient);
+    }
+
 export type removeChannelResponse204 = {
   data: void
   status: 204
@@ -112793,4 +117256,256 @@ export const useKeepSubscriptionTariff = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getKeepSubscriptionTariffMutationOptions(options), queryClient);
+    }
+
+export type getPortalReadNotificationsResponse200 = {
+  data: PortalNotificationDto[]
+  status: 200
+}
+
+export type getPortalReadNotificationsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalReadNotificationsResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getPortalReadNotificationsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalReadNotificationsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalReadNotificationsResponseSuccess = (getPortalReadNotificationsResponse200) & {
+  headers: Headers;
+};
+export type getPortalReadNotificationsResponseError = (getPortalReadNotificationsResponse400 | getPortalReadNotificationsResponse403 | getPortalReadNotificationsResponse404 | getPortalReadNotificationsResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalReadNotificationsResponse = (getPortalReadNotificationsResponseSuccess | getPortalReadNotificationsResponseError)
+
+export const getGetPortalReadNotificationsUrl = (params?: GetPortalReadNotificationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/portal/notifications/history?${stringifiedParams}` : `/api/portal/notifications/history`
+}
+
+/**
+ * Раздел «Уведомления»: прочитанные за 30 дней; archived=true — «Архив» (ещё 90 дней, дальше стирается).
+ * @summary Прочитанные уведомления и архив
+ */
+export const getPortalReadNotifications = async (params?: GetPortalReadNotificationsParams, options?: Parameters<typeof apiRequest>[1]): Promise<getPortalReadNotificationsResponse> => {
+
+  return apiRequest<getPortalReadNotificationsResponse>(getGetPortalReadNotificationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalReadNotificationsQueryKey = (params?: GetPortalReadNotificationsParams,) => {
+    return [
+    `/api/portal/notifications/history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPortalReadNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalReadNotificationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalReadNotifications>>> = ({ signal }) => getPortalReadNotifications(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalReadNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalReadNotifications>>>
+export type GetPortalReadNotificationsQueryError = ErrorResponse
+
+
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params: undefined |  GetPortalReadNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalReadNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalReadNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalReadNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalReadNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Прочитанные уведомления и архив
+ */
+
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalReadNotificationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type readAllPortalNotificationsResponse204 = {
+  data: void
+  status: 204
+}
+
+export type readAllPortalNotificationsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type readAllPortalNotificationsResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type readAllPortalNotificationsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type readAllPortalNotificationsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type readAllPortalNotificationsResponseSuccess = (readAllPortalNotificationsResponse204) & {
+  headers: Headers;
+};
+export type readAllPortalNotificationsResponseError = (readAllPortalNotificationsResponse400 | readAllPortalNotificationsResponse403 | readAllPortalNotificationsResponse404 | readAllPortalNotificationsResponse500) & {
+  headers: Headers;
+};
+
+export type readAllPortalNotificationsResponse = (readAllPortalNotificationsResponseSuccess | readAllPortalNotificationsResponseError)
+
+export const getReadAllPortalNotificationsUrl = () => {
+
+
+
+
+  return `/api/portal/notifications/read-all`
+}
+
+/**
+ * Всё непрочитанное клиента у текущего поставщика уходит в «Прочитанные».
+ * @summary Отметить все прочитанными
+ */
+export const readAllPortalNotifications = async ( options?: Parameters<typeof apiRequest>[1]): Promise<readAllPortalNotificationsResponse> => {
+
+  return apiRequest<readAllPortalNotificationsResponse>(getReadAllPortalNotificationsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReadAllPortalNotificationsMutationKey = () => ['readAllPortalNotifications'] as const;
+
+export const getReadAllPortalNotificationsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext> => {
+
+const mutationKey = getReadAllPortalNotificationsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readAllPortalNotifications>>, void> = () => {
+
+
+          return  readAllPortalNotifications(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadAllPortalNotificationsMutationResult = NonNullable<Awaited<ReturnType<typeof readAllPortalNotifications>>>
+
+    export type ReadAllPortalNotificationsMutationError = ErrorResponse
+
+
+    /**
+ * @summary Отметить все прочитанными
+ */
+export const useReadAllPortalNotifications = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readAllPortalNotifications>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getReadAllPortalNotificationsMutationOptions(options), queryClient);
     }

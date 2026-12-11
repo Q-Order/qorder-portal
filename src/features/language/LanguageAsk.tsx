@@ -94,7 +94,7 @@ export function LanguageAsk({ onAnswered }: { onAnswered?: () => void } = {}) {
           className={cn(
             'qo-dialog fixed left-1/2 top-1/2 z-50 -translate-x-1/2 -translate-y-1/2',
             'w-[min(24rem,calc(100vw-2rem))] rounded-[var(--radius-gallery)]',
-            'border border-hairline bg-surface p-5 shadow-lg',
+            'border border-hairline bg-surface p-4 shadow-lg',
           )}
         >
           {/*
@@ -116,7 +116,7 @@ export function LanguageAsk({ onAnswered }: { onAnswered?: () => void } = {}) {
                 aria-current={language === current ? 'true' : undefined}
                 onClick={() => answer(language)}
                 className={cn(
-                  'flex h-12 items-center justify-center rounded-[var(--radius-control)]',
+                  'flex h-11 items-center justify-center rounded-[var(--radius-control)]',
                   'text-body font-medium transition-all duration-300 active:scale-95',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
                   language === current

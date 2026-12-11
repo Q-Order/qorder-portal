@@ -58,7 +58,7 @@ export function MapViewButton({ title, address, point, className }: {
         )}
         <span aria-hidden="true" className="qo-thumb-pin" />
         <span className="absolute bottom-2 left-2 inline-flex items-center gap-1 rounded-[var(--radius-pill)] bg-surface px-2.5 py-1 text-caption font-semibold text-ink shadow-[var(--shadow-soft)] transition-colors group-hover:text-accent-ink">
-          <MapPin aria-hidden="true" className="size-3.5" /> {point ? t('maps.openMap') : t('maps.findOnMap')}
+          <MapPin aria-hidden="true" className="size-4" /> {point ? t('maps.openMap') : t('maps.findOnMap')}
         </span>
       </button>
       {open ? <MapViewDialog title={title} address={address ?? ''} point={point ?? null} home={home} onClose={() => setOpen(false)} /> : null}

@@ -35,10 +35,10 @@ export function PhoneQr() {
 
   if (!show || !qr) return null;
   const { ANDROID_APP_URL: android, IOS_APP_URL: ios } = getConfig();
-  const store = 'flex h-14 flex-1 flex-col items-center justify-center rounded-[var(--radius-control)] bg-ink leading-tight text-surface';
+  const store = 'flex h-12 flex-1 flex-col items-center justify-center rounded-[var(--radius-control)] bg-ink leading-tight text-surface';
 
   return (
-    <Card data-testid="phone-qr" className="flex w-full max-w-[400px] flex-col items-center gap-4 p-6 text-center">
+    <Card data-testid="phone-qr" className="flex w-full max-w-[400px] flex-col items-center gap-4 p-4 text-center">
       <h2 className="text-xl font-extrabold text-ink">{t('openInApp.phoneTitle')}</h2>
       <div role="img" aria-label={t('openInApp.phoneQrAlt')}
         className="size-52 rounded-[var(--radius-card)] border-2 border-hairline bg-white p-3 [&_svg]:size-full"

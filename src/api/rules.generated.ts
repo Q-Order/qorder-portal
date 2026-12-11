@@ -94,6 +94,23 @@ export const rules = {
     status: { required: true, pattern: /^(?:NEW|ACCEPTED|IN_PROGRESS|RELEASED|DECLINED)$/ },
     answer: { required: false, maxLength: 1000 },
   },
+  SavePlatformExpenseRequest: {
+    name: { required: true, maxLength: 200, example: "Cloudflare Pro" },
+    provider: { required: true, maxLength: 200, example: "Cloudflare" },
+    currency: { required: true, pattern: /^(?:[A-Z]{3})$/, example: "USD" },
+    period: { required: true },
+    nextDueDate: { required: true },
+    url: { required: false, pattern: /^(?:https?:\/\/.+)$/, maxLength: 2048, example: "https://dash.cloudflare.com" },
+    note: { required: false, maxLength: 1000 },
+  },
+  MarkExpensePaidRequest: {
+    paidOn: { required: true },
+    currency: { required: true, pattern: /^(?:[A-Z]{3})$/, example: "KZT" },
+    note: { required: false, maxLength: 1000 },
+  },
+  SetExpenseArchivedRequest: {
+
+  },
   SetAddonEnabledRequest: {
 
   },
@@ -142,7 +159,6 @@ export const rules = {
   SaveWarehouseRequest: {
     name: { required: true, maxLength: 255 },
     address: { required: false, maxLength: 500, example: "Алматы, ул. Райымбека, 212" },
-    priceTypeId: { required: false },
   },
   SaveFloorRequest: {
 
@@ -150,6 +166,13 @@ export const rules = {
   SaveStorageUnitRequest: {
     kind: { required: true },
     code: { required: true, maxLength: 16, example: "A" },
+  },
+  TransferEtaRequest: {
+    eta: { required: false },
+  },
+  SaveSalePointRequest: {
+    name: { required: true, maxLength: 255 },
+    priceTypeId: { required: false },
   },
   SaveKeeperRequest: {
 
@@ -387,13 +410,20 @@ export const rules = {
     dueDate: { required: false },
     comment: { required: false, maxLength: 1000 },
   },
+  DraftTransferSource: {
+    warehouseId: { required: true },
+    eta: { required: false },
+  },
+  SetDraftLineTransferRequest: {
+
+  },
   PickupPointRequest: {
     name: { required: true, maxLength: 255, example: "Склад на Рыскулова" },
     address: { required: true, maxLength: 512, example: "ул. Рыскулова 12" },
     workingHours: { required: false, maxLength: 255, example: "пн-сб 9:00-18:00" },
     opensAt: { required: false, example: "09:00:00" },
     closesAt: { required: false, example: "18:00:00" },
-    warehouseId: { required: false },
+    salePointId: { required: false },
   },
   DeliveryModeRequest: {
     mode: { required: true },
@@ -574,6 +604,9 @@ export const rules = {
     name: { required: true, minLength: 1, example: "Асхат Каримов" },
     email: { required: true, minLength: 1, format: "email", example: "askhat@example.kz" },
   },
+  TestFilesDeleteRequest: {
+    bucket: { required: true },
+  },
   ChangeTariffRequest: {
     to: { required: true, maxLength: 32, example: "BUSINESS" },
   },
@@ -592,6 +625,13 @@ export const rules = {
     bodyKk: { required: false, maxLength: 2000 },
     feature: { required: false },
     featureKey: { required: false, maxLength: 32, example: "catalog" },
+  },
+  AddPastExpensePaymentRequest: {
+    dueDate: { required: true },
+    status: { required: true },
+    paidOn: { required: false },
+    currency: { required: false, pattern: /^(?:[A-Z]{3})$/, example: "KZT" },
+    note: { required: false, maxLength: 1000 },
   },
   SendFeedbackRequest: {
     text: { required: true, maxLength: 2000, example: "Хочу видеть остаток по размерам сразу в списке" },
@@ -614,6 +654,13 @@ export const rules = {
     reason: { required: true },
     from: { required: true, example: "2026-11-05" },
     until: { required: false, example: "2026-11-12" },
+  },
+  ReceiveTransferRequest: {
+
+  },
+  ReceivedTransferLine: {
+    lineId: { required: true },
+    reason: { required: false, maxLength: 255 },
   },
   QuickReceiptLine: {
     itemId: { required: true },
@@ -979,7 +1026,7 @@ export const rules = {
 
   },
   CommitImportRequest: {
-
+    defaultCategoryId: { required: false },
   },
   SaveFieldRequest: {
     code: { required: true, pattern: /^(?:^[A-Za-z][A-Za-z0-9_]{0,63}$)$/, maxLength: 64, example: "SEASON" },

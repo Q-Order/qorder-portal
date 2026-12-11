@@ -102,7 +102,8 @@ describe('заявка на пересогласовании', () => {
     const old = await screen.findByTestId('order-line-old-price');
     expect(old.tagName).toBe('S');
     expect(old).toHaveTextContent('9 000 ₸');
-    expect(old.parentElement).toHaveTextContent(/2 шт\. × 9\s000 ₸ 7\s200 ₸/);
+    // Действующая цена первой, прежняя зачёркнута после неё, рядом процент скидки.
+    expect(old.parentElement).toHaveTextContent(/2 шт\. × 7\s200 ₸ 9\s000 ₸ −20%/);
     expect(screen.getAllByTestId('order-line-old-price')).toHaveLength(1);
   });
 
@@ -121,6 +122,22 @@ describe('заявка на пересогласовании', () => {
 
     expect(await screen.findByText('Вы отправляли')).toBeInTheDocument();
     expect(screen.queryByTestId('order-answer-by')).toBeNull();
+  });
+
+  it('строка, часть которой привезут с другого склада, помечена в предложении', async () => {
+    stubFetch([get('/api/portal/orders/order-1', {
+      ...renegotiated,
+      proposed: [
+        { name: 'Цемент М400', quantity: 8, unit: 'мешок', price: 2700, amount: 21600, transfer: { eta: '2026-12-20' } },
+        { name: 'Песок', quantity: 1, unit: 'т', price: 5000, amount: 5000, transfer: {} },
+      ],
+    })]);
+
+    openOrder();
+
+    const notes = await within(await screen.findByTestId('proposed')).findAllByTestId('order-line-transfer');
+    expect(notes[0]).toHaveTextContent('Часть привезём с другого склада, ориентировочно к 20 декабря');
+    expect(notes[1]).toHaveTextContent('срок уточнит менеджер');
   });
 
   it('позиция, которую продавец ждёт к дате, помечена «будет …»', async () => {

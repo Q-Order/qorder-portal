@@ -98,12 +98,12 @@ export function ShopActions({ supplier, pinned, others }: {
               {failed && <p role="alert" className="text-sm font-semibold text-sale-text">{failed}</p>}
               <div className="flex gap-2 pt-1">
                 <button type="button" onClick={() => setConfirming(false)}
-                  className="h-12 flex-1 rounded-[var(--radius-control)] bg-canvas text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+                  className="h-11 flex-1 rounded-[var(--radius-control)] bg-canvas text-base font-semibold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
                   {t('shops.actions.cancel')}
                 </button>
                 <button type="button" disabled={breakUp.isPending}
                   onClick={() => breakUp.mutate({ supplierId: supplier.supplierId, params: { confirm: true } })}
-                  className="h-12 flex-1 rounded-[var(--radius-control)] bg-sale text-base font-extrabold text-on-sale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sale disabled:opacity-60">
+                  className="h-11 flex-1 rounded-[var(--radius-control)] bg-sale text-base font-extrabold text-on-sale focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-sale disabled:opacity-60">
                   {t('shops.actions.deleteForever')}
                 </button>
               </div>

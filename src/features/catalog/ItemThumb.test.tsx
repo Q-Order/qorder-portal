@@ -1,5 +1,5 @@
 import { describe, expect, it, vi } from 'vitest';
-import { render, screen, within } from '@testing-library/react';
+import { render, screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { ItemThumb } from './ItemThumb';
 
@@ -7,24 +7,24 @@ import { ItemThumb } from './ItemThumb';
 describe('снимки в плитке', () => {
   const photos = ['https://cdn.example/a.jpg', 'https://cdn.example/b.jpg', 'https://cdn.example/c.jpg'];
 
-  it('точка на каждый снимок; нажатие листает к своему и не открывает карточку', async () => {
-    const scrollTo = vi.fn();
-    Element.prototype.scrollTo = scrollTo;
+  it('точка на каждый снимок — только показатель: не кнопки, нажатие открывает карточку (2026-12-12)', async () => {
     const open = vi.fn();
     render(<div onClick={open}><ItemThumb itemId="i1" src={photos[0]} photos={photos} /></div>);
 
-    const dots = within(screen.getByRole('group', { name: 'Снимков: 3' })).getAllByRole('button');
-    expect(dots).toHaveLength(3);
-    expect(dots[0]).toHaveAttribute('aria-current', 'true');
+    const dots = screen.getByTestId('photo-dots');
+    expect(dots).toHaveAttribute('aria-hidden', 'true');
+    expect(dots).toHaveClass('pointer-events-none');
+    expect(dots.children).toHaveLength(3);
+    expect(dots.children[0]).toHaveAttribute('data-current');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('button', { name: 'Фото 3 из 3' }));
-    expect(scrollTo).toHaveBeenCalledWith(expect.objectContaining({ behavior: 'smooth' }));
-    expect(open).not.toHaveBeenCalled();
+    await userEvent.click(dots.children[2]);
+    expect(open).toHaveBeenCalled();
   });
 
   it('один снимок — ни ленты, ни точек', () => {
     render(<ItemThumb itemId="i1" src={photos[0]} photos={photos.slice(0, 1)} />);
     expect(screen.queryByTestId('photo-strip')).not.toBeInTheDocument();
-    expect(screen.queryByRole('group')).not.toBeInTheDocument();
+    expect(screen.queryByTestId('photo-dots')).not.toBeInTheDocument();
   });
 });
