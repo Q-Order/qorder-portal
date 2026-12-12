@@ -408,9 +408,19 @@ html[data-theme='dark'] {
 html, body, #root { height: 100%; }
 /* Место под полосу прокрутки занято всегда: короткая страница без полосы не сдвигает шапку вбок. */
 html { scrollbar-gutter: stable; }
-/* Окна Radix при открытии дают body `margin-right` на ширину полосы — при занятом месте под неё
-   это второй отступ, и страница уезжала влево на полполосы (панель «Фильтры», 2026-12-12). */
-html body[data-scroll-locked] { margin-right: 0 !important; }
+/* Окно Radix открыто — место под полосу отдаётся странице, а body получает тот же отступ справа
+   (его ставит сам Radix): страница не сдвигается, а затемнение и правые панели («Все разделы»,
+   «Фильтры») доходят до края окна, без пустой полосы в 15 точек (2026-12-13). Прежде отступ
+   обнуляли при занятом месте — второй отступ уводил страницу влево (2026-12-12). */
+html:has(body[data-scroll-locked]) { scrollbar-gutter: auto; }
+/* Прибитое к окну без `:has` ширины не меняет — а с ним окно шире на полосу: возвращаем на место
+   (кнопка «Наверх» у правого края, плашки по центру). Сам отступ — переменная Radix на body. */
+html:has(body[data-scroll-locked]) .qo-pin-right { margin-right: var(--removed-body-scroll-bar-size, 0px); }
+html:has(body[data-scroll-locked]) .qo-pin-center { margin-left: calc(var(--removed-body-scroll-bar-size, 0px) / -2); }
+/* Браузер без `:has` (Firefox до 121, Safari до 15.4) место не отдаёт — тогда отступ Radix был бы вторым. */
+@supports not selector(:has(*)) {
+  html body[data-scroll-locked] { margin-right: 0 !important; }
+}
 
 /*
  * Размер интерфейса — две ступени на корне страницы.
@@ -1071,6 +1081,9 @@ html[data-theme='dark'] { --color-shop-ink: color-mix(in srgb, var(--color-shop)
 @media (max-width: 1023.98px) {
   .qo-sheet[data-dragged] { box-shadow: 0 40px 0 0 var(--color-surface), var(--shadow-float); }
 }
+/* Боковые панели смахивают к их краю; упругий сдвиг в другую сторону отрывает их от края. */
+.qo-sheet[data-side='right'][data-dragged] { box-shadow: 40px 0 0 0 var(--color-surface), var(--shadow-float); }
+.qo-sheet[data-side='left'][data-dragged] { box-shadow: -40px 0 0 0 var(--color-surface), var(--shadow-float); }
 @media (max-width: 639.98px) {
   .qo-drawer[data-dragged] { box-shadow: 0 40px 0 0 var(--color-surface), var(--shadow-float); }
 }
@@ -1087,4 +1100,13 @@ html[data-theme='dark'] { --color-shop-ink: color-mix(in srgb, var(--color-shop)
 /* Система просит больше контраста — у стекла чёткая граница. */
 @media (prefers-contrast: more) {
   .qo-glass, html[data-theme='dark'] .qo-glass, .qo-tile-glass { border-color: var(--color-ink-muted); }
+}
+
+/*
+ * Система просит меньше движения — листы и окна не выезжают, а коротко проявляются
+ * (общее правило выше сжимает анимации до нуля, и они возникали рывком).
+ */
+@media (prefers-reduced-motion: reduce) {
+  :is(.qo-sheet, .qo-drawer, .qo-dialog)[data-state='open'] { animation: qo-scrim-in 200ms ease-out !important; }
+  :is(.qo-sheet, .qo-drawer, .qo-dialog)[data-state='closed'] { animation: qo-scrim-out 150ms ease-in !important; }
 }

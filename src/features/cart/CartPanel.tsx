@@ -229,7 +229,7 @@ export function AddedToast() {
         <div
           aria-hidden="true"
           className={cn(
-            'fixed left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-[var(--radius-tile)] bg-night px-4 py-3',
+            'qo-pin-center fixed left-1/2 z-50 flex max-w-[calc(100vw-2rem)] -translate-x-1/2 items-center gap-2.5 rounded-[var(--radius-tile)] bg-night px-4 py-3',
             'bottom-[calc(6rem+env(safe-area-inset-bottom))] lg:bottom-8',
             'text-body font-semibold text-white shadow-float',
             'transition-[opacity,translate] duration-200 ease-out starting:translate-y-2 starting:opacity-0',
@@ -250,7 +250,7 @@ function AddedBadge({ added }: { added: string }) {
       className={cn(
         // Только на мониторе: на телефоне о положенном говорит полоса корзины
         // над нижним меню, и уведомление легло бы поверх неё.
-        'fixed bottom-8 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-3.5 rounded-[var(--radius-tile)] bg-night py-2 pl-4 pr-2 lg:flex',
+        'qo-pin-center fixed bottom-8 left-1/2 z-30 hidden -translate-x-1/2 items-center gap-3.5 rounded-[var(--radius-tile)] bg-night py-2 pl-4 pr-2 lg:flex',
         'text-body font-semibold text-white shadow-float',
         'transition-[opacity,translate] duration-200 ease-out starting:translate-y-2 starting:opacity-0',
       )}

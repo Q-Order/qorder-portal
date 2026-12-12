@@ -185,11 +185,24 @@ describe('оболочка кабинета', () => {
       expect(within(bar).getByRole('link', { name })).toBeInTheDocument();
     }
     expect(within(bar).getByRole('link', { name: 'Каталог' })).toHaveAttribute('aria-current', 'page');
-    expect(within(bar).getByRole('link', { name: 'Все разделы' })).toHaveAttribute('href', '/more');
+    expect(within(bar).getByRole('button', { name: 'Все разделы' })).toHaveAttribute('aria-haspopup', 'dialog');
     // Тёмный шаблон «Ночь» кабинет не перекрашивает и колонку разделов не ставит.
     expect(document.documentElement.dataset.theme).not.toBe('dark');
     expect(screen.queryByTestId('rail')).not.toBeInTheDocument();
     expect(screen.getByTestId('shell')).toHaveAttribute('data-motion', 'vivid');
+  });
+
+  it('«Все разделы» в шапке открывает панель справа; переход по строке её закрывает', async () => {
+    stubWideScreen();
+    stubFetch(shellRules());
+    await renderShell({ route: '/catalog' });
+
+    const bar = await screen.findByTestId('client-bar');
+    await userEvent.click(within(bar).getByRole('button', { name: 'Все разделы' }));
+    const panel = await screen.findByRole('dialog', { name: 'Все разделы' });
+    expect(panel).toHaveAttribute('data-side', 'right');
+    await userEvent.click(await within(panel).findByRole('link', { name: /Шаблоны закупки/ }));
+    await waitFor(() => expect(screen.queryByRole('dialog', { name: 'Все разделы' })).not.toBeInTheDocument());
   });
 
   it('кнопка «Корзина» в шапке показывает число позиций и открывает выдвижную корзину', async () => {
@@ -323,6 +336,8 @@ describe('оболочка кабинета', () => {
     import('../questions/QuestionsPage'),
     import('../reviews/MyReviewsPage'),
     import('../delivery/DeliveryInfoPage'),
+    // Карточка товара — первый тест файла («адрес позиции…»): под нагрузкой не успевала за секунду.
+    import('../catalog/ItemCardPage'),
   ]), 60_000);
 
   it('избранное, вопросы, отзывы и доставка открываются как разделы', async () => {

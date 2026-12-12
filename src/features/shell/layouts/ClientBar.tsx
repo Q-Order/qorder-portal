@@ -19,6 +19,7 @@ import { ShopTile, useShops } from '../Shops';
 import { InvitesPill } from '../Invitations';
 import { HeaderOrderMode } from '../../catalog/OrderModeSwitch';
 import { toTop } from '../toTop';
+import { openSections, useSectionsOpen } from '../sectionsDrawer';
 import { LanguagePicker } from '../LanguagePicker';
 import { HeaderCity } from '../../city/HeaderCity';
 
@@ -36,6 +37,7 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
   current: string;
 }) {
   const { t } = useTranslation();
+  const sectionsOpen = useSectionsOpen();
   const { list, current: shop } = useShops();
   const profile = useGetPortalProfile({ query: { enabled: ready } });
   const name = profile.data?.status === 200 ? profile.data.data.customerName : undefined;
@@ -86,7 +88,13 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
           <Item compact={compact} to="/messages" icon={HomeMessages} label={t('shell.tabs.messages')} tip={t('shell.tips.messages')} count={unread}
             countLabel={t('shell.unread', { count: unread })} active={on('/messages', '/questions', '/reviews')} />
           <Item compact={compact} to="/delivery" icon={HomeDelivery} label={t('shell.tabs.delivery')} tip={t('shell.tips.delivery')} active={on('/delivery')} />
-          <Item compact={compact} to="/more" icon={HomeMore} label={t('shell.tabs.more')} tip={t('shell.tips.more')} active={on('/more')} />
+          {/* «Все разделы» — не страница, а панель справа (просьба владельца 2026-12-13). */}
+          <button type="button" onClick={openSections} aria-haspopup="dialog" aria-expanded={sectionsOpen}
+            className={itemClass(sectionsOpen || on('/more'), compact)}>
+            <HomeMore aria-hidden="true" className="size-6 shrink-0 text-home-icon transition-transform duration-150 group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none" />
+            <span className={cn(compact && 'sr-only')}>{t('shell.tabs.more')}</span>
+            {compact && <Tip text={t('shell.tips.more')} />}
+          </button>
         </nav>
         </div>
 

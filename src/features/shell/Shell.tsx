@@ -59,6 +59,9 @@ import { cn } from '../../ui/cn';
 import { HeaderOrderMode, useShopChannel } from '../catalog/OrderModeSwitch';
 import { ScrollJumps } from './ScrollJumps';
 import { toTop } from './toTop';
+import { Sheet } from '../../ui/Sheet';
+import { Skeleton } from '../../ui/Skeleton';
+import { closeSections, useSectionsOpen } from './sectionsDrawer';
 import { lazyPage, preloadWhenIdle } from '../../ui/lazyPage';
 import { useTrackTrail } from '../../ui/sectionBack';
 import { OpenShopsContext } from './openShops';
@@ -153,6 +156,7 @@ export function Shell() {
   const languageAnswered = useCallback(() => setLanguageDone(true), []);
   const openShops = useCallback(() => setShopsOpen(true), []);
   const [inviting, setInviting] = useState(false);
+  const sectionsOpen = useSectionsOpen();
   const [toast, setToast] = useState('');
   const wide = useWideScreen();
   const location = useLocation();
@@ -355,6 +359,20 @@ export function Shell() {
       />
       <InviteSupplierDialog open={inviting} onOpenChange={setInviting} />
       <AgeGateDialog />
+      {/* «Все разделы» — панелью справа; переход по строке её закрывает (и на ту же страницу, где уже стоим). */}
+      <Sheet side="right" open={sectionsOpen} onOpenChange={(next) => { if (!next) closeSections(); }} title={t('shell.tabs.more')}>
+        <div className="min-h-0 flex-1" onClick={(event) => { if ((event.target as Element).closest('a')) closeSections(); }}>
+          {/* Пока раздел догружается — строки-заглушки, а не пустая панель. */}
+          <Suspense fallback={<div className="flex flex-col gap-3">{[0, 1, 2, 3].map((i) => <Skeleton key={i} className="h-28" />)}</div>}>
+            <MorePage
+              inSheet
+              others={others}
+              onInvite={currentViewer() === 'staff' ? undefined : () => { closeSections(); setInviting(true); }}
+              extras={<PhoneExtras ready={ready} />}
+            />
+          </Suspense>
+        </div>
+      </Sheet>
 
       <div
         data-testid="shell-grid"
@@ -451,7 +469,7 @@ export function Shell() {
         <div
           role="status"
           className={cn(
-            'fixed left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-pill)] bg-ink px-5 py-3 text-body font-semibold text-on-ink shadow-float',
+            'qo-pin-center fixed left-1/2 z-50 -translate-x-1/2 rounded-[var(--radius-pill)] bg-ink px-5 py-3 text-body font-semibold text-on-ink shadow-float',
             'transition-[opacity,translate] duration-200 ease-out starting:translate-y-2 starting:opacity-0',
             'bottom-[calc(6rem+env(safe-area-inset-bottom))]',
             'lg:bottom-8',

@@ -11,6 +11,7 @@ import {
   Truck, User, Wallet, type IconComponent,
 } from '../../ui/icons';
 import { BackTitle } from '../../ui/BackTitle';
+import { cn } from '../../ui/cn';
 import { FontScalePicker } from './FontScale';
 import { LanguagePicker } from './LanguagePicker';
 import { useMainSections } from './sections';
@@ -66,8 +67,10 @@ function Row({ label, children }: { label: string; children: ReactNode }) {
  * под названием, ниже — язык, размер текста, тема и звонок в магазин; «Выйти» — справа в заголовке.
  * Оболочка кладёт сюда справку и точку самовывоза (`extras`).
  */
-export function MorePage({ others, onInvite, extras }: {
+export function MorePage({ others, onInvite, extras, inSheet = false }: {
   others: number;
+  /** В выплывающей панели: заголовок «Все разделы» даёт сама панель, «Назад» не нужен. */
+  inSheet?: boolean;
   /** Пригласить поставщика; пусто — сотруднику в просмотре приглашать некого. */
   onInvite?: () => void;
   extras: ReactNode;
@@ -82,13 +85,7 @@ export function MorePage({ others, onInvite, extras }: {
   const owed = debt.data?.status === 200 && debt.data.data.orders.length > 0 ? debt.data.data.debt : undefined;
   const reviewsOn = shop?.reviews;
 
-  return (
-    <div className="flex flex-col gap-3 pb-20">
-      {/* «Выйти» — справа в заголовке, небольшим действием (решение владельца 2026-11-07): наверху, где его ищут, но не главной плашкой. */}
-      <BackTitle
-        title={t('shell.tabs.more')}
-        subtitle={shop ? t('more.shop', { name: shop.name }) : undefined}
-        action={(
+  const logout = (
           <button
             type="button"
             onClick={logoutAsk.ask}
@@ -97,8 +94,19 @@ export function MorePage({ others, onInvite, extras }: {
             <LogOut aria-hidden="true" className="size-5" />
             {t('profile.logout')}
           </button>
-        )}
-      />
+  );
+
+  return (
+    <div className={cn('flex flex-col gap-3', !inSheet && 'pb-20')}>
+      {/* «Выйти» — справа в заголовке, небольшим действием (решение владельца 2026-11-07): наверху, где его ищут, но не главной плашкой. */}
+      {inSheet ? (
+        <div className="flex items-center gap-3">
+          <span className="min-w-0 flex-1 truncate text-body font-semibold text-ink-muted">{shop ? t('more.shop', { name: shop.name }) : null}</span>
+          {logout}
+        </div>
+      ) : (
+        <BackTitle title={t('shell.tabs.more')} subtitle={shop ? t('more.shop', { name: shop.name }) : undefined} action={logout} />
+      )}
 
       <Group title={t('more.groups.buy')}>
         <Entry to="/orders" icon={ClipboardList} label={t('more.myOrders')} hint={t('more.rows.orders')} />

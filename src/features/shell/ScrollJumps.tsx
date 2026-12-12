@@ -7,7 +7,7 @@ import { cn } from '../../ui/cn';
 const GAP = 300;
 
 const ROUND = cn(
-  'fixed right-4 z-30 flex size-12 cursor-pointer items-center justify-center rounded-full border border-hairline',
+  'qo-pin-right fixed right-4 z-30 flex size-12 cursor-pointer items-center justify-center rounded-full border border-hairline',
   'bg-surface text-ink shadow-float hover:bg-canvas lg:right-8',
   'transition-opacity duration-200 starting:opacity-0',
   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 focus-visible:ring-offset-canvas',

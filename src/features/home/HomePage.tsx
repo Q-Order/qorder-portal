@@ -11,6 +11,7 @@ import { cn } from '../../ui/cn';
 import { ChevronDown, ChevronRight, Clock, LayoutGrid, LogOut, Package, PenLine, Store, Truck, User, Wallet, type IconComponent } from '../../ui/icons';
 import { answerText, kindOf } from '../orders/myOrdersModel';
 import { useLogoutConfirm } from '../shell/LogoutConfirm';
+import { openSections } from '../shell/sectionsDrawer';
 import { useMyPhoto } from '../profile/PhotoBlock';
 import { HomeShowcase, TileAsk, TileOrders, TileRepeat } from './homeIcons';
 import { useAllShops } from '../allShops/useAllShops';
@@ -95,11 +96,12 @@ export function HomePage() {
             : null}
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 max-lg:hidden" />
         </Link>
-        <Link to="/more" className={NAV_CARD}>
+        {/* Не страница, а панель справа (просьба владельца 2026-12-13). */}
+        <button type="button" onClick={openSections} aria-haspopup="dialog" className={cn(NAV_CARD, 'text-left')}>
           <LayoutGrid aria-hidden="true" className="size-5 shrink-0 text-shop-ink" />
           <b className="min-w-0 flex-1 text-body font-extrabold leading-tight lg:text-lead">{t('home.allSections')}</b>
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 max-lg:hidden" />
-        </Link>
+        </button>
       </div>
 
       <h1 className="sr-only">

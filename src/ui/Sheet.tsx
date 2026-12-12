@@ -78,13 +78,16 @@ export function Sheet({
   const { t } = useTranslation();
   // Нижний лист тянется вниз только на телефоне: с `lg` он окно по центру.
   const drag = useDragToClose(() => onOpenChange(false), 1024);
+  // Боковые панели смахиваются к своему краю на любой ширине: касание бывает и на планшете.
+  const swipeRight = useDragToClose(() => onOpenChange(false), Infinity, 'x');
+  const swipeLeft = useDragToClose(() => onOpenChange(false), Infinity, 'x', -1);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="qo-scrim fixed inset-0 z-40 bg-ink/40 dark:bg-black/60" />
 
         <Dialog.Content
-          ref={side === 'bottom' ? drag : undefined}
+          ref={side === 'bottom' ? drag : side === 'right' ? swipeRight : swipeLeft}
           aria-describedby={undefined}
           onCloseAutoFocus={returnFocus ? (event) => { event.preventDefault(); returnFocus(); } : undefined}
           data-side={side}
@@ -101,12 +104,16 @@ export function Sheet({
           {side === 'bottom' ? (
             <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-hairline lg:hidden" />
           ) : null}
-          {/* Крестик — на мониторе: там закрывают мышью, а у листа телефона есть ручка и касание мимо. */}
+          {/* Крестик — на мониторе: там закрывают мышью; на телефоне нижний лист тянут вниз, левую панель смахивают.
+              У правой («Все разделы») — на любой ширине: мимо неё на телефоне почти некуда коснуться (2026-12-13). */}
           <div className="mb-3 flex items-start justify-between gap-3">
             <Dialog.Title className="text-base font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Close
               aria-label={t('sheet.close')}
-              className="-mr-2 -mt-2 hidden size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-sunk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:flex"
+              className={cn(
+                '-mr-2 -mt-2 size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-sunk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+                side === 'right' ? 'flex' : 'hidden lg:flex',
+              )}
             >
               <X aria-hidden="true" className="size-5" />
             </Dialog.Close>

@@ -83,4 +83,67 @@ describe('dragToClose: жест', () => {
     expect(touch('touchmove', 305, 16, 160).defaultPrevented).toBe(false);
     expect(sheet.style.transform).toBe('');
   });
+
+  it('правая панель: смахивание вправо броском закрывает, вертикальный жест её не трогает', () => {
+    cleanup?.();
+    Object.defineProperty(sheet, 'offsetWidth', { value: 400 });
+    cleanup = dragToClose(close, 100_000, 'x')(sheet) ?? undefined;
+
+    touch('touchstart', 300, 0, 100);
+    expect(touch('touchmove', 340, 16, 102).defaultPrevented).toBe(false);
+    touch('touchend', 340, 16, 102);
+    expect(sheet.style.transform).toBe('');
+
+    touch('touchstart', 300, 0, 100);
+    let t = 0;
+    for (let x = 110; x <= 180; x += 10) touch('touchmove', 300, (t += 8), x);
+    expect(sheet.style.transform).toBe('translateX(80px)');
+    touch('touchend', 300, t, 180);
+    expect(sheet.style.transform).toBe('translateX(400px)');
+    vi.advanceTimersByTime(500);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('левая панель: смахивание влево броском закрывает, вправо от покоя — нет', () => {
+    cleanup?.();
+    Object.defineProperty(sheet, 'offsetWidth', { value: 300 });
+    cleanup = dragToClose(close, 100_000, 'x', -1)(sheet) ?? undefined;
+
+    touch('touchstart', 300, 0, 100);
+    touch('touchmove', 300, 16, 130);
+    expect(sheet.style.transform).toBe('');
+    touch('touchend', 300, 16, 130);
+
+    touch('touchstart', 300, 0, 200);
+    let t = 0;
+    for (let x = 190; x >= 140; x -= 10) touch('touchmove', 300, (t += 8), x);
+    expect(sheet.style.transform).toBe('translateX(-60px)');
+    touch('touchend', 300, t, 140);
+    expect(sheet.style.transform).toBe('translateX(-300px)');
+    vi.advanceTimersByTime(500);
+    expect(close).toHaveBeenCalledOnce();
+  });
+
+  it('левая панель: ряд, который ещё листается влево, забирает жест себе — панель не едет', () => {
+    cleanup?.();
+    Object.defineProperty(sheet, 'offsetWidth', { value: 300 });
+    cleanup = dragToClose(close, 100_000, 'x', -1)(sheet) ?? undefined;
+    const row = document.createElement('div');
+    row.style.overflowX = 'auto';
+    Object.defineProperty(row, 'scrollWidth', { value: 600 });
+    Object.defineProperty(row, 'clientWidth', { value: 300 });
+    sheet.appendChild(row);
+
+    const on = (type: string, x: number, t: number) => {
+      const e = new Event(type, { bubbles: true, cancelable: true });
+      Object.defineProperty(e, 'touches', { value: type === 'touchend' ? [] : [{ clientX: x, clientY: 300 }] });
+      Object.defineProperty(e, 'timeStamp', { value: t });
+      row.dispatchEvent(e);
+      return e;
+    };
+    on('touchstart', 200, 0);
+    expect(on('touchmove', 170, 16).defaultPrevented).toBe(false);
+    on('touchend', 170, 16);
+    expect(sheet.style.transform).toBe('');
+  });
 });
