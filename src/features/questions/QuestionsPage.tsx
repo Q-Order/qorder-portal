@@ -271,7 +271,9 @@ function ThreadScreen({ threadId }: { threadId: string }) {
   // Одна карточка товара, а не две спрятанные стилями: на мониторе — сбоку, на телефоне — под разговором.
   const wide = useWideScreen();
   return (
-    <div className="flex min-h-[calc(100dvh-5.5rem)] flex-col gap-4">
+    // На телефоне — экран за вычетом верхней полосы (3rem), отступа сверху (1rem) и нижнего отступа под меню
+    // (7rem у `main`): поле ввода встаёт прямо над меню, короткая ветка не прокручивается.
+    <div className="flex min-h-[calc(100dvh-11rem-env(safe-area-inset-bottom))] flex-col gap-4 lg:min-h-[calc(100dvh-5.5rem)]">
       <SectionHead back="/questions" title={subject ?? t('questions.general')} subtitle={data?.number} />
       {/*
         На мониторе — разговор узкой колонкой, как в мессенджере, а товар, о котором спрашивали, —

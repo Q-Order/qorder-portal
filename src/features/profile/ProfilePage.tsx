@@ -125,7 +125,7 @@ function RowBody({ icon, label, hint, note }: { icon: ReactNode; label: string; 
       <span aria-hidden="true" className="flex size-12 shrink-0 items-center justify-center rounded-[0.875rem] bg-ok-soft text-shop-ink">{icon}</span>
       <span className="flex min-w-0 flex-1 flex-col">
         <b className="text-lead font-extrabold">{label}</b>
-        {hint ? <span className="truncate text-caption text-ink-muted">{hint}</span> : null}
+        {hint ? <span className="line-clamp-2 text-caption text-ink-muted">{hint}</span> : null}
         {note}
       </span>
       <ChevronRight aria-hidden="true" className="size-5 shrink-0 text-ink-faint" />

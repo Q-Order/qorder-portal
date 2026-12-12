@@ -23,7 +23,8 @@ import { PastOrders } from './PastOrders';
 import { TemplateEditor } from './TemplateEditor';
 import { NothingAdded, useStayIfEmpty } from '../orders/stayIfEmpty';
 import { useState } from 'react';
-import { PenLine, Plus, ShoppingCart, X } from '../../ui/icons';
+import * as Dialog from '@radix-ui/react-dialog';
+import { MoreHorizontal, PenLine, Plus, ShoppingCart, X } from '../../ui/icons';
 
 /**
  * Шаблоны закупки: сохранённая корзина под своим названием.
@@ -163,8 +164,17 @@ export function TemplatesPage() {
                 </>
               ) : (<>
               <div className="flex min-w-0 flex-col gap-0.5">
-                <span className="text-lead font-extrabold text-ink">{template.name}</span>
+                <div className="flex items-start gap-2">
+                  <span className="min-w-0 flex-1 text-lead font-extrabold text-ink">{template.name}</span>
+                  <TemplateMenu name={template.name}
+                    onEdit={() => { setDeleting(null); setEditing(template.id); }}
+                    onDelete={() => { setEditing(null); setDeleting(template.id); }} />
+                </div>
                 <span className="text-body text-ink-muted">{t('templates.lineCount', { count: template.lineCount })}</span>
+                {/* Состав — названиями (2026-12-13): по одному числу не понять, что внутри шаблона. */}
+                {template.names?.length ? (
+                  <span className="line-clamp-2 text-body text-ink">{template.names.join(', ')}</span>
+                ) : null}
               </div>
               <TemplateSchedule template={template} />
               <div className="flex gap-2">
@@ -178,21 +188,9 @@ export function TemplatesPage() {
                 </Button>
               </div>
               {filled === template.id ? <NothingAdded skipped={nothing} /> : null}
-              {deleting === template.id ? confirmDelete(template) : (
-                <div className="flex flex-wrap gap-2">
-                  {/* С переносом: в «Крупном» на телефоне «Удалить» вылезал за край экрана. */}
-                  <Button variant="outline" className="h-11 flex-1 gap-2" onClick={() => { setDeleting(null); setEditing(template.id); }}>
-                    <PenLine aria-hidden="true" className="size-5" />
-                    {t('templates.edit.button')}
-                  </Button>
-                  <Button variant="outline" className="h-11 flex-1 gap-2 text-gone"
-                    aria-label={t('templates.deleteAria', { name: template.name })}
-                    onClick={() => { setEditing(null); setDeleting(template.id); }}>
-                    <X aria-hidden="true" className="size-5" />
-                    {t('templates.delete')}
-                  </Button>
-                </div>
-              )}
+              {/* «Изменить» и «Удалить» — в «⋯» у названия (просьба владельца 2026-12-13): четыре кнопки
+                  столбиком занимали полэкрана телефона; крупной осталась одна — «В корзину». */}
+              {deleting === template.id ? confirmDelete(template) : null}
               </>)}
             </Card>
           </Reveal>
@@ -201,5 +199,51 @@ export function TemplatesPage() {
 
       <PastOrders />
     </div>
+  );
+}
+
+const MENU_ACTION = cn(
+  'flex min-h-13 w-full cursor-pointer items-center gap-3 rounded-[var(--radius-control)] border-0 bg-transparent px-4 text-left text-base font-semibold text-ink',
+  'hover:bg-canvas focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+);
+
+/** «⋯» у шаблона — шторкой, как у строки магазина (ShopActions): пальцем легче, чем выпадающее меню. */
+function TemplateMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => void; onDelete: () => void }) {
+  const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const pick = (action: () => void) => () => { setOpen(false); action(); };
+  return (
+    <Dialog.Root open={open} onOpenChange={setOpen}>
+      <Dialog.Trigger
+        aria-label={t('templates.menuAria', { name })}
+        className={cn(
+          '-my-2 -mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent text-ink-muted hover:bg-canvas hover:text-ink',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+        )}
+      >
+        <MoreHorizontal aria-hidden="true" className="size-5" />
+      </Dialog.Trigger>
+      <Dialog.Portal>
+        <Dialog.Overlay className="qo-scrim fixed inset-0 z-[60] bg-ink/45 dark:bg-black/60" />
+        <Dialog.Content
+          aria-describedby={undefined}
+          className={cn(
+            'qo-dialog fixed inset-x-0 bottom-0 z-[60] flex flex-col gap-1 rounded-t-[1.5rem] bg-surface p-3',
+            'pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-float',
+            'lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-[26rem] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[1.5rem]',
+          )}
+        >
+          <Dialog.Title className="truncate px-4 pb-1 pt-2 text-lg font-extrabold text-ink">{name}</Dialog.Title>
+          <button type="button" className={MENU_ACTION} onClick={pick(onEdit)}>
+            <PenLine aria-hidden="true" className="size-5" />
+            {t('templates.edit.button')}
+          </button>
+          <button type="button" className={cn(MENU_ACTION, 'text-gone')} onClick={pick(onDelete)}>
+            <X aria-hidden="true" className="size-5" />
+            {t('templates.deleteTemplate')}
+          </button>
+        </Dialog.Content>
+      </Dialog.Portal>
+    </Dialog.Root>
   );
 }

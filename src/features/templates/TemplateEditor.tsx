@@ -120,8 +120,8 @@ export function TemplateEditor({ template, onDone }: { template: OrderTemplateDt
             onCount={(text) => setLineCounts((prev) => ({ ...prev, [line.lineKey!]: text }))}
             onRemove={() => setRemoved((prev) => [...prev, ...groupOf(line.lineKey!).map((one) => one.itemId)])} />
         ) : (
-          <li key={line.itemId} className="flex items-center gap-2">
-            <span className="flex min-w-0 flex-1 flex-col">
+          <li key={line.itemId} className="flex flex-wrap items-center gap-2">
+            <span className="flex min-w-0 flex-1 flex-col max-lg:basis-full">
               <span className="text-body text-ink">{line.name ?? t('templates.edit.gone')}</span>
               {hintOf(line) ? (
                 <span className={cn('text-caption', bad(line) ? 'text-gone' : 'text-ink-muted')}>{hintOf(line)}</span>
@@ -137,7 +137,7 @@ export function TemplateEditor({ template, onDone }: { template: OrderTemplateDt
                 className={cn(FIELD, 'w-20 text-right tabular-nums', bad(line) && 'ring-2 ring-gone')} />
               <span className="w-14 text-caption text-ink-muted">{line.unit ?? ''}</span>
             </label>
-            <Button variant="outline" disabled={positions.length === 1}
+            <Button variant="outline" className="ml-auto" disabled={positions.length === 1}
               aria-label={t('templates.edit.removeAria', { name: line.name ?? '' })}
               onClick={() => setRemoved((prev) => [...prev, line.itemId])}>
               {t('templates.edit.remove')}
@@ -204,8 +204,8 @@ function LineRow({ rows, count, bad, last, onCount, onRemove }: {
   const range = labels.length > 1 ? `${labels[0]}–${labels[labels.length - 1]}` : labels[0] ?? '';
   const pieces = rows.reduce((sum, row) => sum + (row.lineQty ?? 1), 0);
   return (
-    <li data-testid="template-line" className="flex items-center gap-2">
-      <span className="flex min-w-0 flex-1 flex-col">
+    <li data-testid="template-line" className="flex flex-wrap items-center gap-2">
+      <span className="flex min-w-0 flex-1 flex-col max-lg:basis-full">
         <span className="text-body text-ink">{title}</span>
         <span className={cn('text-caption', bad ? 'text-gone' : 'text-ink-muted')}>
           {t('templates.edit.line', { range, pieces })}
@@ -218,7 +218,7 @@ function LineRow({ rows, count, bad, last, onCount, onRemove }: {
           className={cn(FIELD, 'w-20 text-right tabular-nums', bad && 'ring-2 ring-gone')} />
         <span className="w-14 text-caption text-ink-muted">{t('cart.lines.unit', { count: Number(count) || 0 })}</span>
       </label>
-      <Button variant="outline" disabled={last} aria-label={t('templates.edit.removeAria', { name: title })} onClick={onRemove}>
+      <Button variant="outline" className="ml-auto" disabled={last} aria-label={t('templates.edit.removeAria', { name: title })} onClick={onRemove}>
         {t('templates.edit.remove')}
       </Button>
     </li>

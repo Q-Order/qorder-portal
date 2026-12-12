@@ -34,6 +34,12 @@ export function HomePage() {
   const list = orders.data?.status === 200 ? orders.data.data : [];
   const going = list.filter((order) => !['done', 'cancelled'].includes(kindOf(order)));
   const current = pickCurrent(going);
+  // Готовая к выдаче — своей карточкой, даже если первой стоит заявка «ответить» (просьба владельца
+  // 2026-12-13): иначе код получения прятался за ней, и едущий забирать не видел его на главной.
+  const ready = going.filter((order) => kindOf(order) === 'ready')
+    .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
+  const cards = [current, ready && ready !== current ? ready : undefined]
+    .filter((order): order is PortalOrderDto => !!order);
   // «Как в прошлый раз» — последняя полученная заявка: там «Заказать то же ещё раз».
   const last = list.filter((order) => kindOf(order) === 'done')
     .sort((a, b) => b.createdAt.localeCompare(a.createdAt))[0];
@@ -112,13 +118,13 @@ export function HomePage() {
         Своё, а не общее (просьба владельца 2026-11-05): под заголовком «Требует внимания», и у каждой карточки
         подпись, к чему она — «Заявка №…» или «Ваш долг магазину».
       */}
-      {current || owed ? (
+      {cards.length || owed ? (
         <section aria-labelledby="home-attention" className="flex flex-col gap-2 lg:gap-3">
           <h2 id="home-attention" className="m-0 mt-1 text-caption font-extrabold uppercase tracking-[0.04em] text-ink-muted lg:text-body">
             {t('home.attention')}
           </h2>
-          <div className={cn('grid gap-2.5 lg:gap-4', current && owed && 'lg:grid-cols-2')}>
-            {current && <CurrentOrder order={current} />}
+          <div className={cn('grid gap-2.5 lg:gap-4', cards.length + (owed ? 1 : 0) > 1 && 'lg:grid-cols-2')}>
+            {cards.map((order) => <CurrentOrder key={order.id} order={order} />)}
             {owed && (
               <Link to="/debt" className={`flex items-center gap-3 rounded-[var(--radius-tile)] border-2 bg-surface ${PANEL_TRIAL ? ROW : 'border-sale'} px-3.5 py-2.5 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent lg:gap-4 lg:px-5 lg:py-3`}>
                 <span aria-hidden="true" className="flex size-10 shrink-0 items-center justify-center rounded-full bg-sale-soft text-sale-ink lg:size-12">

@@ -264,7 +264,7 @@ describe('куда ведёт плашка', () => {
 
     await userEvent.click(await screen.findByRole('button', { name: 'Уведомления: 1 новое' }));
 
-    expect(await screen.findByRole('link', { name: /пора повторить заказ\? вы обычно заказываете раз в 10 дн/i }))
+    expect(await screen.findByRole('link', { name: /пора повторить заказ\? вы обычно заказываете раз в 10 дней/i }))
       .toHaveAttribute('href', '/orders/order-7');
   });
 });

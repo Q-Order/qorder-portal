@@ -381,7 +381,7 @@ function PayForm({ debt, onDone }: { debt: CustomerDebtDto; onDone: () => void }
               const on = amounts[line.orderLineId] !== undefined;
               return (
                 <li key={line.orderLineId} className="flex flex-wrap items-center gap-2">
-                  <label className="flex min-w-0 flex-1 items-center gap-2 text-base text-ink">
+                  <label className="flex min-h-11 min-w-0 flex-1 cursor-pointer items-center gap-2 text-base text-ink">
                     <input type="checkbox" className="size-6" checked={on} onChange={() => setAmounts((all) => {
                       const next = { ...all };
                       if (on) delete next[line.orderLineId];
@@ -405,7 +405,7 @@ function PayForm({ debt, onDone }: { debt: CustomerDebtDto; onDone: () => void }
             })}
           </ul>
           <button type="button" onClick={() => setHow('all')}
-            className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-base font-bold text-shop-ink underline">
+            className="qo-hit mt-2 cursor-pointer border-0 bg-transparent p-0 text-base font-bold text-shop-ink underline">
             {t('debt.byAmount')}
           </button>
         </fieldset>
@@ -422,7 +422,7 @@ function PayForm({ debt, onDone }: { debt: CustomerDebtDto; onDone: () => void }
           {how === 'part' && (
             <label className="mt-2 flex h-14 items-center gap-2 rounded-[1.125rem] border-[3px] border-solid border-shop bg-surface px-4">
               <span className="sr-only">{t('debt.partAmount')}</span>
-              <input inputMode="decimal" value={part} onChange={(event) => setPart(event.target.value)}
+              <input inputMode="decimal" value={part} onChange={(event) => setPart(event.target.value)} placeholder={t('debt.partAmount')}
                 className="min-w-0 flex-1 border-0 bg-transparent text-title font-extrabold text-ink outline-none" />
             </label>
           )}
@@ -432,7 +432,7 @@ function PayForm({ debt, onDone }: { debt: CustomerDebtDto; onDone: () => void }
             </p>
           )}
           <button type="button" onClick={() => setHow('items')}
-            className="mt-2 cursor-pointer border-0 bg-transparent p-0 text-base font-bold text-shop-ink underline">
+            className="qo-hit mt-2 cursor-pointer border-0 bg-transparent p-0 text-base font-bold text-shop-ink underline">
             {t('debt.byItems')}
           </button>
         </fieldset>

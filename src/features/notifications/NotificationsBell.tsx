@@ -11,6 +11,7 @@ import {
   getGetPortalNotificationsQueryKey,
   getGetPortalReadNotificationsQueryKey,
   getGetPortalUnreadSummaryQueryKey,
+  useGetMyPortalOrders,
   useGetPortalNotifications,
   useGetPortalReadNotifications,
   useReadAllPortalNotifications,
@@ -67,7 +68,12 @@ export function reasonOf(kind: string, t: TFunction, detail?: string): string {
   // Ждавшаяся позиция — названа: «Снова в наличии: Цемент М400».
   if (kind === 'BACK_IN_STOCK' && detail) return t('notifications.reasons.BACK_IN_STOCK_named', { name: detail });
   // Обычный интервал клиента в днях — чтобы напоминание объясняло, почему пришло.
-  if (kind === 'REORDER_DUE' && detail) return t('notifications.reasons.REORDER_DUE_every', { days: detail });
+  // «раз в 1 дн.» читалось странно: один день — «каждый день», остальное — со склонением (2026-12-13).
+  if (kind === 'REORDER_DUE' && detail) {
+    return Number(detail) === 1
+      ? t('notifications.reasons.REORDER_DUE_daily')
+      : t('notifications.reasons.REORDER_DUE_every', { count: Number(detail) });
+  }
   // Имя нового менеджера: клиенту важно, кому он теперь пишет.
   if (kind === 'MANAGER_CHANGED' && detail) return t('notifications.reasons.MANAGER_CHANGED_named', { name: detail });
   if ((kind === 'NEW_ARRIVALS' || kind === 'PROMO_STARTED') && detail) {
@@ -335,12 +341,19 @@ function NotificationRow({
     },
   });
 
+  // Номер заявки рядом с датой: три «Продавец изменил заявку» подряд иначе не различить (2026-12-13).
+  // Список заявок тот же, что у «Заявок», — запрос общий, лишнего не идёт.
+  const to = destinationOf(notification.kind, notification.draftId);
+  const orders = useGetMyPortalOrders();
+  const number = to.startsWith('/orders/') && orders.data?.status === 200
+    ? orders.data.data.find((order) => order.id === notification.draftId)?.orderNumber
+    : undefined;
   const look = LOOKS[notification.kind] ?? { icon: Bell, tone: 'bg-sunk text-ink-muted' };
   const Icon = look.icon;
   return (
     <div className="flex flex-col">
     <Link
-      to={destinationOf(notification.kind, notification.draftId)}
+      to={to}
       onClick={() => {
         if (unread) read.mutate({ id: notification.id });
         onFollowed();
@@ -355,7 +368,10 @@ function NotificationRow({
       </span>
       <span className="flex min-w-0 flex-1 flex-col gap-0.5">
         <span className="text-body font-semibold text-ink">{reasonOf(notification.kind, t, notification.detail)}</span>
-        <span className="text-caption text-ink-subtle">{shortDate(notification.createdAt)}</span>
+        <span className="text-caption text-ink-subtle">
+          {shortDate(notification.createdAt)}
+          {number ? ` · ${t('notifications.orderNumber', { number })}` : null}
+        </span>
       </span>
       {unread && <span aria-hidden="true" className="mt-2 size-2 shrink-0 rounded-full bg-sale" />}
     </Link>

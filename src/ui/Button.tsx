@@ -38,7 +38,9 @@ import { cn } from './cn';
  */
 const button = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium ' +
-    'transition-all duration-300 ease-out active:scale-95 ' +
+    // Нажатие (scale, filter) — 120 мс, как у остальных кнопок в index.css; цвет и тень — 300.
+    // Прежний `transition-all duration-300` растягивал и вдавливание на 300 мс.
+    '[transition:color_300ms_ease-out,background-color_300ms_ease-out,border-color_300ms_ease-out,box-shadow_300ms_ease-out,translate_300ms_ease-out,opacity_300ms_ease-out,scale_120ms_ease-out,filter_120ms_ease-out] active:scale-95 ' +
     'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand focus-visible:ring-offset-2 ' +
     'focus-visible:ring-offset-canvas disabled:pointer-events-none disabled:opacity-50 ' +
     // Отключённая кнопка не поднимается и не светится: движение обещало бы,

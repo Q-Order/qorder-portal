@@ -491,6 +491,8 @@ export interface PlatformTenantDto {
   customPriceKzt?: number;
   /** Тестовый: не списывается, удаляется вместе со всеми данными в любой момент */
   test: boolean;
+  /** Личный предел вызовов ИИ в сутки вместо общего; пусто — общий предел платформы */
+  aiDailyLimit?: number;
 }
 
 /**
@@ -749,6 +751,18 @@ export interface TenantFeaturesDto {
   hidden: TenantFeaturesDtoHiddenItem[];
   /** Журнал, свежие сверху, не больше 50 */
   changes: TenantFeatureChange[];
+}
+
+/**
+ * Личный суточный предел вызовов ИИ арендатора
+ */
+export interface SetTenantAiLimitRequest {
+  /**
+     * Вызовов ИИ в сутки вместо общего предела; пусто — снова общий предел
+     * @minimum 1
+     * @maximum 1000000
+     */
+  callsPerDay?: number;
 }
 
 /**
@@ -4176,6 +4190,8 @@ export interface OrderTemplateDto {
   repeatTime?: string;
   /** Когда шаблон ляжет в корзину в следующий раз */
   nextRunAt?: string;
+  /** Названия товаров шаблона без повторов (размеры одной модели — одно название), в порядке добавления: карточка показывает состав, а не одно число (2026-12-13). Снятых с продажи позиций здесь нет */
+  names?: string[];
 }
 
 /**
@@ -13740,6 +13756,8 @@ export interface MyStandingDto {
   staffLimit?: number;
   /** Занято мест сотрудников */
   staffUsed: number;
+  /** Код тарифа арендатора (START, BUSINESS, PRO, CORPORATE): экран закрытого раздела называет тариф. Не зависит от того, включена ли оплата картой */
+  tariff: string;
 }
 
 /**
@@ -14248,7 +14266,7 @@ export interface DirectionDto {
  * Дополнение к тарифу
  */
 export interface AddonDto {
-  /** WHATSAPP_AI — приём из WhatsApp и ИИ; EXTRA_SEAT — место сотрудника */
+  /** WHATSAPP_AI — приём из WhatsApp и ИИ; EXTRA_SEAT — место сотрудника; AI_CALLS — +1 000 вызовов ИИ в сутки */
   code: string;
   /** Цена в месяц за единицу, тенге */
   priceKzt: number;
@@ -14813,6 +14831,8 @@ export interface FavoriteItemDto {
   discountPercent?: number;
   /** Опт товара, как на плитке витрины: у одежды линейками — `linePieces` и цена штуки; избранное кладёт её линейками (2026-11-15). Пусто — опта нет или позиция недоступна */
   wholesale?: ShowcaseWholesaleDto;
+  /** Цвет и размер позиции, как в строке корзины: «Голубой · 32». Варианты одной модели называются одинаково, и без подписи две строки избранного не различить (2026-12-13). Пусто — у позиции нет вариантов или она недоступна */
+  variantLabel?: string;
 }
 
 /**
@@ -17445,6 +17465,14 @@ export interface CalendarDto {
 }
 
 /**
+ * Работает ли ИИ сейчас
+ */
+export interface AiStatusDto {
+  /** С какого момента модель ИИ не отвечает; пусто — работает */
+  unavailableSince?: string;
+}
+
+/**
  * Оплата для 1С: поступление к реализации, которую 1С уже завела по заказу
  */
 export interface ExchangePaymentDto {
@@ -18164,6 +18192,10 @@ export const GetPortalPromotionsMode = {
   WHOLESALE: 'WHOLESALE',
   BOTH: 'BOTH',
 } as const;
+
+export type GetPortalReadNotificationsParams = {
+archived?: boolean;
+};
 
 export type SearchPortalMapPlacesParams = {
 /**
@@ -20217,10 +20249,6 @@ confirm?: boolean;
 
 export type BreakUpWithCustomerParams = {
 confirm?: boolean;
-};
-
-export type GetPortalReadNotificationsParams = {
-archived?: boolean;
 };
 
 type SecondParameter<T extends (...args: never) => unknown> = Parameters<T>[1];
@@ -23223,6 +23251,132 @@ export const useSetPlatformTenantFeatures = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getSetPlatformTenantFeaturesMutationOptions(options), queryClient);
+    }
+
+export type setPlatformTenantAiLimitResponse200 = {
+  data: PlatformTenantDto
+  status: 200
+}
+
+export type setPlatformTenantAiLimitResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setPlatformTenantAiLimitResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setPlatformTenantAiLimitResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setPlatformTenantAiLimitResponseSuccess = (setPlatformTenantAiLimitResponse200) & {
+  headers: Headers;
+};
+export type setPlatformTenantAiLimitResponseError = (setPlatformTenantAiLimitResponse400 | setPlatformTenantAiLimitResponse404 | setPlatformTenantAiLimitResponse500) & {
+  headers: Headers;
+};
+
+export type setPlatformTenantAiLimitResponse = (setPlatformTenantAiLimitResponseSuccess | setPlatformTenantAiLimitResponseError)
+
+export const getSetPlatformTenantAiLimitUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/tenants/${id}/ai-limit`
+}
+
+/**
+ * Сколько раз в сутки (по Алматы) арендатор может вызвать модель ИИ вместо общего предела `qo.ai.daily-limit`. Ставится после оплаты по счёту. Сверх предела заявки разбирает менеджер. Пусто — снова общий предел. Действует сразу, без перезапуска.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"callsPerDay": 3000}` — в списке арендаторов `aiDailyLimit: 3000`.
+ * 2. `{}` — `aiDailyLimit` пуст.
+ * 3. Негативный 400: `{"callsPerDay": 0}`.
+ * 4. Негативный 404: чужой идентификатор. Негативный 403: администратором арендатора.
+ * @summary Личный суточный предел вызовов ИИ
+ */
+export const setPlatformTenantAiLimit = async (id: string,
+    setTenantAiLimitRequest: SetTenantAiLimitRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setPlatformTenantAiLimitResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setPlatformTenantAiLimitResponse>(getSetPlatformTenantAiLimitUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setTenantAiLimitRequest)
+  }
+);}
+
+
+
+
+
+export const getSetPlatformTenantAiLimitMutationKey = () => ['setPlatformTenantAiLimit'] as const;
+
+export const getSetPlatformTenantAiLimitMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantAiLimit>>, TError,SetPlatformTenantAiLimitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantAiLimit>>, TError,SetPlatformTenantAiLimitMutationVariables, TContext> => {
+
+const mutationKey = getSetPlatformTenantAiLimitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setPlatformTenantAiLimit>>, SetPlatformTenantAiLimitMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setPlatformTenantAiLimit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetPlatformTenantAiLimitMutationResult = NonNullable<Awaited<ReturnType<typeof setPlatformTenantAiLimit>>>
+    export type SetPlatformTenantAiLimitMutationBody = SetTenantAiLimitRequest
+    export type SetPlatformTenantAiLimitMutationError = ErrorResponse
+    export type SetPlatformTenantAiLimitMutationVariables = {id: string;data: SetTenantAiLimitRequest}
+
+    /**
+ * @summary Личный суточный предел вызовов ИИ
+ */
+export const useSetPlatformTenantAiLimit = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setPlatformTenantAiLimit>>, TError,SetPlatformTenantAiLimitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setPlatformTenantAiLimit>>,
+        TError,
+        SetPlatformTenantAiLimitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetPlatformTenantAiLimitMutationOptions(options), queryClient);
     }
 
 export type setPlatformTenantAccountAccessResponse200 = {
@@ -27979,6 +28133,7 @@ export const getSetTransferEtaUrl = (id: string,) => {
  *
  * 1. `PUT /api/stock/transfers/{id}/eta` с `{"eta":"2026-12-20"}` — 204.
  * 2. Негативный 409 `STOCK_TRANSFER_STATE`: перемещение уже принято.
+ * 3. Негативный 400: дата в прошлом.
  * @summary Ориентировочная дата перемещения
  */
 export const setTransferEta = async (id: string,
@@ -61591,6 +61746,120 @@ export const useReadPortalNotification = <TError = ErrorResponse,
       return useMutation(getReadPortalNotificationMutationOptions(options), queryClient);
     }
 
+export type readAllPortalNotificationsResponse204 = {
+  data: void
+  status: 204
+}
+
+export type readAllPortalNotificationsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type readAllPortalNotificationsResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type readAllPortalNotificationsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type readAllPortalNotificationsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type readAllPortalNotificationsResponseSuccess = (readAllPortalNotificationsResponse204) & {
+  headers: Headers;
+};
+export type readAllPortalNotificationsResponseError = (readAllPortalNotificationsResponse400 | readAllPortalNotificationsResponse403 | readAllPortalNotificationsResponse404 | readAllPortalNotificationsResponse500) & {
+  headers: Headers;
+};
+
+export type readAllPortalNotificationsResponse = (readAllPortalNotificationsResponseSuccess | readAllPortalNotificationsResponseError)
+
+export const getReadAllPortalNotificationsUrl = () => {
+
+
+
+
+  return `/api/portal/notifications/read-all`
+}
+
+/**
+ * Кнопка «Отметить все прочитанными» в окне колокольчика: всё непрочитанное клиента у текущего поставщика уходит в «Прочитанные».
+ *
+ * **Как проверить вручную**
+ *
+ * 1. При двух непрочитанных вызвать метод — `getPortalNotifications` пуст, обе плашки в `getPortalReadNotifications`.
+ * 2. Повторный вызов — снова 204, ничего не меняется.
+ * @summary Отметить все прочитанными
+ */
+export const readAllPortalNotifications = async ( options?: Parameters<typeof apiRequest>[1]): Promise<readAllPortalNotificationsResponse> => {
+
+  return apiRequest<readAllPortalNotificationsResponse>(getReadAllPortalNotificationsUrl(),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getReadAllPortalNotificationsMutationKey = () => ['readAllPortalNotifications'] as const;
+
+export const getReadAllPortalNotificationsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext> => {
+
+const mutationKey = getReadAllPortalNotificationsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readAllPortalNotifications>>, void> = () => {
+
+
+          return  readAllPortalNotifications(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReadAllPortalNotificationsMutationResult = NonNullable<Awaited<ReturnType<typeof readAllPortalNotifications>>>
+
+    export type ReadAllPortalNotificationsMutationError = ErrorResponse
+
+
+    /**
+ * @summary Отметить все прочитанными
+ */
+export const useReadAllPortalNotifications = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof readAllPortalNotifications>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getReadAllPortalNotificationsMutationOptions(options), queryClient);
+    }
+
 export type previewPortalLinkImageResponse200 = {
   data: string
   status: 200
@@ -94841,6 +95110,155 @@ export function useGetPortalOverview<TData = Awaited<ReturnType<typeof getPortal
 
 
 
+export type getPortalReadNotificationsResponse200 = {
+  data: PortalNotificationDto[]
+  status: 200
+}
+
+export type getPortalReadNotificationsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalReadNotificationsResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getPortalReadNotificationsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalReadNotificationsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalReadNotificationsResponseSuccess = (getPortalReadNotificationsResponse200) & {
+  headers: Headers;
+};
+export type getPortalReadNotificationsResponseError = (getPortalReadNotificationsResponse400 | getPortalReadNotificationsResponse403 | getPortalReadNotificationsResponse404 | getPortalReadNotificationsResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalReadNotificationsResponse = (getPortalReadNotificationsResponseSuccess | getPortalReadNotificationsResponseError)
+
+export const getGetPortalReadNotificationsUrl = (params?: GetPortalReadNotificationsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/portal/notifications/history?${stringifiedParams}` : `/api/portal/notifications/history`
+}
+
+/**
+ * Раздел «Уведомления» кабинета: «Прочитанные» — прочитанные за последние 30 дней, `archived=true` — «Архив»: прочитанные раньше, ещё 90 дней. Дальше уведомление стирается из базы. Свежие по прочтению сверху, не больше ста.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Отметить плашку прочитанной — она есть в ответе без параметра, в `archived=true` её нет.
+ * 2. Сдвинуть её `read_at` в базе на 40 дней назад — теперь она только в `archived=true`.
+ * 3. Негативный 403: заголовок поставщика, у которого клиента нет.
+ * @summary Прочитанные уведомления и архив
+ */
+export const getPortalReadNotifications = async (params?: GetPortalReadNotificationsParams, options?: Parameters<typeof apiRequest>[1]): Promise<getPortalReadNotificationsResponse> => {
+
+  return apiRequest<getPortalReadNotificationsResponse>(getGetPortalReadNotificationsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalReadNotificationsQueryKey = (params?: GetPortalReadNotificationsParams,) => {
+    return [
+    `/api/portal/notifications/history`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPortalReadNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalReadNotificationsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalReadNotifications>>> = ({ signal }) => getPortalReadNotifications(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalReadNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalReadNotifications>>>
+export type GetPortalReadNotificationsQueryError = ErrorResponse
+
+
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params: undefined |  GetPortalReadNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalReadNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalReadNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalReadNotifications>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalReadNotifications>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Прочитанные уведомления и архив
+ */
+
+export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
+ params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalReadNotificationsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getPortalProfileResponse200 = {
   data: AccountDto
   status: 200
@@ -114431,6 +114849,143 @@ export function useGetAnalyticsCalendar<TData = Awaited<ReturnType<typeof getAna
 
 
 
+export type getAiStatusResponse200 = {
+  data: AiStatusDto
+  status: 200
+}
+
+export type getAiStatusResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getAiStatusResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getAiStatusResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getAiStatusResponseSuccess = (getAiStatusResponse200) & {
+  headers: Headers;
+};
+export type getAiStatusResponseError = (getAiStatusResponse400 | getAiStatusResponse404 | getAiStatusResponse500) & {
+  headers: Headers;
+};
+
+export type getAiStatusResponse = (getAiStatusResponseSuccess | getAiStatusResponseError)
+
+export const getGetAiStatusUrl = () => {
+
+
+
+
+  return `/api/ai/status`
+}
+
+/**
+ * Пусто — модель ИИ отвечает. Время — с какого момента она не отвечает: новые заявки из WhatsApp идут менеджерам на ручной разбор, рабочее место показывает плашку. Открыт любому сотруднику: без плашки заявки со сбоем разбора читались бы как поломка у самого арендатора. Арендатору, который ИИ 30 дней не звал, простой не показывается: его он не касается.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти сотрудником — `{}` (ИИ работает).
+ * 2. На стенде вписать `insert into ai.outage default values` и повторить — пришло `unavailableSince` (если арендатор звал ИИ за 30 дней; иначе `{}`).
+ * 3. `update ai.outage set ended_at = now() where ended_at is null` — снова `{}`.
+ * @summary Работает ли ИИ
+ */
+export const getAiStatus = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getAiStatusResponse> => {
+
+  return apiRequest<getAiStatusResponse>(getGetAiStatusUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAiStatusQueryKey = () => {
+    return [
+    `/api/ai/status`
+    ] as const;
+    }
+
+
+export const getGetAiStatusQueryOptions = <TData = Awaited<ReturnType<typeof getAiStatus>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiStatus>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAiStatusQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAiStatus>>> = ({ signal }) => getAiStatus({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAiStatus>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAiStatusQueryResult = NonNullable<Awaited<ReturnType<typeof getAiStatus>>>
+export type GetAiStatusQueryError = ErrorResponse
+
+
+export function useGetAiStatus<TData = Awaited<ReturnType<typeof getAiStatus>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiStatus>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getAiStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiStatus<TData = Awaited<ReturnType<typeof getAiStatus>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiStatus>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAiStatus>>,
+          TError,
+          Awaited<ReturnType<typeof getAiStatus>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAiStatus<TData = Awaited<ReturnType<typeof getAiStatus>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiStatus>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Работает ли ИИ
+ */
+
+export function useGetAiStatus<TData = Awaited<ReturnType<typeof getAiStatus>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAiStatus>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAiStatusQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type pullExchangePaymentsResponse200 = {
   data: ExchangePaymentDto[]
   status: 200
@@ -117256,256 +117811,4 @@ export const useKeepSubscriptionTariff = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getKeepSubscriptionTariffMutationOptions(options), queryClient);
-    }
-
-export type getPortalReadNotificationsResponse200 = {
-  data: PortalNotificationDto[]
-  status: 200
-}
-
-export type getPortalReadNotificationsResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type getPortalReadNotificationsResponse403 = {
-  data: ErrorResponse
-  status: 403
-}
-
-export type getPortalReadNotificationsResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type getPortalReadNotificationsResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type getPortalReadNotificationsResponseSuccess = (getPortalReadNotificationsResponse200) & {
-  headers: Headers;
-};
-export type getPortalReadNotificationsResponseError = (getPortalReadNotificationsResponse400 | getPortalReadNotificationsResponse403 | getPortalReadNotificationsResponse404 | getPortalReadNotificationsResponse500) & {
-  headers: Headers;
-};
-
-export type getPortalReadNotificationsResponse = (getPortalReadNotificationsResponseSuccess | getPortalReadNotificationsResponseError)
-
-export const getGetPortalReadNotificationsUrl = (params?: GetPortalReadNotificationsParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/portal/notifications/history?${stringifiedParams}` : `/api/portal/notifications/history`
-}
-
-/**
- * Раздел «Уведомления»: прочитанные за 30 дней; archived=true — «Архив» (ещё 90 дней, дальше стирается).
- * @summary Прочитанные уведомления и архив
- */
-export const getPortalReadNotifications = async (params?: GetPortalReadNotificationsParams, options?: Parameters<typeof apiRequest>[1]): Promise<getPortalReadNotificationsResponse> => {
-
-  return apiRequest<getPortalReadNotificationsResponse>(getGetPortalReadNotificationsUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetPortalReadNotificationsQueryKey = (params?: GetPortalReadNotificationsParams,) => {
-    return [
-    `/api/portal/notifications/history`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getGetPortalReadNotificationsQueryOptions = <TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetPortalReadNotificationsQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalReadNotifications>>> = ({ signal }) => getPortalReadNotifications(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetPortalReadNotificationsQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalReadNotifications>>>
-export type GetPortalReadNotificationsQueryError = ErrorResponse
-
-
-export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
- params: undefined |  GetPortalReadNotificationsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPortalReadNotifications>>,
-          TError,
-          Awaited<ReturnType<typeof getPortalReadNotifications>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
- params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPortalReadNotifications>>,
-          TError,
-          Awaited<ReturnType<typeof getPortalReadNotifications>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
- params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Прочитанные уведомления и архив
- */
-
-export function useGetPortalReadNotifications<TData = Awaited<ReturnType<typeof getPortalReadNotifications>>, TError = ErrorResponse>(
- params?: GetPortalReadNotificationsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalReadNotifications>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetPortalReadNotificationsQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type readAllPortalNotificationsResponse204 = {
-  data: void
-  status: 204
-}
-
-export type readAllPortalNotificationsResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type readAllPortalNotificationsResponse403 = {
-  data: ErrorResponse
-  status: 403
-}
-
-export type readAllPortalNotificationsResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type readAllPortalNotificationsResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type readAllPortalNotificationsResponseSuccess = (readAllPortalNotificationsResponse204) & {
-  headers: Headers;
-};
-export type readAllPortalNotificationsResponseError = (readAllPortalNotificationsResponse400 | readAllPortalNotificationsResponse403 | readAllPortalNotificationsResponse404 | readAllPortalNotificationsResponse500) & {
-  headers: Headers;
-};
-
-export type readAllPortalNotificationsResponse = (readAllPortalNotificationsResponseSuccess | readAllPortalNotificationsResponseError)
-
-export const getReadAllPortalNotificationsUrl = () => {
-
-
-
-
-  return `/api/portal/notifications/read-all`
-}
-
-/**
- * Всё непрочитанное клиента у текущего поставщика уходит в «Прочитанные».
- * @summary Отметить все прочитанными
- */
-export const readAllPortalNotifications = async ( options?: Parameters<typeof apiRequest>[1]): Promise<readAllPortalNotificationsResponse> => {
-
-  return apiRequest<readAllPortalNotificationsResponse>(getReadAllPortalNotificationsUrl(),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
-
-export const getReadAllPortalNotificationsMutationKey = () => ['readAllPortalNotifications'] as const;
-
-export const getReadAllPortalNotificationsMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext> => {
-
-const mutationKey = getReadAllPortalNotificationsMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof readAllPortalNotifications>>, void> = () => {
-
-
-          return  readAllPortalNotifications(requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type ReadAllPortalNotificationsMutationResult = NonNullable<Awaited<ReturnType<typeof readAllPortalNotifications>>>
-
-    export type ReadAllPortalNotificationsMutationError = ErrorResponse
-
-
-    /**
- * @summary Отметить все прочитанными
- */
-export const useReadAllPortalNotifications = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof readAllPortalNotifications>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof readAllPortalNotifications>>,
-        TError,
-        void,
-        TContext
-      > => {
-      return useMutation(getReadAllPortalNotificationsMutationOptions(options), queryClient);
     }

@@ -183,9 +183,9 @@ export function MessageComposer({ threadId, card = false, itemName }: {
         // На телефоне не липнет: прокручивается вся страница (решение владельца 2026-11-04).
         // На мониторе — шириной колонки разговора, с закруглённым верхом, а не полосой во всю страницу.
         '-mx-4 mt-auto border-t border-hairline bg-surface px-4 lg:sticky lg:bottom-0 lg:mx-0 lg:rounded-t-[var(--radius-card)] lg:border-x-2 lg:border-t-2',
-        // На телефоне — над нижним меню целиком, с его круглой кнопкой «Каталог»: страница кончалась
-        // под меню, и поле в конце длинной ветки пряталось под ним.
-        'pt-3 pb-3 lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))] max-lg:mb-[calc(6.5rem+env(safe-area-inset-bottom))]',
+        // Под нижнее меню место уже отводит сама страница (нижний отступ `main`); второй такой же отступ
+        // у поля оставлял под ним пустую полосу, и короткая ветка прокручивалась (2026-12-13).
+        'pt-3 pb-3 lg:pb-[calc(0.75rem+env(safe-area-inset-bottom))]',
       )}
     >
       {failed && (

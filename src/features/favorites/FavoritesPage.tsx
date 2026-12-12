@@ -189,6 +189,8 @@ function FavoriteRow({ item }: { item: FavoriteItemDto }) {
         ) : (
           <p className="text-body font-medium text-ink">{item.name}</p>
         )}
+        {/* Цвет и размер, как в корзине: варианты модели называются одинаково (2026-12-13). */}
+        {item.variantLabel ? <p className="m-0 text-caption text-ink-muted">{item.variantLabel}</p> : null}
 
         {item.available && price != null ? (
           // Цена уже со скидкой распродажи — та же, что на витрине; рядом

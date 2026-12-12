@@ -119,8 +119,9 @@ function MethodCard({ method }: { method: Method }) {
           {priceOf(method, t, currency)}
         </span>
       </div>
+      {/* Под названием способа (значок 3rem + промежуток 0.75rem): со сдвигом 1.5rem строки не стояли ни под чем. */}
       {terms.length > 0 && (
-        <ul data-testid={`method-terms-${method.id}`} className="m-0 flex flex-col gap-0.5 pl-6 text-body leading-[1.45] text-ink">
+        <ul data-testid={`method-terms-${method.id}`} className="m-0 flex flex-col gap-0.5 pl-[3.75rem] text-body leading-[1.45] text-ink">
           {terms.map((part) => <li key={part}>{part}</li>)}
         </ul>
       )}

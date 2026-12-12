@@ -67,6 +67,9 @@ export const rules = {
   SetTenantFeaturesRequest: {
     reason: { required: true, maxLength: 200, example: "пилот, одежда" },
   },
+  SetTenantAiLimitRequest: {
+
+  },
   SetAccountAccessRequest: {
 
   },

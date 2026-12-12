@@ -88,7 +88,8 @@ describe('шаблоны закупки', () => {
 
     renderScreen(<TemplatesPage />);
 
-    await userEvent.click(await screen.findByRole('button', { name: /удалить шаблон Объект на Абая/i }));
+    await userEvent.click(await screen.findByRole('button', { name: /действия с шаблоном Объект на Абая/i }));
+    await userEvent.click(await screen.findByRole('button', { name: 'Удалить шаблон' }));
     // Сначала спрашиваем: удаление без вопроса легко сделать случайно.
     expect(calls.some((call) => call.init?.method === 'DELETE')).toBe(false);
     expect(screen.getByText(/Удалить шаблон «Объект на Абая»\?/)).toBeInTheDocument();
@@ -110,6 +111,7 @@ describe('шаблоны закупки', () => {
     ]);
     renderScreen(<TemplatesPage />);
 
+    await userEvent.click(await screen.findByRole('button', { name: /действия с шаблоном/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Изменить шаблон' }));
     const name = await screen.findByDisplayValue('Объект на Абая');
     await userEvent.clear(name);
@@ -225,6 +227,7 @@ describe('шаблоны закупки', () => {
     ]);
     renderScreen(<TemplatesPage />);
 
+    await userEvent.click(await screen.findByRole('button', { name: /действия с шаблоном/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Изменить шаблон' }));
     const line = await screen.findByTestId('template-line');
     expect(line).toHaveTextContent('Куртка AZA01 · Чёрный');
@@ -256,6 +259,7 @@ describe('шаблоны закупки', () => {
     ]);
     renderScreen(<TemplatesPage />);
 
+    await userEvent.click(await screen.findByRole('button', { name: /действия с шаблоном/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Изменить шаблон' }));
     await userEvent.type(await screen.findByPlaceholderText(/Название товара/), 'куртка');
     await userEvent.click(await screen.findByRole('button', { name: 'Добавить в шаблон: Куртка AZA01' }));
@@ -280,6 +284,7 @@ describe('шаблоны закупки', () => {
     ]);
     renderScreen(<TemplatesPage />);
 
+    await userEvent.click(await screen.findByRole('button', { name: /действия с шаблоном/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Изменить шаблон' }));
     await userEvent.type(await screen.findByPlaceholderText(/Название товара/), 'карт');
     await userEvent.click(await screen.findByRole('button', { name: 'Добавить в шаблон: Картофель' }));
@@ -302,6 +307,7 @@ describe('шаблоны закупки', () => {
     ]);
     renderScreen(<TemplatesPage />);
 
+    await userEvent.click(await screen.findByRole('button', { name: /действия с шаблоном/i }));
     await userEvent.click(await screen.findByRole('button', { name: 'Изменить шаблон' }));
     await screen.findByTestId('template-editor');
     await userEvent.click(screen.getByRole('button', { name: /удалить шаблон Объект на Абая/i }));

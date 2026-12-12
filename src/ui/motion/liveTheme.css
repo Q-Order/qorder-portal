@@ -288,6 +288,12 @@ html[data-theme='dark'] [data-cta="glow"] .qo-btn[data-variant="accent"]:not(:ho
 @keyframes qo-vt-in { from { opacity: 0; } }
 ::view-transition-group(qo-item-photo) { animation-duration: 380ms; animation-timing-function: cubic-bezier(0.2, 0.8, 0.2, 1); }
 ::view-transition-old(qo-item-photo), ::view-transition-new(qo-item-photo) { height: 100%; object-fit: cover; }
+@media (prefers-reduced-transparency: reduce) {
+  :is([data-template="GLOW"], [data-template="PRISM"]) :is([class*="focus:border-accent"], [class*="focus-within:border-accent"]) {
+    background-color: var(--color-surface);
+    backdrop-filter: none;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   ::view-transition-group(*), ::view-transition-old(*), ::view-transition-new(*) { animation: none !important; }
 }

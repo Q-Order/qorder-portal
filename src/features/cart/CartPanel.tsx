@@ -17,6 +17,7 @@ import { GoodsLine, VatLine } from './CartTotals';
 import { AdultNotice } from './AdultNotice';
 import { CreditNotice } from './CreditNotice';
 import { useCurrentShop } from '../shell/Shops';
+import { useDragToClose } from '../../ui/dragToClose';
 
 /**
  * Корзина выдвижной панелью справа — по кнопке «Корзина» в шапке;
@@ -46,6 +47,8 @@ export function CartPanel({ active = true }: { active?: boolean }) {
   const nothingPicked = (cart?.lines.length ?? 0) === 0;
   // Развернуть корзину на всю страницу и вернуть прежний размер — как окно с картой.
   const [expanded, setExpanded] = useState(false);
+  // Нижним листом корзина бывает только уже `sm`; развёрнутая во весь экран — не тянется.
+  const drag = useDragToClose(closeCart, expanded ? 0 : 640);
 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next) closeCart(); }}>
@@ -53,6 +56,7 @@ export function CartPanel({ active = true }: { active?: boolean }) {
         <Dialog.Overlay className="qo-scrim fixed inset-0 z-40 bg-ink/45 dark:bg-black/60" />
         <Dialog.Content
           data-testid="cart-panel"
+          ref={drag}
           aria-describedby={undefined}
           // Фокус при открытии — на саму панель, а не на первую кнопку: иначе
           // «Очистить» встречала бы рамкой фокуса, будто её предлагают нажать.

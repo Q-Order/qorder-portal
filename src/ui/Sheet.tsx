@@ -2,6 +2,7 @@ import * as Dialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from './cn';
+import { useDragToClose } from './dragToClose';
 import { X } from './icons';
 
 /**
@@ -75,12 +76,15 @@ export function Sheet({
   children: ReactNode;
 }) {
   const { t } = useTranslation();
+  // Нижний лист тянется вниз только на телефоне: с `lg` он окно по центру.
+  const drag = useDragToClose(() => onOpenChange(false), 1024);
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="qo-scrim fixed inset-0 z-40 bg-ink/40 dark:bg-black/60" />
 
         <Dialog.Content
+          ref={side === 'bottom' ? drag : undefined}
           aria-describedby={undefined}
           onCloseAutoFocus={returnFocus ? (event) => { event.preventDefault(); returnFocus(); } : undefined}
           data-side={side}
