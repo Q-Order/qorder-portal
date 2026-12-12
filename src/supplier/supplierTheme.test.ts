@@ -266,14 +266,14 @@ describe('живой фон и движение в дизайне', () => {
     resolveDesign({ design: { theme: 'TEMPLATE', published: true, ...design } as never });
 
   it('без дизайна — движение «живо», как сейчас', () => {
-    expect(resolveDesign({})).toMatchObject({ motion: 'LIVELY' });
-    expect(resolveDesign(null)).toMatchObject({ motion: 'LIVELY' });
+    expect(resolveDesign({})).toMatchObject({ motion: 'VIVID' });
+    expect(resolveDesign(null)).toMatchObject({ motion: 'VIVID' });
   });
 
   it('старый код — тема, куда он ведёт: её движение и вид', () => {
     const classic = shop({ template: 'CLASSIC' });
     expect(classic.template?.id).toBe('GLOW');
-    expect(classic).toMatchObject({ motion: 'LIVELY', layout: 'top', view: 'grid' });
+    expect(classic).toMatchObject({ motion: 'VIVID', layout: 'top', view: 'grid' });
     expect(shop({ template: 'BOUTIQUE' }).template?.id).toBe('LOOKBOOK');
     expect(shop({ template: 'FRESH' }).template?.id).toBe('GLOW');
   });
@@ -306,7 +306,7 @@ describe('живой фон и движение в дизайне', () => {
   });
 
   it('новая тема без выбора — её движение; кабинет не падает', () => {
-    expect(shop({ template: 'NEON' })).toMatchObject({ motion: 'LIVELY' });
+    expect(shop({ template: 'NEON' })).toMatchObject({ motion: 'VIVID' });
     expect(shop({ template: 'JELLY' })).toMatchObject({ motion: 'VIVID' });
   });
 });

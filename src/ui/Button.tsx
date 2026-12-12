@@ -1,6 +1,6 @@
 import { Slot } from '@radix-ui/react-slot';
 import { cva, type VariantProps } from 'class-variance-authority';
-import type { ComponentProps } from 'react';
+import { useEffect, useRef, useState, type ComponentProps } from 'react';
 import { Check } from './icons';
 import { cn } from './cn';
 
@@ -31,6 +31,10 @@ import { cn } from './cn';
  * контур). Два состояния действия: `busy` — кружок вместо подписи, ширина та
  * же, второе нажатие не проходит; `done` — галочка поверх подписи. Подпись при
  * этом остаётся в разметке — диктор читает её, а не «кружок».
+ *
+ * `flash` — итог показывает сама кнопка: когда `busy` снимается, на секунду
+ * встаёт галочка, а при `failed` кнопка коротко встряхивается — так видно,
+ * что нажатие дошло, даже если экран больше ничем не изменился.
  */
 const button = cva(
   'inline-flex items-center justify-center gap-2 whitespace-nowrap font-medium ' +
@@ -87,6 +91,8 @@ export function Button({
   asChild = false,
   busy = false,
   done = false,
+  flash = false,
+  failed = false,
   disabled,
   children,
   ...props
@@ -96,11 +102,17 @@ export function Button({
   busy?: boolean;
   /** Действие удалось: галочка поверх подписи (снимает вызывающий). */
   done?: boolean;
+  /** После `busy` показать итог самой: галочку или встряску при `failed`. */
+  flash?: boolean;
+  /** Действие не удалось — для `flash` (обычно `mutation.isError`). */
+  failed?: boolean;
 }) {
   const Component = asChild ? Slot : 'button';
+  const after = useOutcome(flash && !asChild, busy, failed);
+  done = done || after === 'done';
   const covered = !asChild && (busy || done);
   return (
-    <Component className={cn('qo-btn', button({ variant, size }), covered && 'relative', className)}
+    <Component className={cn('qo-btn', button({ variant, size }), covered && 'relative', after === 'shake' && 'animate-shake', className)}
       data-variant={variant ?? 'primary'} data-done={(!asChild && done) || undefined}
       aria-busy={busy || undefined} disabled={disabled || busy} {...props}>
       {covered ? (
@@ -115,4 +127,22 @@ export function Button({
       ) : children}
     </Component>
   );
+}
+
+/** Итог действия на миг после `busy`: «done» — 1,2 с, «shake» — пока идёт встряска. */
+function useOutcome(on: boolean, busy: boolean, failed: boolean) {
+  const [after, setAfter] = useState<'done' | 'shake'>();
+  const wasBusy = useRef(busy);
+  const failedNow = useRef(failed);
+  failedNow.current = failed;
+  useEffect(() => {
+    const ended = on && wasBusy.current && !busy;
+    wasBusy.current = busy;
+    if (!ended) return;
+    const outcome = failedNow.current ? 'shake' : 'done';
+    setAfter(outcome);
+    const timer = setTimeout(() => setAfter(undefined), outcome === 'done' ? 1200 : 450);
+    return () => clearTimeout(timer);
+  }, [on, busy]);
+  return busy ? undefined : after;
 }

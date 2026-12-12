@@ -57,7 +57,7 @@ export function StaffBanner({ webUrl }: { webUrl: string }) {
         <Button
           variant="ghost"
           onClick={() => reset.mutate()}
-          disabled={reset.isPending}
+          busy={reset.isPending}
         >
           {reset.isPending ? t('shell.staffBanner.erasing') : t('shell.staffBanner.erase')}
         </Button>

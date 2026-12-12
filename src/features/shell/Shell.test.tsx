@@ -189,7 +189,7 @@ describe('оболочка кабинета', () => {
     // Тёмный шаблон «Ночь» кабинет не перекрашивает и колонку разделов не ставит.
     expect(document.documentElement.dataset.theme).not.toBe('dark');
     expect(screen.queryByTestId('rail')).not.toBeInTheDocument();
-    expect(screen.getByTestId('shell')).toHaveAttribute('data-motion', 'lively');
+    expect(screen.getByTestId('shell')).toHaveAttribute('data-motion', 'vivid');
   });
 
   it('кнопка «Корзина» в шапке показывает число позиций и открывает выдвижную корзину', async () => {

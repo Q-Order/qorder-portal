@@ -66,7 +66,7 @@ export function RepeatOrderButton({ variant = 'soft', className, row = false }: 
     <Button
       variant={variant}
       className={className}
-      disabled={repeat.isPending}
+      busy={repeat.isPending}
       onClick={() => { start(); repeat.mutate({ params: { mode: orderMode } }); }}
     >
       {repeat.isPending ? t('orders.collecting') : t('orders.repeat')}

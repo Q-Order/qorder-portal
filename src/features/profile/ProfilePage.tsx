@@ -13,6 +13,7 @@ import { chooseTheme, useTheme } from '../../ui/theme';
 import { Switch } from '../../ui/Switch';
 import { BackTitle } from '../../ui/BackTitle';
 import { cn } from '../../ui/cn';
+import { SlidePill } from '../../ui/SlidePill';
 import { ALargeSmall, ChevronLeft, ChevronRight, Globe, LogOut, Moon, Plus, ShieldCheck, Store } from '../../ui/icons';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { useLogoutConfirm } from '../shell/LogoutConfirm';
@@ -185,8 +186,10 @@ function ShopsCard() {
   );
 }
 
-const CHOICE = 'flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-2xl border-[3px] border-solid px-1.5 text-center text-caption font-extrabold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
-const on = (active: boolean) => (active ? 'border-shop bg-shop text-on-shop' : 'border-line bg-surface text-ink');
+const CHOICE = 'relative flex min-h-11 flex-1 cursor-pointer items-center justify-center rounded-2xl border-[3px] border-solid px-1.5 text-center text-caption font-extrabold leading-tight focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
+// Выбранному — заливку даёт переезжающая подложка (`SlidePill`), у самого варианта рамка прозрачная.
+// Невыбранные без своей заливки: белая закрывала подложку в пути, а новая белая надпись терялась на белом.
+const on = (active: boolean) => (active ? 'border-transparent text-on-shop transition-colors duration-300' : 'border-line bg-transparent text-ink transition-colors duration-300');
 
 /** Язык, размер текста и тема — крупными кнопками на виду, а не в меню. */
 function ReadingSettings() {
@@ -204,7 +207,8 @@ function ReadingSettings() {
   return (
     <section className="flex flex-col gap-2.5 rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface p-4">
       {heading(<Globe className="size-5" />, t('more.language'))}
-      <div role="group" aria-label={t('more.language')} className="flex gap-1.5">
+      <div role="group" aria-label={t('more.language')} className="relative flex gap-1.5">
+        <SlidePill className="rounded-2xl bg-shop" />
         {SUPPORTED_LANGUAGES.map((lng) => (
           <button key={lng} type="button" aria-pressed={lng === language} className={cn(CHOICE, on(lng === language))}
             onClick={() => {
@@ -219,7 +223,8 @@ function ReadingSettings() {
         ))}
       </div>
       {heading(<ALargeSmall className="size-5" />, t('more.fontSize'))}
-      <div role="group" aria-label={t('more.fontSize')} className="flex gap-1.5">
+      <div role="group" aria-label={t('more.fontSize')} className="relative flex gap-1.5">
+        <SlidePill className="rounded-2xl bg-shop" />
         {FONT_SCALES.map((step) => (
           <button key={step} type="button" aria-pressed={step === scale} className={cn(CHOICE, on(step === scale))}
             onClick={() => { setScale(step); applyFontScale(step); rememberFontScale(step); }}>

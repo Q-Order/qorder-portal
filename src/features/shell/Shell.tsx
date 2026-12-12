@@ -1,4 +1,5 @@
 import { ChevronDown } from '../../ui/icons';
+import { watchLinkIntent } from './linkIntent';
 import { HeaderCity } from '../city/HeaderCity';
 import { positionCount } from '../cart/cartPart';
 import { useIsFetching, useQueryClient } from '@tanstack/react-query';
@@ -52,6 +53,7 @@ import { attachPointerFx, pointerFxEnabled } from '../../ui/motion/pointerFx';
 import { ShopAnnounceBar } from './AnnounceBar';
 import { OccasionRibbon } from './OccasionRibbon';
 import { CART_TARGET } from '../../ui/flyToCart';
+import { PlusOne } from '../../ui/PlusOne';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { cn } from '../../ui/cn';
 import { HeaderOrderMode, useShopChannel } from '../catalog/OrderModeSwitch';
@@ -177,6 +179,8 @@ export function Shell() {
     if (onlyShop && supplierId !== onlyShop) select(onlyShop);
   }, [onlyShop, supplierId, select]);
   const queryClient = useQueryClient();
+  // Ссылки на товар и заявку: данные — заранее, фото товара — перелётом в карточку.
+  useEffect(() => watchLinkIntent(queryClient), [queryClient]);
   // Касание push в приложении: магазин уведомления и туда же, куда ведёт плашка.
   usePushDevice((push) => {
     // Приглашение нового магазина: его кабинет ещё не открыт — ни выбирать магазин, ни читать
@@ -571,7 +575,8 @@ function BottomNav({
 function PhoneBar({ active, current, onOpenShops }: { active: boolean; current: string; onOpenShops: () => void }) {
   const { t } = useTranslation();
   const { current: shop } = useShops();
-  const lines = positionCount(cartOf(useCart(active).data)?.lines);
+  const cartData = useCart(active).data;
+  const lines = positionCount(cartOf(cartData)?.lines);
   const cart = current === '/checkout';
   const { twoWays } = useShopChannel();
   // «Оптом / В розницу» — в полосе, как в шапке монитора: только в каталоге, карточке и корзине (2026-12-12).
@@ -619,6 +624,7 @@ function PhoneBar({ active, current, onOpenShops }: { active: boolean; current: 
             <Bump value={lines}>{lines}</Bump>
           </span>
         )}
+        <PlusOne key={shop?.supplierId} value={cartOf(cartData) ? lines : undefined} />
       </Link>
     </header>
   );

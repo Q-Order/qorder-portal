@@ -19,6 +19,7 @@ import {
 } from '../../api/generated';
 import { Sheet } from '../../ui/Sheet';
 import { cn } from '../../ui/cn';
+import { SlidePill } from '../../ui/SlidePill';
 import { shortDate } from '../../shared/format';
 
 /**
@@ -253,13 +254,14 @@ export function NotificationsPage() {
     <div className="flex flex-col gap-4">
       <BackTitle title={t('notifications.title')}
         subtitle={fresh.length > 0 ? t('notifications.withCount', { count: fresh.length }) : undefined} />
-      <div role="tablist" aria-label={t('notifications.title')} className="grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sunk p-1 lg:self-start">
+      <div role="tablist" aria-label={t('notifications.title')} className="relative grid grid-cols-3 gap-1 rounded-[var(--radius-control)] bg-sunk p-1 lg:self-start">
+        <SlidePill className="rounded-[calc(var(--radius-control)-4px)] bg-surface shadow-soft" />
         {(['new', 'read', 'archive'] as const).map((key) => (
           <button key={key} type="button" role="tab" aria-selected={box === key} onClick={() => setBox(key)}
             className={cn(
-              'inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-4px)] px-3 text-caption font-semibold',
+              'relative inline-flex min-h-9 items-center justify-center gap-1.5 rounded-[calc(var(--radius-control)-4px)] px-3 text-caption font-semibold',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-              box === key ? 'bg-surface text-ink shadow-soft' : 'text-ink-muted hover:text-ink',
+              box === key ? 'text-ink' : 'text-ink-muted hover:text-ink',
             )}>
             {t(`notifications.box.${key}`)}
             {key === 'new' && fresh.length > 0 && (

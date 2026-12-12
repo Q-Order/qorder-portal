@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { motionLevel, type MotionEnv } from './motionLevel';
 
-const free: MotionEnv = { reduce: false, saveData: false, deviceMemory: 8, path: '/catalog' };
+const free: MotionEnv = { reduce: false, saveData: false, deviceMemory: 8 };
 
 describe('итоговый уровень движения', () => {
   it('без ограничений — как выбрал продавец', () => {
@@ -23,13 +23,5 @@ describe('итоговый уровень движения', () => {
     expect(motionLevel('CALM', { ...free, saveData: true })).toBe('calm');
     // Браузер, не сообщающий память, слабым не считается.
     expect(motionLevel('VIVID', { ...free, deviceMemory: undefined })).toBe('vivid');
-  });
-
-  it('там, где считают деньги, — не выше «живо»', () => {
-    for (const path of ['/cart', '/checkout', '/orders', '/orders/42']) {
-      expect(motionLevel('VIVID', { ...free, path }), path).toBe('lively');
-    }
-    // Похожее начало адреса — не страница денег.
-    expect(motionLevel('VIVID', { ...free, path: '/ordersheet' })).toBe('vivid');
   });
 });

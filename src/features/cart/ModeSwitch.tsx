@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../ui/cn';
+import { SlidePill } from '../../ui/SlidePill';
 import type { CartLineDtoMode } from '../../api/generated';
 
 export type SaleMode = CartLineDtoMode;
@@ -25,14 +26,15 @@ export function ModeSwitch({ value, onChange, onPick, disabled, notes, className
   const { t } = useTranslation();
   return (
     <div role="group" aria-label={t('cart.mode.label')}
-      className={cn('grid grid-cols-2 rounded-[var(--radius-control)] border-[1.5px] border-line bg-surface p-0.5', className)}>
+      className={cn('relative grid grid-cols-2 rounded-[var(--radius-control)] border-[1.5px] border-line bg-surface p-0.5', className)}>
+      <SlidePill className="rounded-[calc(var(--radius-control)-2px)] bg-accent" />
       {MODES.map((mode) => (
         <button key={mode} type="button" aria-pressed={value === mode} disabled={disabled}
           onClick={() => { onPick?.(mode); if (value !== mode) onChange(mode); }}
           className={cn(
-            'flex min-h-10 flex-col items-center justify-center rounded-[calc(var(--radius-control)-2px)] px-2 py-1 text-sm font-semibold',
+            'relative flex min-h-10 flex-col items-center justify-center rounded-[calc(var(--radius-control)-2px)] px-2 py-1 text-sm font-semibold',
             'transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-60',
-            value === mode ? 'bg-accent text-on-accent' : 'text-ink-muted hover:text-ink',
+            value === mode ? 'text-on-accent' : 'text-ink-muted hover:text-ink',
           )}>
           {t(`cart.mode.${mode}`)}
           {notes ? <span className="text-caption font-normal tabular-nums">{notes[mode]}</span> : null}

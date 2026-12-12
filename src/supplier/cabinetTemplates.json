@@ -706,7 +706,7 @@
           "weight": 700,
           "tracking": -0.03
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "glass"
       },
@@ -756,7 +756,7 @@
           "weight": 700,
           "tracking": -0.03
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "glass"
       },
@@ -806,7 +806,7 @@
           "weight": 700,
           "tracking": -0.035
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "depth"
       },
@@ -856,7 +856,7 @@
           "weight": 700,
           "tracking": -0.035
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "depth"
       },
@@ -906,7 +906,7 @@
           "weight": 600,
           "tracking": -0.02
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "neon"
       },
@@ -956,7 +956,7 @@
           "weight": 600,
           "tracking": -0.02
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "neon"
       },
@@ -1006,7 +1006,7 @@
           "weight": 800,
           "tracking": -0.02
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "soft"
       },
@@ -1106,7 +1106,7 @@
           "weight": 200,
           "tracking": -0.06
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": false,
         "bannerSkin": "studio"
       },
@@ -1156,7 +1156,7 @@
           "weight": 200,
           "tracking": -0.06
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": true,
         "bannerSkin": "studio"
       },
@@ -1206,7 +1206,7 @@
           "weight": 400,
           "tracking": 0.025
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": true,
         "bannerSkin": "lookbook"
       },
@@ -1256,7 +1256,7 @@
           "weight": 400,
           "tracking": 0.025
         },
-        "motion": "LIVELY",
+        "motion": "VIVID",
         "announce": true,
         "bannerSkin": "lookbook"
       },

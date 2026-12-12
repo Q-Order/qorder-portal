@@ -4,6 +4,7 @@ import { useGetPortalCatalogCounts, type GetPortalCatalogChannel, type ShowcaseC
 import { useOrderMode } from '../cart/orderMode';
 import type { SaleMode } from '../cart/ModeSwitch';
 import { cn } from '../../ui/cn';
+import { SlidePill } from '../../ui/SlidePill';
 
 /**
  * Как магазин продаёт и что выбрал клиент: «Оптом / В розницу» — жёсткий переключатель «Варианта Б»
@@ -34,14 +35,15 @@ export function OrderModeSwitch({ mode, onMode, note }: {
   const { t } = useTranslation();
   return (
     <div role="radiogroup" aria-label={t('catalog.orderMode.label')}
-      className="flex w-full max-w-xl gap-1.5 self-start rounded-[1.25rem] bg-night p-1.5">
+      className="relative flex w-full max-w-xl gap-1.5 self-start rounded-[1.25rem] bg-night p-1.5">
+      <SlidePill className="rounded-[0.9375rem] bg-surface" />
       {(['WHOLESALE', 'RETAIL'] as const).map((value) => (
         <button key={value} type="button" role="radio" aria-checked={mode === value}
           onClick={() => onMode(value)}
           className={cn(
-            'flex min-h-12 flex-1 flex-col items-center justify-center rounded-[0.9375rem] px-2 leading-tight transition-colors duration-200',
+            'relative flex min-h-12 flex-1 flex-col items-center justify-center rounded-[0.9375rem] px-2 leading-tight transition-colors duration-200',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-            mode === value ? 'bg-surface text-ink' : 'text-night-sub hover:text-white',
+            mode === value ? 'text-ink' : 'text-night-sub hover:text-white',
           )}>
           <span className="text-body font-extrabold">{t(`catalog.orderMode.${value}`)}</span>
           {note?.(value) ? <span className="text-2xs font-semibold opacity-85">{note(value)}</span> : null}
@@ -81,18 +83,19 @@ export function HeaderOrderMode({ phone = false }: {
   };
   if (!twoWays) return null;
   return (
-    <div role="radiogroup" aria-label={t('catalog.orderMode.label')} className="flex h-9 shrink-0 items-center gap-0.5 rounded-lg border-[1.5px] border-line bg-surface p-[2px]">
+    <div role="radiogroup" aria-label={t('catalog.orderMode.label')} className="relative flex h-9 shrink-0 items-center gap-0.5 rounded-lg border-[1.5px] border-line bg-surface p-[2px]">
+      <SlidePill className="rounded-md bg-accent" />
       {(['WHOLESALE', 'RETAIL'] as const).map((mode) => (
         <button key={mode} type="button" role="radio" aria-checked={orderMode === mode} onClick={() => setOrderMode(mode)}
           disabled={!!locked && locked !== mode}
           title={locked && locked !== mode ? t(`catalog.orderMode.only.${locked}`) : undefined}
           className={cn(
             // Поменьше (просьба владельца 2026-12-11): 36 точек вместо 44, подписи 12.
-            'qo-hit flex h-7 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 items-center gap-1 whitespace-nowrap rounded-md border-0 text-xs font-extrabold transition-colors duration-200',
+            'qo-hit relative flex h-7 cursor-pointer disabled:cursor-not-allowed disabled:opacity-40 items-center gap-1 whitespace-nowrap rounded-md border-0 text-xs font-extrabold transition-colors duration-200',
             phone ? 'px-1.5' : 'px-2.5',
             'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
             // Выбранный — залит зелёным, как «Оптом / В розницу» в карточке: белое на сером путало клиентов (2026-11-20).
-            orderMode === mode ? 'bg-accent text-on-accent' : 'bg-transparent text-ink-muted hover:bg-sunk hover:text-ink',
+            orderMode === mode ? 'bg-transparent text-on-accent' : 'bg-transparent text-ink-muted hover:bg-sunk hover:text-ink',
           )}>
           {t(`catalog.orderMode.${mode}`)}
           {phone ? null : <span className="text-2xs font-semibold tabular-nums opacity-75">{number[mode]}</span>}

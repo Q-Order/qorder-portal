@@ -23,8 +23,13 @@ export function Switch({ on, onToggle, disabled, labelledBy, label }: {
         on ? 'bg-in-stock' : 'bg-ink-faint',
       )}
     >
-      {/* Все размеры в rem: кружок в rem внутри дорожки в px вылезал за край при крупном шрифте корня. */}
-      <span className={cn('absolute top-[0.1875rem] size-[1.375rem] rounded-full bg-white shadow-soft transition-[left]', on ? 'left-[1.6875rem]' : 'left-[0.1875rem]')} />
+      {/* Все размеры в rem: кружок в rem внутри дорожки в px вылезал за край при крупном шрифте корня.
+          Едет сдвигом, а не `left`: без перерасчёта раскладки, с пружиной — защёлкивается на место. */}
+      <span className={cn(
+        'absolute left-[0.1875rem] top-[0.1875rem] size-[1.375rem] rounded-full bg-white shadow-soft',
+        'transition-transform duration-[450ms] ease-spring',
+        on ? 'translate-x-[1.5rem]' : 'translate-x-0',
+      )} />
     </button>
   );
 }

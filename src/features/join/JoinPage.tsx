@@ -202,7 +202,8 @@ export function JoinPage() {
 
             <Button
               size="lg"
-              disabled={!!why || submit.isPending}
+              disabled={!!why}
+              busy={submit.isPending}
               aria-describedby={why ? `${id}-why` : undefined}
               onClick={() => void send()}
             >

@@ -489,7 +489,7 @@ function PayForm({ debt, onDone }: { debt: CustomerDebtDto; onDone: () => void }
       </label>
       {failed && <p role="alert" className="m-0 text-sm font-semibold text-sale-ink">{failed}</p>}
       <div className="flex flex-col gap-2">
-        <Button type="button" variant="accent" size="lg" disabled={!valid || send.isPending}
+        <Button type="button" variant="accent" size="lg" disabled={!valid} busy={send.isPending}
           onClick={() => send.mutate({ data: {
             lines: chosen.map(({ orderLineId, amount }) => ({ orderLineId, amount })),
             method: method || undefined,

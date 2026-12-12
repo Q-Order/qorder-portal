@@ -94,7 +94,7 @@ export function ForwardToOwner({ code, onBack }: { code: string; onBack: () => v
               {t('join.seller.failed')}
             </p>
           )}
-          <Button size="lg" disabled={forward.isPending} onClick={() => void make()}>
+          <Button size="lg" busy={forward.isPending} onClick={() => void make()}>
             {t('join.seller.make')}
           </Button>
         </>

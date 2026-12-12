@@ -139,7 +139,7 @@ export function FavoritesPage() {
         // с витрины в заявку не уедет, и обещать обратное значило бы удивить списком пропущенного.
         <div className="flex flex-col gap-2 lg:items-start">
           <Button size="lg" className="h-12 w-full rounded-[var(--radius-tile)] text-lead font-extrabold lg:w-auto lg:px-10"
-            disabled={toCart.isPending} onClick={() => toCart.mutate({ params: { mode: orderMode } })}>
+            busy={toCart.isPending} flash failed={toCart.isError} onClick={() => toCart.mutate({ params: { mode: orderMode } })}>
             <Plus aria-hidden="true" className="size-6" />
             {t('favorites.addAvailable')}
           </Button>

@@ -300,6 +300,7 @@
   --animate-shimmer: qo-shimmer 1.5s linear infinite;
   --animate-sheen: qo-sheen 7s ease-in-out infinite;
   --animate-pop: qo-pop 420ms cubic-bezier(0.34, 1.56, 0.64, 1);
+  --animate-shake: qo-shake 420ms cubic-bezier(0.36, 0.07, 0.19, 0.97);
   --animate-page: qo-page 260ms cubic-bezier(0.22, 0.61, 0.36, 1);
   --animate-glow: qo-glow 14s ease-in-out infinite;
 }
@@ -407,6 +408,9 @@ html[data-theme='dark'] {
 html, body, #root { height: 100%; }
 /* Место под полосу прокрутки занято всегда: короткая страница без полосы не сдвигает шапку вбок. */
 html { scrollbar-gutter: stable; }
+/* Окна Radix при открытии дают body `margin-right` на ширину полосы — при занятом месте под неё
+   это второй отступ, и страница уезжала влево на полполосы (панель «Фильтры», 2026-12-12). */
+html body[data-scroll-locked] { margin-right: 0 !important; }
 
 /*
  * Размер интерфейса — две ступени на корне страницы.
@@ -492,10 +496,19 @@ html[data-font-scale='large'] { font-size: calc(19px * var(--ui-scale)); }
   }
   .qo-tile {
     box-shadow: var(--card-shadow), 0 0 0 1px var(--card-border);
-    transition: box-shadow 300ms;
+    /* Подъём под курсором — с лёгкой пружиной («ярко», макеты «Движение и отклик» 2026-12-12). */
+    transition: box-shadow 300ms, translate 300ms cubic-bezier(0.34, 1.56, 0.64, 1);
   }
   .qo-tile:hover {
     box-shadow: var(--card-shadow-hover), 0 0 0 1px var(--card-border-hover);
+  }
+  .qo-lift { transition: translate 300ms cubic-bezier(0.34, 1.56, 0.64, 1); }
+  /* Наведение ловит неподвижная обёртка (Reveal в сетке): подъём самой карточки уводил её из-под
+     курсора у нижнего края, наведение срывалось, и она прыгала вверх-вниз (ревью 2026-12-12).
+     Карточка без своей обёртки — по-старому, на себе. */
+  @media (hover: hover) {
+    :hover > :is(.qo-tile, .qo-lift):only-child,
+    :is(.qo-tile, .qo-lift):not(:only-child):hover { translate: 0 -4px; }
   }
   /*
    * Подложка кабинета с фактурой шаблона — точки, сетка, штрих или
@@ -727,6 +740,35 @@ html[data-theme='dark'] body::before {
  * позицию больше» — без него добавление уходит в список из тридцати строк
  * незамеченным, и человек кладёт то же самое второй раз.
  */
+/*
+ * Линия этапов заявки: заливка дорастает до текущего этапа (и доезжает при смене),
+ * от текущего кружка расходятся волны — заявка «в работе», а не застыла.
+ */
+.qo-stage-fill { transform-origin: left; animation: qo-progress 700ms var(--ease-out) both; transition: width 700ms var(--ease-out); }
+.qo-stage-pulse { animation: qo-stage-pulse 2s var(--ease-out) infinite; }
+@keyframes qo-stage-pulse {
+  from { box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 40%, transparent); }
+  to   { box-shadow: 0 0 0 14px transparent; }
+}
+
+/* Статус сменился у открытого экрана: пилюля вспыхивает, строка заявки на миг теплеет. */
+.qo-status-flash { animation: qo-status-flash 1.2s var(--ease-out); }
+@keyframes qo-status-flash {
+  0%   { transform: scale(1); box-shadow: 0 0 0 0 color-mix(in srgb, currentColor 50%, transparent); }
+  20%  { transform: scale(1.12); }
+  100% { transform: scale(1); box-shadow: 0 0 0 16px transparent; }
+}
+.qo-row-flash { animation: qo-row-flash 1.6s var(--ease-out); }
+@keyframes qo-row-flash { from { background-color: var(--color-hit-soft); } }
+/* «Спокойно»: смену видно по цвету строки, без волн и роста. */
+[data-motion="calm"] .qo-stage-fill, [data-motion="calm"] .qo-stage-pulse, [data-motion="calm"] .qo-status-flash { animation: none; }
+
+/* Встряска кнопки, когда действие не удалось: «нет» головой, без красной вспышки. */
+@keyframes qo-shake {
+  20%, 60% { transform: translateX(-4px); }
+  40%, 80% { transform: translateX(4px); }
+}
+
 @keyframes qo-pop {
   0%   { transform: scale(1); }
   40%  { transform: scale(1.28); }
@@ -1000,4 +1042,19 @@ html[data-theme='dark'] { --color-shop-ink: color-mix(in srgb, var(--color-shop)
     scale: 0.95;
     filter: brightness(0.9);
   }
+}
+
+/* «+1» над корзиной: всплывает и тает. Продавец выбрал «спокойно» или система просит меньше движения — нет. */
+@keyframes qo-plus {
+  /* transform, а не translate: `translate` занят центровкой `-translate-x-1/2`. */
+  0% { opacity: 0; transform: translateY(6px); }
+  20% { opacity: 1; }
+  100% { opacity: 0; transform: translateY(-28px); }
+}
+.qo-plus { animation: qo-plus 900ms cubic-bezier(0.2, 0.8, 0.2, 1) both; }
+[data-motion="calm"] .qo-plus { display: none; }
+[data-motion="calm"] :is(.qo-tile, .qo-lift) { translate: none !important; }
+@media (prefers-reduced-motion: reduce) {
+  .qo-plus { display: none; }
+  :is(.qo-tile, .qo-lift) { translate: none !important; }
 }

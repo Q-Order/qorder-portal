@@ -198,7 +198,8 @@ export function OrderPage() {
 
   return (
     // На мониторе справа — колонка «Есть вопрос?», как в макете SimplePicWebOrder (решение владельца 2026-11-05).
-    <div className="qo-compact lg:flex lg:items-start lg:gap-6">
+    // `key={id}`: другая заявка — экран заново, иначе пилюля и этапы приняли бы её статус за смену и вспыхнули.
+    <div key={id} className="qo-compact lg:flex lg:items-start lg:gap-6">
     <div className="flex min-w-0 flex-1 flex-col gap-4 pb-28">
       {/* Шапка «Варианта Б»: крупная «Назад» к списку, номер, день и магазин, состояние. */}
       <div className="flex min-w-0 items-center gap-3.5 pt-1">

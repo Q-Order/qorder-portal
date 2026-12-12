@@ -7,6 +7,7 @@ import { useGetPortalNotifications, useGetPortalProfile } from '../../../api/gen
 import { Bump } from '../../../ui/Bump';
 import { cn } from '../../../ui/cn';
 import { CART_TARGET } from '../../../ui/flyToCart';
+import { PlusOne } from '../../../ui/PlusOne';
 import { User, type IconComponent } from '../../../ui/icons';
 import { useMyPhoto } from '../../profile/PhotoBlock';
 import { toggleCart, useCartDrawer } from '../../cart/cartDrawer';
@@ -43,7 +44,8 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
   const notifications = useGetPortalNotifications({ query: { enabled: ready } });
   const unread = messageCounts(notifications.data?.status === 200 ? notifications.data.data : []).total;
   // Линейка одежды — одна позиция, а не столько, сколько в ней размеров (2026-11-14).
-  const lines = positionCount(cartOf(useCart(ready).data)?.lines);
+  const cartData = useCart(ready).data;
+  const lines = positionCount(cartOf(cartData)?.lines);
   const drawer = useCartDrawer();
   const on = (...paths: string[]) => paths.some((path) => current === path || current.startsWith(`${path}/`));
   const wrap = useRef<HTMLDivElement>(null);
@@ -114,6 +116,7 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
               <Count value={lines} label={t('shell.inCart', { count: lines })} />
             </span>
           )}
+          <PlusOne key={shop?.supplierId} value={cartOf(cartData) ? lines : undefined} />
           <Tip text={t('shell.tips.checkout')} end />
         </button>
         {/* «Как пользоваться» — не здесь, а в строке заголовка страницы (PageHelp): в шапке ему не хватало места. */}
@@ -204,7 +207,8 @@ function Item({ to, icon: Icon, label, tip, active, count = 0, countLabel, compa
       <Icon aria-hidden="true" className="size-6 shrink-0 text-home-icon transition-transform duration-150 group-hover:scale-110 group-hover:-rotate-6 motion-reduce:transition-none" />
       <span className={cn(compact && 'sr-only')}>{label}</span>
       {count > 0 && <Count value={count} label={countLabel ?? ''} />}
-      <Tip text={tip} />
+      {/* Подпись видна — подсказка её только дублировала (просьба владельца 2026-12-12); нужна лишь одним значкам. */}
+      {compact && <Tip text={tip} />}
     </NavLink>
   );
 }

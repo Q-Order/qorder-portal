@@ -1,5 +1,4 @@
 import { createContext, useContext, useSyncExternalStore } from 'react';
-import { useLocation } from 'react-router-dom';
 
 /** Итоговый уровень движения кабинета — атрибут `data-motion` на оболочке. */
 export type MotionLevel = 'calm' | 'lively' | 'vivid';
@@ -12,22 +11,19 @@ export interface MotionEnv {
   saveData: boolean;
   /** Память устройства, ГБ; `undefined` — браузер не сообщает. */
   deviceMemory?: number;
-  path: string;
 }
 
 const LEVELS: MotionLevel[] = ['calm', 'lively', 'vivid'];
-// Корзина, оформление и заказы: там считают деньги, и яркое движение отвлекает.
-const MONEY = /^\/(cart|checkout|orders)(\/|$)/;
-
 /**
  * Меньшее из выбора продавца и ограничений: система просит меньше движения —
- * спокойно; экономия трафика, слабое устройство или страница денег — не выше «живо».
+ * спокойно; экономия трафика или слабое устройство — не выше «живо». Страницы денег
+ * больше не приглушаются: «ярко» везде (решение владельца 2026-12-12).
  */
 export function motionLevel(choice: MotionChoice, env: MotionEnv): MotionLevel {
   if (env.reduce) return 'calm';
   let level = LEVELS.indexOf(choice.toLowerCase() as MotionLevel);
   const weak = env.saveData || (env.deviceMemory !== undefined && env.deviceMemory <= 4);
-  if (weak || MONEY.test(env.path)) level = Math.min(level, 1);
+  if (weak) level = Math.min(level, 1);
   return LEVELS[level];
 }
 
@@ -46,13 +42,11 @@ type NavigatorHints = Navigator & { connection?: { saveData?: boolean }; deviceM
 /** Уровень для открытой страницы; меняется, когда человек включает «уменьшить движение». */
 export function useMotionLevel(choice: MotionChoice): MotionLevel {
   const reduce = useSyncExternalStore(subscribeReduce, reduceNow, () => false);
-  const { pathname } = useLocation();
   const hints = navigator as NavigatorHints;
   return motionLevel(choice, {
     reduce,
     saveData: !!hints.connection?.saveData,
     deviceMemory: hints.deviceMemory,
-    path: pathname,
   });
 }
 

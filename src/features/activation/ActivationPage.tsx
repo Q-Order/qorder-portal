@@ -286,7 +286,8 @@ export function ActivationPage() {
           <Button
             size="lg"
             className="h-12 w-full rounded-[var(--radius-tile)] text-lead"
-            disabled={!!why || !form.isValid || activate.isPending}
+            disabled={!!why || !form.isValid}
+            busy={activate.isPending}
             aria-describedby={why ? `${id}-why` : undefined}
             onClick={() =>
               notice

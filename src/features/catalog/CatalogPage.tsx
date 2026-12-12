@@ -718,10 +718,11 @@ export function ItemTile({
     // Наличие — всегда, когда оно известно: «В наличии», «Нет в наличии», «С другого склада».
     const taken_ = taken.has(shown.id);
     return (
-      <article data-testid="item-tile" onClick={openCard} className="flex h-full cursor-pointer flex-col gap-2">
+      // `group/tile` и `qo-lift`: под курсором карточка приподнимается, снимок под ней отбрасывает тень и приближается.
+      <article data-testid="item-tile" onClick={openCard} className="group/tile qo-lift flex h-full cursor-pointer flex-col gap-1.5">
         {/* shrink-0: с `overflow-hidden` блок снимка сжимается первым, и у карточки с длинными
             условиями (опт, шаг продажи, размеры) фото схлопывалось в полоску. */}
-        <div className="relative shrink-0 overflow-hidden rounded-[1.125rem]">
+        <div className="relative mb-1 shrink-0 overflow-hidden rounded-[1.125rem] transition-shadow duration-300 group-hover/tile:shadow-lift">
           <ItemThumb itemId={item.id} src={item.thumbnailUrl} photos={item.photos} flight className="h-[10.5rem] w-full lg:h-[13rem]" />
           {/* На узком телефоне метки снизу слева дотягивались до круглой корзины справа —
               там они встают над ней. */}
@@ -741,20 +742,20 @@ export function ItemTile({
         {/* Не больше двух строк: длинное имя не растит карточку. Пустая строка под коротким
             именем не держится (решение владельца 2026-11-13). Полное имя — в подсказке и в карточке товара. */}
         <Link to={`/catalog/${shown.id}`} title={title}
-          className="line-clamp-2 text-sm font-semibold leading-[1.3] text-ink">
+          className="line-clamp-2 text-lead font-semibold leading-[1.3] text-ink">
           {title}
         </Link>
-        <div data-testid="tile-price" className="flex flex-col gap-2">
+        <div data-testid="tile-price" className="flex flex-col gap-1">
           <div className="flex items-center justify-between gap-2">
             <span className="flex min-w-0 flex-col">
               {/* «за кг» — справа от цены (у скидки — справа от новой). У скидки опта
                   подпись розницы — внутри DealPrice, при зачёркнутой цене. */}
               {dealOf(priced) ? (
-                <DealPrice item={priced} size="text-lead lg:text-lg"
+                <DealPrice item={priced} size="text-title lg:text-lg"
                   note={<span className="text-xs font-semibold text-ink-muted">{perUnitNote(priced, t)}</span>} />
               ) : (
                 <span className="flex flex-wrap items-baseline gap-x-1.5">
-                  <span className={cn('whitespace-nowrap text-lead font-extrabold tabular-nums lg:text-lg', packPriceClass(view))}>
+                  <span className={cn('whitespace-nowrap text-title font-extrabold tabular-nums lg:text-lg', packPriceClass(view))}>
                     {money(priced.price, currency)}
                   </span>
                   <span className="text-xs font-semibold text-ink-muted">{perUnitNote(priced, t)}</span>

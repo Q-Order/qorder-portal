@@ -158,7 +158,7 @@ export function LineAnswers({ order, onAsk, onDecline, onAnswered, busy }: {
 
       <div className="mt-3 flex flex-wrap gap-2">
         {rows.length > 0 ? (
-          <Button size="lg" disabled={!complete || pending || !offerId} onClick={send}>
+          <Button size="lg" disabled={!complete || pending || !offerId} busy={answer.isPending} onClick={send}>
             {answer.isPending ? t('orders.sending') : t('orders.lines.send')}
           </Button>
         ) : null}

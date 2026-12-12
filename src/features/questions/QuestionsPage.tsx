@@ -434,7 +434,7 @@ function DiscussedItem({ itemId, side = false }: {
             <span className="text-sm font-normal text-ink-subtle"> · {item.unit}</span>
           </p>
         </div>
-        <Button type="button" variant="accent" disabled={setLine.isPending}
+        <Button type="button" variant="accent" busy={setLine.isPending} flash failed={setLine.isError}
           onClick={() => setLine.mutate({ itemId: item.id, data: { quantity: 1 } })}>
           {setLine.isSuccess ? t('questions.inRequest') : t('questions.addToRequest')}
         </Button>

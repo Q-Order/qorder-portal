@@ -487,7 +487,9 @@ export function ItemBadges({
         {deal && <WholesaleDealBadge item={item as Pick<ShowcaseItemDto, 'price'> & Partial<Pick<ShowcaseItemDto, 'oldPrice' | 'wholesale'>>} />}
         {terms?.novelty && <MarkBadge mark="novelty" className={tiny}>{t('catalog.badge.new')}</MarkBadge>}
         {discount ? <MarkBadge mark="promo" className={tiny}>{t('catalog.badge.sale')}</MarkBadge> : null}
-        <SaleChannelBadge item={item} className={tiny} />
+        {/* «В розницу» на телефоне не пишется (просьба владельца 2026-12-12): режим и так виден в переключателе
+            вверху экрана, а на узком снимке метка теснилась с «Хит продаж» и кнопкой корзины. */}
+        <SaleChannelBadge item={item} className={cn(tiny, saleChannel(item) === 'retail' && 'max-lg:hidden')} />
       </div>
     </div>
   );

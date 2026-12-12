@@ -158,7 +158,8 @@ export const LEGACY_DESIGN: ResolvedDesign = {
   dark: false,
   style: null,
   occasion: null,
-  motion: 'LIVELY',
+  // «Ярко» по умолчанию везде (решение владельца 2026-12-12).
+  motion: 'VIVID',
   pattern: null,
   photo: null,
 };
@@ -173,7 +174,7 @@ export function resolveDesign(
   // Старые коды ведут на живую тему (`motionAliases`), неизвестный — на «Сияние».
   const template = design?.published ? motionTemplateOf(design.template) : undefined;
   const motionParts = {
-    motion: (design?.published && design.motion) || template?.style.motion || 'LIVELY',
+    motion: (design?.published && design.motion) || template?.style.motion || 'VIVID',
   } satisfies Pick<ResolvedDesign, 'motion'>;
   if (!design || !template) {
     return {

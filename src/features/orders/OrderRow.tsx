@@ -23,6 +23,7 @@ import { intlLocale } from '../../i18n';
 import { decimal, money } from '../../shared/format';
 import { quantityWithUnit } from '../../shared/units';
 import { cn } from '../../ui/cn';
+import { useChanged } from '../../ui/useChanged';
 import { AskForm, OrderMessages } from './OrderMessages';
 import { OrderStages } from './OrderStages';
 import { PickupCode } from './PickupCode';
@@ -72,6 +73,7 @@ export function OrderPick({ order, unread, selected, onPick }: {
   selected: boolean;
   onPick: () => void;
 }) {
+  const changed = useChanged(kindOf(order));
   return (
     <button
       type="button"
@@ -83,6 +85,7 @@ export function OrderPick({ order, unread, selected, onPick }: {
         'transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         // Рамка одной толщины: у выбранной третий пиксель — тенью внутрь, иначе строка сужается и дата обрезается.
         selected ? 'border-shop bg-ok-soft/40 shadow-[inset_0_0_0_1px_var(--color-shop)]' : 'border-hairline hover:border-line',
+        changed && 'qo-row-flash',
       )}
     >
       <PickLines order={order} unread={unread} />
@@ -98,16 +101,17 @@ export function OrderPick({ order, unread, selected, onPick }: {
 export function OrderLink({ order, unread }: { order: PortalOrderDto; unread?: Unread }) {
   const { t } = useTranslation();
   const kind = kindOf(order);
+  const changed = useChanged(kind, undefined, `row:${order.id}`);
   if (kind === 'answer' || (kind === 'ready' && order.pickupCode)) {
     const answer = kind === 'answer';
     return (
       <article
         data-testid="order-row"
         aria-label={t('orders.v2.title', { number: order.orderNumber })}
-        className={cn('flex flex-col gap-2.5 rounded-[var(--radius-card)] border-2 border-solid bg-surface p-4', answer ? 'border-sale' : 'border-shop')}
+        className={cn('flex flex-col gap-2.5 rounded-[var(--radius-card)] border-2 border-solid bg-surface p-4', answer ? 'border-sale' : 'border-shop', changed && 'qo-row-flash')}
       >
         <span className="flex items-center justify-between gap-2">
-          <Pill kind={kind} big />
+          <Pill kind={kind} big memo={`pill:${order.id}`} />
           <b className="whitespace-nowrap text-lead font-extrabold tabular-nums text-ink">{money(totalOf(order), order.currency)}</b>
         </span>
         {answer ? <p className="m-0 text-lead font-extrabold text-ink">{answerText(order, t)}</p> : null}
@@ -134,7 +138,7 @@ export function OrderLink({ order, unread }: { order: PortalOrderDto; unread?: U
     <Link
       to={`/orders/${order.id}`}
       data-testid="order-row"
-      className="flex items-center gap-3 rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface px-3.5 py-3 text-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
+      className={cn('flex items-center gap-3 rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface px-3.5 py-3 text-ink no-underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent', changed && 'qo-row-flash')}
     >
       <PickLines order={order} unread={unread} />
     </Link>
@@ -161,10 +165,12 @@ export function LinePrice({ line, currency }: { line: SnapshotLineDto; currency?
 }
 
 /** Пилюля вида заявки — цвета макета: ответ — тёплым, забрать — зелёным, проверка — жёлтым. */
-export function Pill({ kind, big = false }: { kind: OrderKind; big?: boolean }) {
+export function Pill({ kind, big = false, memo }: { kind: OrderKind; big?: boolean; memo?: string }) {
   const { t } = useTranslation();
+  // Статус сменился у открытого экрана (пришёл с сервера) — пилюля вспыхивает, чтобы смену заметили.
+  const changed = useChanged(kind, undefined, memo);
   return (
-    <span className={cn('inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-extrabold',
+    <span className={cn(changed && 'qo-status-flash', 'inline-flex shrink-0 items-center gap-1.5 whitespace-nowrap rounded-full font-extrabold',
       big ? 'h-8 px-3.5 text-caption' : 'mt-1 h-7 px-3 text-caption', TONE[kind].badge)}>
       {kind === 'done' ? <Check aria-hidden="true" className="size-4" /> : null}
       {t(`orders.v2.kind.${kind}`)}
@@ -188,7 +194,7 @@ function PickLines({ order, unread }: { order: PortalOrderDto; unread?: Unread }
           </span>
           {unread ? <span role="img" aria-label={t('orders.v2.new')} className="size-2.5 shrink-0 rounded-full bg-sale" /> : null}
         </span>
-        <Pill kind={kind} />
+        <Pill kind={kind} memo={`pill:${order.id}`} />
       </span>
       <b className="whitespace-nowrap text-body font-extrabold tabular-nums text-ink">{money(totalOf(order), order.currency)}</b>
     </>
