@@ -401,7 +401,7 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
           <a
             href="#reviews"
             data-testid="item-rating"
-            className="flex h-[30px] items-center gap-1.5 rounded-[var(--radius-pill)] bg-surface px-3 font-bold text-ink shadow-[0_0_0_1px_var(--color-hairline)] hover:shadow-[0_0_0_1px_var(--color-line)]"
+            className="qo-hit flex h-[30px] items-center gap-1.5 rounded-[var(--radius-pill)] bg-surface px-3 font-bold text-ink shadow-[0_0_0_1px_var(--color-hairline)] hover:shadow-[0_0_0_1px_var(--color-line)]"
           >
             <Star aria-hidden="true" className={cn('size-4', item.rating != null ? 'fill-star text-star' : 'text-ink-faint')} />
             {item.rating != null
@@ -1440,7 +1440,7 @@ function DealFacts() {
       {way ? (
         // Ссылкой на «Доставку и самовывоз» (просьба владельца 2026-11-14) — там адреса, цены и часы.
         <Link to="/delivery" data-testid="deal-way"
-          className={cn(line, 'self-start rounded-[var(--radius-control)] no-underline hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent')}>
+          className={cn(line, 'qo-hit self-start rounded-[var(--radius-control)] no-underline hover:text-ink hover:underline focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent')}>
           {way === 'pickup'
             ? <Store aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />
             : <Truck aria-hidden="true" className="size-5 shrink-0 text-accent-ink" />}

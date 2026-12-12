@@ -18,7 +18,7 @@ export function Switch({ on, onToggle, disabled, labelledBy, label }: {
       disabled={disabled}
       onClick={onToggle}
       className={cn(
-        'relative h-[1.75rem] w-[3.25rem] shrink-0 cursor-pointer rounded-full border-0 p-0 transition-colors disabled:opacity-60',
+        'qo-hit relative h-[1.75rem] w-[3.25rem] shrink-0 cursor-pointer rounded-full border-0 p-0 transition-colors disabled:opacity-60',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
         on ? 'bg-in-stock' : 'bg-ink-faint',
       )}
