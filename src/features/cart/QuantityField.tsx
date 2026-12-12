@@ -112,7 +112,7 @@ export function QuantityField({ itemId, unit, variant = 'card', terms, perPack =
       </button>
 
       {/* На карточке единица — мелко под числом: в строку с ним на узкой карточке «4 мешка» обрезалось до «4 м…». */}
-      <label className={cn('flex min-w-0 justify-center', card ? 'flex-1 flex-col items-center leading-none' : 'min-w-[4.75rem] shrink-0 items-baseline gap-1')}>
+      <label className={cn('qo-hit flex min-w-0 justify-center', card ? 'flex-1 flex-col items-center leading-none' : 'min-w-[4.75rem] shrink-0 items-baseline gap-1')}>
         <input
           type="number"
           inputMode="numeric"

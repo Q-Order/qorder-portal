@@ -95,11 +95,14 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
         {activated && ready && on('/catalog', '/checkout') ? <HeaderOrderMode /> : null}
         {/* Язык — на виду, в шапке (просьба владельца 2026-11-11): прежде он был только в «Все разделы»,
             и клиент на мониторе его не находил. Тот же переключатель сохраняет язык в учётную запись. */}
-        {/* Язык, корзина, колокольчик и профиль — одной плотной группой (просьба владельца 2026-12-11):
+        {/* Колокольчик, язык, корзина и профиль — одной плотной группой (просьба владельца 2026-12-11):
             общий шаг шапки (12–16 точек) разносил значки. */}
         <div className="flex shrink-0 items-center gap-1">
+        {/* ponytail: колокольчик остаётся, пока уведомления не встанут в «Все разделы» (этап 1), как в макете. */}
+        {activated && <NotificationsBell active={ready} dot className="size-11 rounded-full text-ink-muted hover:text-ink" />}
         <LanguagePicker />
-        {/* Корзина — в правом углу, сразу после языка (просьба владельца 2026-12-11): на виду в любой момент,
+        {/* «Как пользоваться» — не здесь, а в строке заголовка страницы (PageHelp): в шапке ему не хватало места. */}
+        {/* Корзина — после языка, перед профилем (просьба владельца 2026-12-13: поменять местами с колокольчиком): на виду в любой момент,
             чтобы начать оформление. Одним значком: в углу места под подпись нет, название — в подсказке. */}
         <button
           type="button"
@@ -119,9 +122,6 @@ export function ClientBar({ activated, ready, others, onOpenShops, current }: {
           <PlusOne key={shop?.supplierId} value={cartOf(cartData) ? lines : undefined} />
           <Tip text={t('shell.tips.checkout')} end />
         </button>
-        {/* «Как пользоваться» — не здесь, а в строке заголовка страницы (PageHelp): в шапке ему не хватало места. */}
-        {/* ponytail: колокольчик остаётся, пока уведомления не встанут в «Все разделы» (этап 1), как в макете. */}
-        {activated && <NotificationsBell active={ready} dot className="size-11 rounded-full text-ink-muted hover:text-ink" />}
         {/* Имя ведёт в профиль, а не в «Все разделы»: два входа в одно место путали. */}
         <Link
           to="/profile"

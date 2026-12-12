@@ -348,7 +348,7 @@ function ReceiveCard({ checkout, pickupOnly, onChange }: { checkout: Checkout; p
         <b className="block text-lead font-extrabold text-ink">{t('checkout.steps.receive')}</b>
         <span className="text-sm text-ink-muted">{text || t('checkout.steps.receiveLater')}</span>
       </span>
-      <button type="button" onClick={onChange} className="cursor-pointer border-0 bg-transparent p-0 text-body font-bold text-shop-ink underline-offset-4 hover:underline">
+      <button type="button" onClick={onChange} className="qo-hit cursor-pointer border-0 bg-transparent p-0 text-body font-bold text-shop-ink underline-offset-4 hover:underline">
         {t('checkout.steps.change')}
       </button>
     </Card>

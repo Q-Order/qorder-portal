@@ -171,13 +171,16 @@ export function CartLines({ editable = true, withSkipped = true, className }: Ca
             >
             <div className={cn('min-h-0', going && 'overflow-hidden')}>
             <div className={cn('flex gap-3.5 py-4 transition-opacity duration-150', pick.off.has(lineKey(line)) && 'opacity-55')}>
-              <input
-                type="checkbox"
-                aria-label={t('cart.pickLine', { name: named(line) })}
-                className="mt-7 size-5 shrink-0 cursor-pointer accent-[var(--color-accent)]"
-                checked={!pick.off.has(lineKey(line))}
-                onChange={() => pick.toggle(lineKey(line))}
-              />
+              {/* Обёртка — ради зоны нажатия 44 (`qo-hit`): у самого поля псевдоэлементов нет. */}
+              <label className="qo-hit mt-7 flex size-5 shrink-0 cursor-pointer">
+                <input
+                  type="checkbox"
+                  aria-label={t('cart.pickLine', { name: named(line) })}
+                  className="size-5 cursor-pointer accent-[var(--color-accent)]"
+                  checked={!pick.off.has(lineKey(line))}
+                  onChange={() => pick.toggle(lineKey(line))}
+                />
+              </label>
               {/* Картинка — та же ссылка, что и название: для диктора одна, второй он не услышит. */}
               <Link to={itemHref(line)} onClick={closeCart} tabIndex={-1} aria-hidden="true" className="shrink-0">
                 <LineThumb seed={line.itemId} src={line.imageUrl} className="h-[4.75rem] w-16 rounded-[var(--radius-control)]" />
@@ -400,7 +403,7 @@ function LineSaving({ line, currency }: { line: CartLineDto; currency: Currency 
         aria-expanded={open}
         onClick={() => setOpen(!open)}
         className={cn(
-          'inline-flex cursor-pointer items-center gap-1 rounded-[4px] text-caption font-semibold text-ok-ink',
+          'qo-hit inline-flex cursor-pointer items-center gap-1 rounded-[4px] text-caption font-semibold text-ok-ink',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         )}
       >

@@ -1,7 +1,7 @@
 import { useOrderMode } from '../cart/orderMode';
 import { NothingAdded, useStayIfEmpty } from './stayIfEmpty';
 import { SaveAsTemplate } from './SaveAsTemplate';
-import { useEffect, useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { PackContents, packMembers } from '../catalog/PackContents';
 import { useTranslation } from 'react-i18next';
 import { cn } from '../../ui/cn';
@@ -74,6 +74,14 @@ export function OrderPage() {
   const [answered, setAnswered] = useState(false);
   // Вопрос продавцу прямо на странице заявки; с цитатой — ответ на конкретный его ответ.
   const [asking, setAsking] = useState<false | { quote?: string }>(false);
+  // Форма вопроса открывается ниже панели изменений: на телефоне её не видно с «Спросить» — ведём к ней
+  // при каждом нажатии (новый объект `asking`), и при повторном, когда форма уже открыта.
+  const askForm = useRef<HTMLDivElement>(null);
+  useEffect(() => {
+    if (!asking) return;
+    askForm.current?.scrollIntoView?.({ block: 'center', behavior: 'smooth' });
+    askForm.current?.querySelector('textarea')?.focus({ preventScroll: true });
+  }, [asking]);
   // Отказ от всей заявки — только через окно подтверждения с причиной (W2-05).
   const [declining, setDeclining] = useState(false);
   const [invoiceBusy, setInvoiceBusy] = useState(false);
@@ -314,9 +322,11 @@ export function OrderPage() {
       ) : null}
 
       {asking ? (
-        <Card className="p-4">
-          <AskForm key={asking.quote ?? ''} order={order} quote={asking.quote} onDone={() => setAsking(false)} />
-        </Card>
+        <div ref={askForm}>
+          <Card className="p-4">
+            <AskForm key={asking.quote ?? ''} order={order} quote={asking.quote} onDone={() => setAsking(false)} />
+          </Card>
+        </div>
       ) : kindOf(order) === 'done' || kindOf(order) === 'cancelled' ? null : (
         // На мониторе то же действие — «Написать продавцу» в колонке справа; вторая кнопка — повтор.
         <Button variant="outline" className="self-start lg:hidden" onClick={() => setAsking({})}>

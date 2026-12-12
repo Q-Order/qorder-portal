@@ -47,9 +47,11 @@ export function LineGroupRow({ rows, currency, picked, onPick, onRemove, removin
   return (
     <div data-testid="cart-line" data-line={line.key} className="border-b border-hairline last:border-b-0">
       <div className={cn('flex gap-3.5 py-4 transition-opacity duration-150', !picked && 'opacity-55')}>
-        <input type="checkbox" aria-label={t('cart.pickLine', { name: label })}
-          className="mt-7 size-5 shrink-0 cursor-pointer accent-[var(--color-accent)]"
-          checked={picked} onChange={onPick} />
+        <label className="qo-hit mt-7 flex size-5 shrink-0 cursor-pointer">
+          <input type="checkbox" aria-label={t('cart.pickLine', { name: label })}
+            className="size-5 cursor-pointer accent-[var(--color-accent)]"
+            checked={picked} onChange={onPick} />
+        </label>
         <Link to={`/catalog/${encodeURIComponent(head.itemId)}`} onClick={closeCart} tabIndex={-1} aria-hidden="true" className="shrink-0">
           <LineThumb seed={head.itemId} src={head.imageUrl} className="h-[4.75rem] w-16 rounded-[var(--radius-control)]" />
         </Link>

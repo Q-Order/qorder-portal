@@ -328,7 +328,7 @@ export function DeliveryBlock({ goodsTotal, value, onChange, lines = [], part = 
               </Field>
               {mapFirst && (
                 <button type="button" onClick={() => setManualAddress(true)}
-                  className="self-start cursor-pointer border-0 bg-transparent p-0 text-sm font-bold text-accent-ink underline underline-offset-2">
+                  className="qo-hit self-start cursor-pointer border-0 bg-transparent p-0 text-sm font-bold text-accent-ink underline underline-offset-2">
                   {t('checkout.delivery.addressManual')}
                 </button>
               )}
@@ -566,7 +566,7 @@ function Choice({
         name={name}
         checked={checked}
         onChange={onSelect}
-        className="size-4 accent-[var(--color-accent)]"
+        className="size-4 shrink-0 accent-[var(--color-accent)]"
       />
       <span>{children}</span>
     </label>
