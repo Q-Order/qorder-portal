@@ -5,6 +5,8 @@ import { fileNameFrom, saveFile } from '../../shared/download';
 import { cn } from '../../ui/cn';
 import { ChevronDown, FileText } from '../../ui/icons';
 import { useDismiss } from '../../ui/useDismiss';
+import { PopMenu } from '../../ui/PopMenu';
+import { useWideScreen } from '../../ui/useWideScreen';
 
 /**
  * Прайс-лист файлом (R-08): открытый раздел или вся витрина, с ценами этого клиента на сегодня.
@@ -20,7 +22,9 @@ export function PriceListDownload({ categoryId, note, compact = false }: { categ
   const [busy, setBusy] = useState<DownloadPortalPriceListFormat | null>(null);
   const [failed, setFailed] = useState(false);
   const box = useRef<HTMLDivElement>(null);
-  useDismiss(open, useCallback(() => setOpen(false), []), box);
+  // На телефоне меню — шторка снизу (PopMenu): щелчок по ней — не «мимо».
+  const wide = useWideScreen();
+  useDismiss(open && wide, useCallback(() => setOpen(false), []), box);
 
   async function download(format: DownloadPortalPriceListFormat) {
     setBusy(format);
@@ -67,17 +71,18 @@ export function PriceListDownload({ categoryId, note, compact = false }: { categ
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
       </button>
       )}
-      <div role="menu" aria-label={t('catalog.priceList.title')} hidden={!open}
+      <PopMenu open={open} onOpenChange={setOpen} title={t('catalog.priceList.title')}
         className={cn('absolute right-0 top-[calc(100%+0.5rem)] z-30 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-hairline bg-surface p-3',
           'shadow-[0_18px_40px_-14px_rgba(26,25,23,.35)] animate-[qo-menu-in_160ms_cubic-bezier(0.22,0.61,0.36,1)]')}>
-        <p className="m-0 px-1 text-body font-extrabold text-ink">{t('catalog.priceList.title')}</p>
+        {/* В шторке название — её заголовок. */}
+        {wide ? <p className="m-0 px-1 text-body font-extrabold text-ink">{t('catalog.priceList.title')}</p> : null}
         {note ? <p className="m-0 mt-1 px-1 text-caption leading-snug text-ink-muted">{note}</p> : null}
         <div className="mt-2 flex flex-col gap-0.5">
           {item('pdf', t('catalog.priceList.pdf'), 'PDF', 'bg-sale-soft text-sale-ink', 'bg-sale')}
           {item('xlsx', t('catalog.priceList.excel'), 'XLS', 'bg-ok-soft text-shop-ink', 'bg-shop')}
         </div>
         {failed ? <p role="alert" className="m-0 mt-2 px-1 text-caption text-gone">{t('catalog.priceList.failed')}</p> : null}
-      </div>
+      </PopMenu>
     </div>
   );
 }

@@ -14,6 +14,7 @@ import { Link, Navigate, Route, Routes, useLocation, useNavigate, useNavigationT
 import { HomePage } from '../home/HomePage';
 import { NotificationsPage } from '../notifications/NotificationsBell';
 import { AddedToast, CartPanel } from '../cart/CartPanel';
+import { toggleCart, useCartDrawer } from '../cart/cartDrawer';
 import { cartOf, useCart } from '../cart/useCart';
 import { LanguageAsk } from '../language/LanguageAsk';
 import { languageChosen } from '../language/languageChoice';
@@ -596,6 +597,7 @@ function PhoneBar({ active, current, onOpenShops }: { active: boolean; current: 
   const cartData = useCart(active).data;
   const lines = positionCount(cartOf(cartData)?.lines);
   const cart = current === '/checkout';
+  const drawer = useCartDrawer();
   const { twoWays } = useShopChannel();
   // «Оптом / В розницу» — в полосе, как в шапке монитора: только в каталоге, карточке и корзине (2026-12-12).
   // Знак магазина остаётся (владелец 2026-12-12): место дают промежутки 4 и строка города 11.
@@ -620,15 +622,19 @@ function PhoneBar({ active, current, onOpenShops }: { active: boolean; current: 
         ) : null}
       </div>
       {modes ? <HeaderOrderMode phone /> : null}
-      <Link
-        to="/checkout"
+      {/* Корзина — шторкой снизу, как кнопка корзины в шапке монитора (просьба владельца 2026-12-13);
+          оформление открывается из шторки, кнопкой «Оформить». */}
+      <button
+        type="button"
         aria-label={t('shell.tabs.checkout')}
-        aria-current={cart ? 'page' : undefined}
+        aria-haspopup="dialog"
+        aria-expanded={drawer.open}
+        onClick={toggleCart}
         {...{ [CART_TARGET]: '' }}
         className={cn(
-          'relative flex size-11 shrink-0 items-center justify-center rounded-full',
+          'relative flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 p-0',
           // Круг — цвета полосы (просьба владельца 2026-12-11); точки долга на нём больше нет — долг виден на «Главной».
-          cart ? 'bg-home-icon text-surface' : 'bg-surface text-home-icon',
+          drawer.open || cart ? 'bg-home-icon text-surface' : 'bg-surface text-home-icon',
           'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
         )}
       >
@@ -643,7 +649,7 @@ function PhoneBar({ active, current, onOpenShops }: { active: boolean; current: 
           </span>
         )}
         <PlusOne key={shop?.supplierId} value={cartOf(cartData) ? lines : undefined} />
-      </Link>
+      </button>
     </header>
   );
 }

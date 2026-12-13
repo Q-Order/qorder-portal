@@ -4,6 +4,7 @@ import { CartPanel } from './CartPanel';
 import { closeCart, openCart } from './cartDrawer';
 import { renderScreen } from '../../test/render';
 import { get, stubFetch } from '../../test/http';
+import { stubWideScreen } from '../../test/wideScreen';
 
 const cart = {
   lines: [{
@@ -85,11 +86,8 @@ describe('корзина на телефоне — нижний лист', () =>
     expect(notice.textContent).not.toMatch(/\d/);
   });
 
-  it('с `sm` — панель справа: разворачивается на всю страницу и возвращается к прежнему размеру', async () => {
-    vi.stubGlobal('matchMedia', (query: string) => ({
-      matches: query.includes('640'), media: query, onchange: null,
-      addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
-    }));
+  it('с `lg` — панель справа: разворачивается на всю страницу и возвращается к прежнему размеру', async () => {
+    stubWideScreen();
     stubFetch([
       get('/api/portal/suppliers', [{ supplierId: 'supplier-1', name: 'СтройБаза' }]),
       get('/api/portal/cart', cart),

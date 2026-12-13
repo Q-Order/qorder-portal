@@ -48,9 +48,10 @@ export function CartPanel({ active = true }: { active?: boolean }) {
   const nothingPicked = (cart?.lines.length ?? 0) === 0;
   // Развернуть корзину на всю страницу и вернуть прежний размер — как окно с картой.
   const [expanded, setExpanded] = useState(false);
-  const phone = !useWideScreen('(min-width: 640px)');
+  // Вся мобильная раскладка (уже `lg`) — шторка снизу, как остальные листы; с `lg` — панель справа.
+  const phone = !useWideScreen();
 
-  // Содержимое одно: на телефоне — в шторке на три высоты (как во front), с `sm` — панелью справа.
+  // Содержимое одно: на телефоне и планшете — в шторке на три высоты (как во front), с `lg` — панелью справа.
   const body = (
     <>
     <div className="flex items-center justify-between gap-3 px-4 pb-3 sm:items-start sm:px-5 sm:pb-4 sm:pt-6">

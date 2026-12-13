@@ -85,13 +85,22 @@ export function Sheet({
   // Боковые панели смахиваются к своему краю на любой ширине: касание бывает и на планшете.
   const swipeRight = useDragToClose(() => onOpenChange(false), Infinity, 'x');
   const swipeLeft = useDragToClose(() => onOpenChange(false), Infinity, 'x', -1);
-  // Нижний на телефоне — шторка на три высоты, как во front; на мониторе он окно по центру.
-  if (side === 'bottom' && !wide) {
+  // На телефоне любой лист — шторка снизу на три высоты, как во front: и нижний, и боковые панели
+  // («Все разделы», «Все фильтры», отборы заявок) — те открываются сразу во весь экран.
+  // На мониторе нижний — окно по центру, боковые — панели у края.
+  if (!wide) {
     return (
-      <BottomSheet open={open} onOpenChange={onOpenChange} tall={tall}
+      <BottomSheet open={open} onOpenChange={onOpenChange} tall={tall || side !== 'bottom'}
         onCloseAutoFocus={returnFocus ? (event) => { event.preventDefault(); returnFocus(); } : undefined}>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1">
-          <Dialog.Title className="mb-3 text-base font-semibold text-ink">{title}</Dialog.Title>
+          {/* × и в шторке: жест не всякий найдёт, а экранному диктору закрыть её больше нечем. */}
+          <div className="mb-3 flex items-center justify-between gap-3">
+            <Dialog.Title className="text-base font-semibold text-ink">{title}</Dialog.Title>
+            <Dialog.Close aria-label={t('sheet.close')}
+              className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-sunk text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <X aria-hidden="true" className="size-5" />
+            </Dialog.Close>
+          </div>
           {children}
         </div>
       </BottomSheet>
@@ -112,16 +121,12 @@ export function Sheet({
             SIDES[side],
           )}
         >
-          {/* Крестик — на мониторе: там закрывают мышью; на телефоне нижний лист тянут вниз, левую панель смахивают.
-              У правой («Все разделы») — на любой ширине: мимо неё на телефоне почти некуда коснуться (2026-12-13). */}
+          {/* Сюда попадает только монитор (на телефоне любой лист — шторка выше): крестик — всегда. */}
           <div className="mb-3 flex items-start justify-between gap-3">
             <Dialog.Title className="text-base font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Close
               aria-label={t('sheet.close')}
-              className={cn(
-                '-mr-2 -mt-2 size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-sunk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                side === 'right' ? 'flex' : 'hidden lg:flex',
-              )}
+              className="-mr-2 -mt-2 flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-sunk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
             >
               <X aria-hidden="true" className="size-5" />
             </Dialog.Close>

@@ -3,6 +3,8 @@ import { useTranslation } from 'react-i18next';
 import { downloadMyOrderStatement } from '../../api/generated';
 import { fileNameFrom, saveFile } from '../../shared/download';
 import { Button } from '../../ui/Button';
+import { Sheet } from '../../ui/Sheet';
+import { useWideScreen } from '../../ui/useWideScreen';
 
 const isoDay = (date: Date) => date.toISOString().slice(0, 10);
 
@@ -19,13 +21,14 @@ export function OrderStatement() {
   const [busy, setBusy] = useState(false);
   const [failed, setFailed] = useState(false);
 
-  if (!open) {
-    return (
-      <Button variant="outline" size="md" className="self-start" onClick={() => setOpen(true)}>
-        {t('orders.statement.open')}
-      </Button>
-    );
-  }
+  // Телефон: выписка — шторкой снизу; монитор — формой на месте кнопки.
+  const wide = useWideScreen();
+  const opener = (
+    <Button variant="outline" size="md" className="self-start" onClick={() => setOpen(true)}>
+      {t('orders.statement.open')}
+    </Button>
+  );
+  if (!open && wide) return opener;
 
   async function download() {
     setBusy(true);
@@ -44,10 +47,8 @@ export function OrderStatement() {
     }
   }
 
-  return (
-    <section aria-labelledby={`${formId}-title`} data-testid="order-statement"
-      className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4">
-      <h2 id={`${formId}-title`} className="m-0 text-base font-bold text-ink">{t('orders.statement.title')}</h2>
+  const fields = (
+    <>
       <div className="flex flex-wrap items-end gap-3">
         <label className="flex flex-col gap-1 text-sm font-semibold text-ink">
           {t('orders.statement.from')}
@@ -65,6 +66,25 @@ export function OrderStatement() {
       </div>
       <p className="m-0 text-caption text-ink-muted">{t('orders.statement.note')}</p>
       {failed ? <p role="alert" className="m-0 text-sm text-gone">{t('orders.statement.failed')}</p> : null}
+    </>
+  );
+
+  if (!wide) {
+    return (
+      <>
+        {opener}
+        <Sheet open={open} onOpenChange={setOpen} title={t('orders.statement.title')}>
+          <div data-testid="order-statement" className="flex flex-col gap-3 [&_label]:flex-1 [&_input]:w-full [&_button]:w-full">{fields}</div>
+        </Sheet>
+      </>
+    );
+  }
+
+  return (
+    <section aria-labelledby={`${formId}-title`} data-testid="order-statement"
+      className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4">
+      <h2 id={`${formId}-title`} className="m-0 text-base font-bold text-ink">{t('orders.statement.title')}</h2>
+      {fields}
     </section>
   );
 }

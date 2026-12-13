@@ -5,6 +5,8 @@ import { Check, ChevronDown, Globe } from '../../ui/icons';
 import { SUPPORTED_LANGUAGES, currentLanguage, type Language } from '../../i18n';
 import { useAccountLanguage } from '../language/accountLanguage';
 import { cn } from '../../ui/cn';
+import { PopMenu } from '../../ui/PopMenu';
+import { useWideScreen } from '../../ui/useWideScreen';
 
 /**
  * Код языка на ярлыке — как в макете: латиницей и одинаковый на любом
@@ -38,13 +40,15 @@ export function LanguagePicker({
   const queryClient = useQueryClient();
   const { save } = useAccountLanguage();
   const [opened, setOpened] = useState(false);
+  // На телефоне меню — шторка снизу (PopMenu): щелчок по ней — не «мимо».
+  const wide = useWideScreen();
   const current = currentLanguage();
   const holder = useRef<HTMLDivElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
 
   // Закрытие Escape и нажатием мимо — тем же приёмом, что у размера шрифта.
   useEffect(() => {
-    if (!opened) return;
+    if (!opened || !wide) return;
 
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
@@ -62,7 +66,7 @@ export function LanguagePicker({
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onOutside);
     };
-  }, [opened]);
+  }, [opened, wide]);
 
   function choose(lng: Language) {
     setOpened(false);
@@ -103,15 +107,11 @@ export function LanguagePicker({
         <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 transition-transform duration-200', opened && 'rotate-180')} strokeWidth={2.2} />
       </button>
 
-      {opened && (
-        <div
-          role="menu"
-          aria-label={t('language.label')}
-          className={cn(
+      <PopMenu open={opened} onOpenChange={setOpened} title={t('language.label')}
+        className={cn(
             'absolute right-0 top-full z-30 mt-1 flex w-[200px] flex-col gap-0.5',
             'rounded-[var(--radius-tile)] border border-hairline bg-surface p-1.5 shadow-float',
-          )}
-        >
+          )}>
           {SUPPORTED_LANGUAGES.map((lng) => (
             <button
               key={lng}
@@ -131,8 +131,7 @@ export function LanguagePicker({
               {lng === current && <Check aria-hidden="true" className="size-4 shrink-0 text-accent" strokeWidth={2.6} />}
             </button>
           ))}
-        </div>
-      )}
+      </PopMenu>
     </div>
   );
 }

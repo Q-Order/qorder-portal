@@ -9,6 +9,8 @@ import {
   type FontScale,
 } from '../../ui/fontScale';
 import { cn } from '../../ui/cn';
+import { PopMenu } from '../../ui/PopMenu';
+import { useWideScreen } from '../../ui/useWideScreen';
 
 /**
  * Размер интерфейса — две ступени.
@@ -53,6 +55,8 @@ export function FontScalePicker({
 }) {
   const { t } = useTranslation();
   const [opened, setOpened] = useState(false);
+  // На телефоне меню — шторка снизу (PopMenu): щелчок по ней — не «мимо».
+  const wide = useWideScreen();
   const [scale, setScale] = useState<FontScale>(currentFontScale);
   const holder = useRef<HTMLDivElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
@@ -65,7 +69,7 @@ export function FontScalePicker({
    * заново. Тот же приём, что у меню рубрик на витрине.
    */
   useEffect(() => {
-    if (!opened) return;
+    if (!opened || !wide) return;
 
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
@@ -83,7 +87,7 @@ export function FontScalePicker({
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onOutside);
     };
-  }, [opened]);
+  }, [opened, wide]);
 
   function choose(next: FontScale) {
     setScale(next);
@@ -135,18 +139,14 @@ export function FontScalePicker({
         {!boxed && !compact && !strip && <span className="hidden sm:inline">{t(`fontScale.${scale}`)}</span>}
       </button>
 
-      {opened && (
-        <div
-          role="menu"
-          aria-label={t('fontScale.label')}
-          className={cn(
+      <PopMenu open={opened} onOpenChange={setOpened} title={t('fontScale.label')}
+        className={cn(
             'absolute left-0 top-full z-30 mt-1 flex min-w-52 flex-col',
             'rounded-[var(--radius-tile)] border border-hairline bg-surface p-1 shadow-float',
             // На мониторе переключатель стоит у правого края шапки, и меню,
             // выехавшее вправо, ушло бы за край окна.
             boxed || compact || strip ? 'left-auto right-0' : 'lg:left-auto lg:right-0',
-          )}
-        >
+          )}>
           {FONT_SCALES.map((step) => (
             <button
               key={step}
@@ -177,8 +177,7 @@ export function FontScalePicker({
               {step === scale && <Check className="ml-auto size-4 shrink-0" aria-hidden="true" />}
             </button>
           ))}
-        </div>
-      )}
+      </PopMenu>
     </div>
   );
 }

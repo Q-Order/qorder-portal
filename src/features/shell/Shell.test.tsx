@@ -1,6 +1,6 @@
 import { stubWideScreen } from '../../test/wideScreen';
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from 'vitest';
-import { screen, waitFor, within } from '@testing-library/react';
+import { fireEvent, screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Shell } from './Shell';
 import { getGetPortalSuppliersQueryKey } from '../../api/generated';
@@ -233,7 +233,12 @@ describe('оболочка кабинета', () => {
       .toEqual(['Главная', 'Сообщения', 'Каталог', 'Заявки', 'Доставка']);
     const bar = screen.getByTestId('phone-bar');
     expect(bar.className).not.toContain('sticky');
-    expect(within(bar).getByRole('link', { name: 'Корзина' })).toHaveAttribute('href', '/checkout');
+    // Корзина на телефоне — шторкой, как в шапке монитора.
+    const cartButton = within(bar).getByRole('button', { name: 'Корзина' });
+    expect(cartButton).toHaveAttribute('aria-haspopup', 'dialog');
+    fireEvent.click(cartButton);
+    expect(await screen.findByTestId('cart-panel')).toBeInTheDocument();
+    expect(cartButton).toHaveAttribute('aria-expanded', 'true');
     // Число в корзине названо словами: голую цифру диктор прочёл бы без смысла.
     expect(await within(bar).findByLabelText('В корзине 1 позиция')).toBeInTheDocument();
   });
@@ -272,7 +277,7 @@ describe('оболочка кабинета', () => {
 
     await renderShell({ route: '/home' });
     const bar = await screen.findByTestId('phone-bar');
-    await within(bar).findByRole('link', { name: 'Корзина' });
+    await within(bar).findByRole('button', { name: 'Корзина' });
     expect(within(bar).queryByRole('radiogroup', { name: label })).not.toBeInTheDocument();
   });
 

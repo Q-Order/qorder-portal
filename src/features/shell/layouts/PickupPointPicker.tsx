@@ -5,6 +5,8 @@ import { Check, ChevronDown, MapPin } from '../../../ui/icons';
 import { useGetPortalDeliveryOptions } from '../../../api/generated';
 import { refetchStockViews, usePickupPoint } from '../../../supplier/pickupPoint';
 import { cn } from '../../../ui/cn';
+import { PopMenu } from '../../../ui/PopMenu';
+import { useWideScreen } from '../../../ui/useWideScreen';
 import { MapViewButton } from '../../maps/MapViewButton';
 
 /**
@@ -25,6 +27,8 @@ export function PickupPointPicker({ ready, className, withMap = false }: {
   const points = options.data?.status === 200 ? options.data.data.pickupPoints ?? [] : [];
   const [point, setPoint] = usePickupPoint(() => refetchStockViews(queryClient));
   const [opened, setOpened] = useState(false);
+  // На телефоне меню — шторка снизу (PopMenu): щелчок по ней — не «мимо».
+  const wide = useWideScreen();
   const holder = useRef<HTMLDivElement | null>(null);
   const trigger = useRef<HTMLButtonElement | null>(null);
 
@@ -35,7 +39,7 @@ export function PickupPointPicker({ ready, className, withMap = false }: {
   }, [loaded, point, known, setPoint]);
 
   useEffect(() => {
-    if (!opened) return undefined;
+    if (!opened || !wide) return undefined;
     function onKey(event: KeyboardEvent) {
       if (event.key !== 'Escape') return;
       setOpened(false);
@@ -50,7 +54,7 @@ export function PickupPointPicker({ ready, className, withMap = false }: {
       document.removeEventListener('keydown', onKey);
       document.removeEventListener('mousedown', onOutside);
     };
-  }, [opened]);
+  }, [opened, wide]);
 
   if (points.length < 2) return null;
   const chosen = points.find((p) => p.id === point);
@@ -96,16 +100,12 @@ export function PickupPointPicker({ ready, className, withMap = false }: {
           point={chosen.latitude != null && chosen.longitude != null ? { latitude: chosen.latitude, longitude: chosen.longitude } : null} />
       ) : null}
 
-      {opened && (
-        <div
-          role="menu"
-          aria-label={t('pickupPoint.title')}
-          className={cn(
+      <PopMenu open={opened} onOpenChange={setOpened} title={t('pickupPoint.title')}
+        className={cn(
             // На телефоне кнопка стоит слева в листе «Ещё» — меню раскрывается вправо, иначе уходит за край экрана.
             'absolute left-0 top-11 z-30 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-0.5 lg:left-auto lg:right-0',
             'rounded-[var(--radius-tile)] border border-hairline bg-surface p-1.5 shadow-float',
-          )}
-        >
+          )}>
           <button type="button" role="menuitemradio" aria-checked={!chosen} onClick={() => choose(null)} className={item}>
             <span className="flex-1 font-semibold">{t('pickupPoint.all')}</span>
             {!chosen && <Check aria-hidden="true" className="size-4 shrink-0 text-accent" strokeWidth={2.6} />}
@@ -120,8 +120,7 @@ export function PickupPointPicker({ ready, className, withMap = false }: {
               {p.id === point && <Check aria-hidden="true" className="size-4 shrink-0 text-accent" strokeWidth={2.6} />}
             </button>
           ))}
-        </div>
-      )}
+      </PopMenu>
     </div>
   );
 }

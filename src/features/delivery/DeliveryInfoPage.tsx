@@ -2,6 +2,7 @@ import { BackTitle } from '../../ui/BackTitle';
 import { Box, Check, MapPin, Package, Truck } from '../../ui/icons';
 import { cn } from '../../ui/cn';
 import { useTranslation } from 'react-i18next';
+import type { ReactNode } from 'react';
 import type { TFunction } from 'i18next';
 import type { Method, PickupPoint } from '../../api/generated';
 import { MapViewButton } from '../maps/MapViewButton';
@@ -42,6 +43,9 @@ export function DeliveryInfoPage() {
   }
 
   const pickupOnly = delivery.mode === 'PICKUP_ONLY';
+  // Адреса — под первым способом самовывоза; если их несколько, второй их не повторяет.
+  const firstPickup = delivery.methods.find((method) => method.pickup)?.id;
+  const rowCount = delivery.methods.length + (!firstPickup && delivery.pickupPoints.length > 0 ? 1 : 0);
 
   return (
     <div className="flex flex-col gap-3 pb-20">
@@ -65,25 +69,34 @@ export function DeliveryInfoPage() {
         {pickupOnly ? t('delivery.pickupOnly') : t('delivery.delivers')}
       </p>
 
-      {/* «Вариант Б» (SimplePicDeliveryInfo): каждый способ — своей карточкой, условия — списком. */}
-      {delivery.methods.length > 0 && (
-        <section aria-label={t('delivery.methods')} className="flex flex-col gap-2.5 lg:grid lg:grid-cols-2 lg:gap-4">
-          {delivery.methods.map((method) => <MethodCard key={method.id} method={method} />)}
-        </section>
-      )}
-
-      {delivery.pickupPoints.length > 0 && (
-        <section aria-label={t('delivery.pickup')} className={BOX}>
-          <div className="flex items-center gap-3">
-            <span aria-hidden="true" className={ICON}><MapPin className="size-6" /></span>
-            <h2 className="m-0 text-lead font-extrabold text-ink">{t('delivery.pickup')}</h2>
-          </div>
-          <ul className="m-0 flex list-none flex-col divide-y-2 divide-hairline p-0">
-            {delivery.pickupPoints.map((point) => (
-              <li key={point.id} className="py-2.5 first:pt-0 last:pb-0">
-                <PickupRow point={point} />
+      {/*
+        Способы и точки самовывоза — одной карточкой (просьба владельца 2026-12-13), как сгруппированный
+        список iOS: способ — строкой, между строками тонкая линия от начала текста (под значком её нет),
+        так строки читаются частями одного ответа, а не тремя разными блоками. Адреса «Где забрать» —
+        внутри строки «Самовывоз»: это ответ на её же вопрос «откуда».
+      */}
+      {(delivery.methods.length > 0 || delivery.pickupPoints.length > 0) && (
+        <section aria-label={t('delivery.methods')} className={BOX}>
+          {/* Монитор: до трёх строк — колонками во всю ширину, линия между ними вертикальная;
+              больше трёх — строками: колонки стали бы уже текста условий. */}
+          <ul className={cn('m-0 flex list-none flex-col p-0', rowCount <= 3 && 'lg:grid lg:auto-cols-fr lg:grid-flow-col', rowCount <= 3 && COLUMNS)}>
+            {delivery.methods.map((method) => (
+              <li key={method.id} className={ROW}>
+                <MethodRow method={method}>
+                  {method.pickup && method.id === firstPickup ? <PickupPoints points={delivery.pickupPoints} /> : null}
+                </MethodRow>
               </li>
             ))}
+            {/* Точки есть, а способа «Самовывоз» нет — своей строкой. */}
+            {!firstPickup && delivery.pickupPoints.length > 0 ? (
+              <li className={ROW}>
+                <div className="flex items-center gap-3">
+                  <span aria-hidden="true" className={ICON}><MapPin className="size-6" /></span>
+                  <h2 className="m-0 text-lead font-extrabold text-ink">{t('delivery.pickup')}</h2>
+                </div>
+                <PickupPoints points={delivery.pickupPoints} />
+              </li>
+            ) : null}
           </ul>
         </section>
       )}
@@ -101,17 +114,25 @@ export function DeliveryInfoPage() {
   );
 }
 
-const BOX = 'flex flex-col gap-2 rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface p-3.5';
+const BOX = 'flex flex-col rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface';
 const ICON = 'flex size-12 shrink-0 items-center justify-center rounded-[0.875rem] bg-ok-soft text-shop-ink';
+/**
+ * Строка карточки. Линия над строкой (кроме первой) — от начала текста до края: отступ 0.875rem
+ * плюс значок 3rem и промежуток 0.75rem; под значками линии нет, и они стоят одной колонкой.
+ */
+const ROW = cn('relative flex flex-col gap-2 p-3.5',
+  'before:absolute before:left-[4.625rem] before:right-0 before:top-0 before:h-0.5 before:bg-hairline first:before:hidden');
+/** Колонками (монитор): линия слева от колонки, во всю её высоту с отступом сверху и снизу. */
+const COLUMNS = '[&>li]:lg:before:inset-y-3.5 [&>li]:lg:before:left-0 [&>li]:lg:before:right-auto [&>li]:lg:before:h-auto [&>li]:lg:before:w-0.5';
 
-function MethodCard({ method }: { method: Method }) {
+function MethodRow({ method, children }: { method: Method; children?: ReactNode }) {
   const { t } = useTranslation();
   const currency = useSupplierCurrency();
   const terms = termsOf(method, t, currency);
   const Icon = method.pickup ? MapPin : (method.carriers?.length ?? 0) > 0 ? Box : Truck;
 
   return (
-    <article className={BOX}>
+    <>
       <div className="flex items-center gap-3">
         <span aria-hidden="true" className={ICON}><Icon className="size-6" /></span>
         <h2 className="m-0 min-w-0 flex-1 text-lead font-extrabold text-ink">{method.name}</h2>
@@ -125,7 +146,26 @@ function MethodCard({ method }: { method: Method }) {
           {terms.map((part) => <li key={part}>{part}</li>)}
         </ul>
       )}
-    </article>
+      {children}
+    </>
+  );
+}
+
+/** «Где забрать» — адреса точек под строкой самовывоза, по колонке текста; точки разделены той же тонкой линией. */
+function PickupPoints({ points }: { points: PickupPoint[] }) {
+  const { t } = useTranslation();
+  if (points.length === 0) return null;
+  return (
+    <section aria-label={t('delivery.pickup')} className="flex flex-col gap-1 pl-[3.75rem]">
+      <h3 className="m-0 text-caption font-semibold uppercase tracking-[0.04em] text-ink-muted">{t('delivery.pickup')}</h3>
+      <ul className="m-0 flex list-none flex-col divide-y-2 divide-hairline p-0">
+        {points.map((point) => (
+          <li key={point.id} className="py-2.5 first:pt-1 last:pb-0">
+            <PickupRow point={point} />
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 

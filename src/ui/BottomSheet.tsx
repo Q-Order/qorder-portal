@@ -192,7 +192,8 @@ export function BottomSheet({ open, onOpenChange, children, testId, tall = false
         </Dialog.Overlay>
         <Dialog.Content asChild aria-describedby={undefined} onOpenAutoFocus={onOpenAutoFocus} onCloseAutoFocus={onCloseAutoFocus}>
           <motion.section data-testid={testId}
-            className="fixed inset-x-0 bottom-0 z-50 flex flex-col overflow-hidden rounded-t-[var(--radius-gallery)] border-t border-hairline bg-surface shadow-float outline-none"
+            className="fixed inset-x-0 bottom-0 z-50 mx-auto flex w-full max-w-[40rem] flex-col overflow-hidden rounded-t-[var(--radius-gallery)] border-t border-hairline bg-surface shadow-float outline-none"
+            // На планшете — не шире 640 и по центру, как окна iPad: содержимое рассчитано на узкую колонку.
             style={{ height }}>
             <button type="button" data-testid="sheet-handle" onPointerDown={drag}
               // У короткого одна высота — с клавиатуры ручке менять нечего.

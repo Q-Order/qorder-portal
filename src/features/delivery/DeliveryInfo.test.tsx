@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
 import { DeliveryInfoPage } from './DeliveryInfoPage';
 import { renderScreen } from '../../test/render';
 import { get, stubFetch } from '../../test/http';
@@ -149,5 +149,29 @@ describe('условия доставки', () => {
 
     expect(await screen.findByTestId('method-terms-m1'))
       .toHaveTextContent(/возит: СДЭК, Байтерек, оплачивается перевозчику/);
+  });
+
+  it('способы и точки — одной карточкой: адреса «Где забрать» внутри строки «Самовывоз», без неё — своей строкой', async () => {
+    const pickup = { ...WITH_DELIVERY.methods[1], id: 'm3', name: 'Самовывоз', pickup: true, negotiable: false, price: 0, requiresAddress: false };
+    stubFetch([get('/api/portal/delivery', { ...WITH_DELIVERY, methods: [WITH_DELIVERY.methods[0], pickup], pickupPoints: PICKUP_ONLY.pickupPoints })]);
+    const { unmount } = renderScreen(<DeliveryInfoPage />);
+
+    const card = await screen.findByRole('region', { name: 'Способы доставки' });
+    const rows = within(card).getAllByRole('listitem').filter((li) => li.parentElement?.parentElement === card);
+    expect(rows).toHaveLength(2);
+    // Адрес — в строке самовывоза, а не отдельной карточкой.
+    expect(within(rows[1]).getByRole('heading', { name: 'Самовывоз' })).toBeInTheDocument();
+    expect(within(rows[1]).getByRole('region', { name: 'Где забрать' })).toHaveTextContent('Склад на Вокзальной');
+    expect(within(rows[0]).queryByText('Склад на Вокзальной')).not.toBeInTheDocument();
+    expect(screen.getAllByRole('region')).toHaveLength(2);
+    unmount();
+
+    // Способа «Самовывоз» нет, а точки есть — они последней строкой той же карточки.
+    stubFetch([get('/api/portal/delivery', { ...WITH_DELIVERY, pickupPoints: PICKUP_ONLY.pickupPoints })]);
+    renderScreen(<DeliveryInfoPage />);
+    const again = await screen.findByRole('region', { name: 'Способы доставки' });
+    const last = within(again).getAllByRole('listitem').filter((li) => li.parentElement?.parentElement === again).at(-1)!;
+    expect(within(last).getByRole('heading', { name: 'Где забрать', level: 2 })).toBeInTheDocument();
+    expect(last).toHaveTextContent('Склад на Вокзальной');
   });
 });
