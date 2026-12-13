@@ -1,3 +1,4 @@
+import { MotionGlobalConfig } from 'motion/react';
 import { beforeEach } from 'vitest';
 import { resetShopMemory } from '../supplier/shopMemory';
 import { resetCartDrawer } from '../features/cart/cartDrawer';
@@ -148,3 +149,9 @@ Object.defineProperty(globalThis, 'IntersectionObserver', {
   writable: true,
   value: ImmediateIntersectionObserver,
 });
+
+/*
+ * Пружины `motion` (шторка снизу) в тестах не ждём: шторка встаёт и уходит сразу,
+ * как при «меньше движения» (ui/BottomSheet.tsx).
+ */
+MotionGlobalConfig.skipAnimations = true;

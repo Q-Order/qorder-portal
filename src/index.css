@@ -706,11 +706,7 @@ html[data-theme='dark'] body::before {
 @keyframes qo-drawer-out { from { opacity: 1; transform: none; } to { opacity: 0; transform: translateX(40px); } }
 .qo-drawer[data-state='open'] { animation: qo-drawer-in 300ms cubic-bezier(0.2, 0.8, 0.2, 1); }
 .qo-drawer[data-state='closed'] { animation: qo-drawer-out 200ms ease-in; }
-/* На телефоне корзина — нижний лист: и въезжает, и уходит снизу. */
-@media (max-width: 639.98px) {
-  .qo-drawer[data-state='open'] { animation: qo-sheet-in-bottom 300ms cubic-bezier(0.22, 0.61, 0.36, 1); }
-  .qo-drawer[data-state='closed'] { animation: qo-sheet-out-bottom 250ms cubic-bezier(0.22, 0.61, 0.36, 1); }
-}
+/* На телефоне корзина — шторка снизу (ui/BottomSheet.tsx), эти кадры — только для панели справа. */
 
 /*
  * Ожидание в форме будущего содержимого.
@@ -1076,17 +1072,9 @@ html[data-theme='dark'] { --color-shop-ink: color-mix(in srgb, var(--color-shop)
  */
 :is(.qo-sheet, .qo-drawer)[data-dragged][data-state='open'] { animation: none; }
 :is(.qo-sheet, .qo-drawer)[data-flung][data-state='closed'] { animation: none; }
-/* Упругий подъём отрывает лист от низа экрана — щель закрывает полоса его же фона (подъём не больше 40px). */
-/* Только пока лист нижний: повёрнутый планшет делает из него окно по центру, и полоса висела бы под окном. */
-@media (max-width: 1023.98px) {
-  .qo-sheet[data-dragged] { box-shadow: 0 40px 0 0 var(--color-surface), var(--shadow-float); }
-}
 /* Боковые панели смахивают к их краю; упругий сдвиг в другую сторону отрывает их от края. */
 .qo-sheet[data-side='right'][data-dragged] { box-shadow: 40px 0 0 0 var(--color-surface), var(--shadow-float); }
 .qo-sheet[data-side='left'][data-dragged] { box-shadow: -40px 0 0 0 var(--color-surface), var(--shadow-float); }
-@media (max-width: 639.98px) {
-  .qo-drawer[data-dragged] { box-shadow: 0 40px 0 0 var(--color-surface), var(--shadow-float); }
-}
 /* Тянут лист, а не жмут кнопку, с которой начали. */
 :is(.qo-sheet, .qo-drawer)[data-dragging] :is(:active, [data-pressed]) { scale: none; filter: none; }
 

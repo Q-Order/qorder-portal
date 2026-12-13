@@ -24,16 +24,16 @@ const WIDE = '(min-width: 1024px)';
  * нет, — на планшете плитки схлопывались в полоски по тридцать точек.
  * Ширину своего места спрашивают у `useColumnWidth`.
  */
-export function useWideScreen(): boolean {
-  const [wide, setWide] = useState(() => window.matchMedia(WIDE).matches);
+export function useWideScreen(query: string = WIDE): boolean {
+  const [wide, setWide] = useState(() => window.matchMedia(query).matches);
 
   useEffect(() => {
-    const media = window.matchMedia(WIDE);
+    const media = window.matchMedia(query);
     const listen = () => setWide(media.matches);
     listen();
     media.addEventListener('change', listen);
     return () => media.removeEventListener('change', listen);
-  }, []);
+  }, [query]);
 
   return wide;
 }

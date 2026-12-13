@@ -2,7 +2,9 @@ import * as Dialog from '@radix-ui/react-dialog';
 import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { cn } from './cn';
+import { BottomSheet } from './BottomSheet';
 import { useDragToClose } from './dragToClose';
+import { useWideScreen } from './useWideScreen';
 import { X } from './icons';
 
 /**
@@ -64,6 +66,7 @@ export function Sheet({
   title,
   side = 'bottom',
   returnFocus,
+  tall,
   children,
 }: {
   open: boolean;
@@ -73,21 +76,34 @@ export function Sheet({
   side?: Side;
   /** Куда вернуть фокус после закрытия, когда кнопки-триггера у листа нет. */
   returnFocus?: () => void;
+  /** На телефоне шторка открывается сразу во весь экран — для длинных списков. */
+  tall?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
-  // Нижний лист тянется вниз только на телефоне: с `lg` он окно по центру.
-  const drag = useDragToClose(() => onOpenChange(false), 1024);
+  const wide = useWideScreen();
   // Боковые панели смахиваются к своему краю на любой ширине: касание бывает и на планшете.
   const swipeRight = useDragToClose(() => onOpenChange(false), Infinity, 'x');
   const swipeLeft = useDragToClose(() => onOpenChange(false), Infinity, 'x', -1);
+  // Нижний на телефоне — шторка на три высоты, как во front; на мониторе он окно по центру.
+  if (side === 'bottom' && !wide) {
+    return (
+      <BottomSheet open={open} onOpenChange={onOpenChange} tall={tall}
+        onCloseAutoFocus={returnFocus ? (event) => { event.preventDefault(); returnFocus(); } : undefined}>
+        <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1">
+          <Dialog.Title className="mb-3 text-base font-semibold text-ink">{title}</Dialog.Title>
+          {children}
+        </div>
+      </BottomSheet>
+    );
+  }
   return (
     <Dialog.Root open={open} onOpenChange={onOpenChange}>
       <Dialog.Portal>
         <Dialog.Overlay className="qo-scrim fixed inset-0 z-40 bg-ink/40 dark:bg-black/60" />
 
         <Dialog.Content
-          ref={side === 'bottom' ? drag : side === 'right' ? swipeRight : swipeLeft}
+          ref={side === 'bottom' ? undefined : side === 'right' ? swipeRight : swipeLeft}
           aria-describedby={undefined}
           onCloseAutoFocus={returnFocus ? (event) => { event.preventDefault(); returnFocus(); } : undefined}
           data-side={side}
@@ -96,14 +112,6 @@ export function Sheet({
             SIDES[side],
           )}
         >
-          {/*
-            Полоска-ручка подсказывает, что лист тянется вниз, и стоит
-            только у нижнего: у бокового она обещала бы жест, которого
-            там нет.
-          */}
-          {side === 'bottom' ? (
-            <div aria-hidden="true" className="mx-auto mb-3 h-1 w-10 rounded-full bg-hairline lg:hidden" />
-          ) : null}
           {/* Крестик — на мониторе: там закрывают мышью; на телефоне нижний лист тянут вниз, левую панель смахивают.
               У правой («Все разделы») — на любой ширине: мимо неё на телефоне почти некуда коснуться (2026-12-13). */}
           <div className="mb-3 flex items-start justify-between gap-3">

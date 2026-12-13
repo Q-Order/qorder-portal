@@ -27,7 +27,7 @@ describe('корзина на телефоне — нижний лист', () =>
     vi.unstubAllGlobals();
   });
 
-  it('лист снизу до 85% высоты, с ручкой и заголовком 16px', async () => {
+  it('на телефоне — шторка снизу, как во front: ручка меняет высоту, заголовок 16px, кнопки «Развернуть» нет', async () => {
     stubFetch([
       get('/api/portal/suppliers', [{ supplierId: 'supplier-1', name: 'СтройБаза' }]),
       get('/api/portal/cart', cart),
@@ -36,15 +36,14 @@ describe('корзина на телефоне — нижний лист', () =>
     act(() => openCart());
 
     const sheet = await screen.findByTestId('cart-panel');
-    expect(sheet).toHaveClass('bottom-0', 'max-h-[85dvh]', 'rounded-t-[24px]');
-    // Выше телефона — прежняя панель справа во всю высоту.
-    expect(sheet).toHaveClass('sm:inset-y-3', 'sm:max-h-none');
+    expect(sheet).toHaveClass('bottom-0', 'rounded-t-[var(--radius-gallery)]');
     const handle = within(sheet).getByTestId('sheet-handle');
-    expect(handle).toHaveAttribute('aria-hidden', 'true');
-    expect(handle).toHaveClass('sm:hidden');
+    expect(handle).toHaveAccessibleName('Потяните или нажмите, чтобы изменить высоту');
     const title = within(sheet).getByRole('heading', { name: 'Корзина' });
     expect(title).toHaveClass('text-base', 'sm:text-display');
     expect(await within(sheet).findByText('Цемент М400')).toBeInTheDocument();
+    // «Во весь экран» на телефоне — верхняя высота шторки.
+    expect(within(sheet).queryByRole('button', { name: 'Развернуть на весь экран' })).not.toBeInTheDocument();
   });
 
   it('галочки: снятая позиция остаётся в корзине, но не в итоге; без отмеченных к оформлению не пройти', async () => {
@@ -86,7 +85,11 @@ describe('корзина на телефоне — нижний лист', () =>
     expect(notice.textContent).not.toMatch(/\d/);
   });
 
-  it('разворачивается на всю страницу и возвращается к прежнему размеру', async () => {
+  it('с `sm` — панель справа: разворачивается на всю страницу и возвращается к прежнему размеру', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({
+      matches: query.includes('640'), media: query, onchange: null,
+      addListener: () => {}, removeListener: () => {}, addEventListener: () => {}, removeEventListener: () => {}, dispatchEvent: () => false,
+    }));
     stubFetch([
       get('/api/portal/suppliers', [{ supplierId: 'supplier-1', name: 'СтройБаза' }]),
       get('/api/portal/cart', cart),
@@ -100,7 +103,8 @@ describe('корзина на телефоне — нижний лист', () =>
     expect(sheet).not.toHaveClass('sm:w-[28.75rem]');
 
     fireEvent.click(within(sheet).getByRole('button', { name: 'Вернуть прежний размер' }));
-    expect(sheet).toHaveClass('sm:w-[28.75rem]', 'max-h-[85dvh]');
+    expect(sheet).toHaveClass('sm:w-[28.75rem]');
     expect(sheet).not.toHaveClass('inset-0');
+    vi.unstubAllGlobals();
   });
 });

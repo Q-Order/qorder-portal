@@ -2787,7 +2787,8 @@
     "foreign": "Not a Q-Order code. Point at a shop or seller QR"
   },
   "sheet": {
-    "close": "Close"
+    "close": "Close",
+    "handle": "Drag or tap to change the height"
   },
   "allShops": {
     "title": "All shops",

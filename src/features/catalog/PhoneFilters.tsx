@@ -234,7 +234,7 @@ export function PhoneFilters({ facets, marks, showPresence, value, onApply, rubr
         Рубрики — окном снизу, уровень за уровнем (просьба владельца 2026-11-05): сначала разделы («Одежда», «Обувь»);
         раздел с подразделами открывает их, подраздел без вложенных — выбирается и закрывает окно.
       */}
-      <Sheet open={rubricsOpen} onOpenChange={setRubricsOpen} title={levelNode?.name ?? t('catalog.rubrics')}>
+      <Sheet tall open={rubricsOpen} onOpenChange={setRubricsOpen} title={levelNode?.name ?? t('catalog.rubrics')}>
         <div role="radiogroup" aria-label={levelNode?.name ?? t('catalog.rubrics')} className="flex flex-col gap-1.5">
           {levelNode ? (
             <button type="button" onClick={() => setLevel(levelNode.parentId)}
@@ -270,7 +270,7 @@ export function PhoneFilters({ facets, marks, showPresence, value, onApply, rubr
       </Sheet>
 
       {/* Одно поле — окном снизу. */}
-      <Sheet open={!!opened} onOpenChange={(isOpen) => { if (!isOpen) setFacetOpen(null); }} title={opened?.name ?? ''}>
+      <Sheet tall open={!!opened} onOpenChange={(isOpen) => { if (!isOpen) setFacetOpen(null); }} title={opened?.name ?? ''}>
         {opened ? (
           <div className="flex flex-col gap-4">
             {options(opened)}

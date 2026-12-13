@@ -17,7 +17,8 @@ import { GoodsLine, VatLine } from './CartTotals';
 import { AdultNotice } from './AdultNotice';
 import { CreditNotice } from './CreditNotice';
 import { useCurrentShop } from '../shell/Shops';
-import { useDragToClose } from '../../ui/dragToClose';
+import { BottomSheet } from '../../ui/BottomSheet';
+import { useWideScreen } from '../../ui/useWideScreen';
 
 /**
  * Корзина выдвижной панелью справа — по кнопке «Корзина» в шапке;
@@ -47,8 +48,155 @@ export function CartPanel({ active = true }: { active?: boolean }) {
   const nothingPicked = (cart?.lines.length ?? 0) === 0;
   // Развернуть корзину на всю страницу и вернуть прежний размер — как окно с картой.
   const [expanded, setExpanded] = useState(false);
-  // Нижним листом корзина бывает только уже `sm`; развёрнутая во весь экран — не тянется.
-  const drag = useDragToClose(closeCart, expanded ? 0 : 640);
+  const phone = !useWideScreen('(min-width: 640px)');
+
+  // Содержимое одно: на телефоне — в шторке на три высоты (как во front), с `sm` — панелью справа.
+  const body = (
+    <>
+    <div className="flex items-center justify-between gap-3 px-4 pb-3 sm:items-start sm:px-5 sm:pb-4 sm:pt-6">
+      <div className="flex min-w-0 flex-col gap-1">
+        <Dialog.Title className="text-base font-semibold text-ink sm:text-display sm:font-extrabold sm:tracking-[-0.01em]">
+          {t('cart.panelTitle')}
+        </Dialog.Title>
+        <span className="truncate text-caption text-ink-muted sm:text-sm">
+          {/* «3 товара · ИП «Мухамедиева»», как в макете: число строк, а не штук. */}
+          {[t('cart.goods', { count: positionCount(lines) }), shop?.name].filter(Boolean).join(' · ')}
+        </span>
+      </div>
+      <div className="flex items-center gap-2">
+        {lines.length > 0 && (
+          <button
+            type="button"
+            disabled={clear.isPending}
+            onClick={() => clear.mutate()}
+            className={cn(
+              'h-11 rounded-[var(--radius-control)] px-2 text-sm font-semibold text-accent-ink underline underline-offset-[3px]',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50',
+            )}
+          >
+            {t('cart.clear')}
+          </button>
+        )}
+        {/* На телефоне «во весь экран» — верхняя высота шторки: кнопка там лишняя. */}
+        {!phone && (
+          <button
+            type="button"
+            onClick={() => setExpanded(!expanded)}
+            aria-label={expanded ? t('maps.restore') : t('maps.expand')}
+            title={expanded ? t('maps.restore') : t('maps.expand')}
+            className={cn(
+              'flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-line bg-surface text-ink sm:size-12',
+              'transition-colors duration-200 hover:border-ink',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+            )}
+          >
+            {expanded ? <Minimize2 aria-hidden="true" className="size-5" /> : <Maximize2 aria-hidden="true" className="size-5" />}
+          </button>
+        )}
+        <Dialog.Close
+          aria-label={t('cart.close')}
+          className={cn(
+            'flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-line bg-surface text-ink sm:size-12',
+            'transition-colors duration-200 hover:border-ink',
+            'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+          )}
+        >
+          <X aria-hidden="true" className="size-5" />
+        </Dialog.Close>
+      </div>
+    </div>
+
+    {lines.length === 0 ? (
+      <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 pb-10 pt-4 text-center sm:pb-20 sm:pt-6">
+        <span className="flex size-24 items-center justify-center rounded-full bg-canvas text-ink-faint">
+          <ShoppingCart aria-hidden="true" className="size-10" />
+        </span>
+        <p className="text-lead font-bold text-ink">{t('cart.panelEmptyTitle')}</p>
+        <p className="text-body leading-normal text-ink-muted">{t('cart.panelEmpty')}</p>
+      </div>
+    ) : (
+      <>
+        {/*
+          Прокручивается всё, кроме подсказки до скидки, итога и главной
+          кнопки: пометка об оплате идёт после товаров.
+          Раньше они стояли внизу намертво и на ноутбуке съедали больше
+          половины панели — на сам список оставалась полоска.
+        */}
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5">
+          <div className="pb-2 empty:hidden"><PartSwitch parts={parts} /></div>
+          <CartLines />
+          <div className="flex flex-col gap-3.5 pb-5 pt-1">
+            <AdultNotice cart={cart} />
+            <p className="flex gap-2.5 text-caption leading-[1.45] text-ink-muted">
+              <Info aria-hidden="true" className="mt-px size-4 shrink-0" />
+              {t('cart.payLater')}
+            </p>
+          </div>
+        </div>
+
+        <div className="flex flex-col gap-3 border-t border-hairline px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3 sm:px-5 sm:pb-6 sm:pt-4">
+          {/* «Ещё N — и скидка больше» — строкой над итогом: работает, пока заявка не отправлена. */}
+          <CartSavings cart={cart} tierOnly />
+          <CreditNotice cart={cart} />
+          {/*
+            Итог — одной строкой; из чего он сложился (товары, скидки,
+            налог) раскрывается нажатием на неё. НДС — последним: он
+            «в том числе» именно в итоге, уже после скидки на заявку.
+          */}
+          <details className="group" data-testid="cart-breakdown">
+            <summary
+              className={cn(
+                'flex cursor-pointer list-none items-baseline justify-between gap-2 rounded-[var(--radius-control)] [&::-webkit-details-marker]:hidden',
+                'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
+              )}
+            >
+              <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
+                <span className="text-lg font-bold text-ink">{t('cart.total')}</span>
+                <span className="flex items-center gap-1 text-caption font-semibold text-ink-muted">
+                  <span className="group-open:hidden">{t('cart.breakdownShow')}</span>
+                  <span className="hidden group-open:inline">{t('cart.breakdownHide')}</span>
+                  <ChevronDown aria-hidden="true" className="size-4 transition-transform duration-200 group-open:rotate-180" />
+                </span>
+              </span>
+              <Bump value={cart?.total ?? 0} className="whitespace-nowrap text-title font-extrabold tracking-[-0.02em] tabular-nums text-ink sm:text-display">
+                {money(cart?.total ?? 0, currency)}
+              </Bump>
+            </summary>
+            <div className="flex flex-col gap-2.5 pt-3">
+              {cart && <GoodsLine cart={cart} />}
+              <CartSavings cart={cart} withTier={false} />
+              {cart && <VatLine cart={cart} />}
+            </div>
+          </details>
+          {/* Единственное главное действие панели — крупное и цветом магазина. */}
+          <Link
+            to="/checkout"
+            aria-disabled={nothingPicked}
+            onClick={(event) => { if (nothingPicked) event.preventDefault(); else closeCart(); }}
+            className={cn(
+              nothingPicked && 'pointer-events-none opacity-40',
+              'flex h-13 w-full items-center justify-center gap-2.5 rounded-[var(--radius-tile)] bg-accent',
+              'text-lead font-bold text-on-accent transition-colors duration-200 hover:bg-accent-hover',
+              'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
+            )}
+          >
+            {t('cart.checkoutFull')}
+            <ArrowRight aria-hidden="true" className="size-5" />
+          </Link>
+        </div>
+      </>
+    )}
+    </>
+  );
+
+  if (phone) {
+    return (
+      <BottomSheet open={open} onOpenChange={(next) => { if (!next) closeCart(); }} testId="cart-panel"
+        onOpenAutoFocus={(event) => { event.preventDefault(); (event.currentTarget as HTMLElement | null)?.focus(); }}>
+        {body}
+      </BottomSheet>
+    );
+  }
 
   return (
     <Dialog.Root open={open} onOpenChange={(next) => { if (!next) closeCart(); }}>
@@ -56,7 +204,6 @@ export function CartPanel({ active = true }: { active?: boolean }) {
         <Dialog.Overlay className="qo-scrim fixed inset-0 z-40 bg-ink/45 dark:bg-black/60" />
         <Dialog.Content
           data-testid="cart-panel"
-          ref={drag}
           aria-describedby={undefined}
           // Фокус при открытии — на саму панель, а не на первую кнопку: иначе
           // «Очистить» встречала бы рамкой фокуса, будто её предлагают нажать.
@@ -71,137 +218,7 @@ export function CartPanel({ active = true }: { active?: boolean }) {
             expanded && 'inset-0 max-h-none rounded-none border-t-0 sm:inset-0 sm:w-full sm:rounded-none',
           )}
         >
-          <div data-testid="sheet-handle" aria-hidden="true" className="mx-auto mb-3 h-1 w-10 shrink-0 rounded-full bg-hairline sm:hidden" />
-          <div className="flex items-center justify-between gap-3 px-4 pb-3 sm:items-start sm:px-5 sm:pb-4 sm:pt-6">
-            <div className="flex min-w-0 flex-col gap-1">
-              <Dialog.Title className="text-base font-semibold text-ink sm:text-display sm:font-extrabold sm:tracking-[-0.01em]">
-                {t('cart.panelTitle')}
-              </Dialog.Title>
-              <span className="truncate text-caption text-ink-muted sm:text-sm">
-                {/* «3 товара · ИП «Мухамедиева»», как в макете: число строк, а не штук. */}
-                {[t('cart.goods', { count: positionCount(lines) }), shop?.name].filter(Boolean).join(' · ')}
-              </span>
-            </div>
-            <div className="flex items-center gap-2">
-              {lines.length > 0 && (
-                <button
-                  type="button"
-                  disabled={clear.isPending}
-                  onClick={() => clear.mutate()}
-                  className={cn(
-                    'h-11 rounded-[var(--radius-control)] px-2 text-sm font-semibold text-accent-ink underline underline-offset-[3px]',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:opacity-50',
-                  )}
-                >
-                  {t('cart.clear')}
-                </button>
-              )}
-              <button
-                type="button"
-                onClick={() => setExpanded(!expanded)}
-                aria-label={expanded ? t('maps.restore') : t('maps.expand')}
-                title={expanded ? t('maps.restore') : t('maps.expand')}
-                className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-line bg-surface text-ink sm:size-12',
-                  'transition-colors duration-200 hover:border-ink',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                )}
-              >
-                {expanded ? <Minimize2 aria-hidden="true" className="size-5" /> : <Maximize2 aria-hidden="true" className="size-5" />}
-              </button>
-              <Dialog.Close
-                aria-label={t('cart.close')}
-                className={cn(
-                  'flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] border-[1.5px] border-line bg-surface text-ink sm:size-12',
-                  'transition-colors duration-200 hover:border-ink',
-                  'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                )}
-              >
-                <X aria-hidden="true" className="size-5" />
-              </Dialog.Close>
-            </div>
-          </div>
-
-          {lines.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-4 px-8 pb-10 pt-4 text-center sm:pb-20 sm:pt-6">
-              <span className="flex size-24 items-center justify-center rounded-full bg-canvas text-ink-faint">
-                <ShoppingCart aria-hidden="true" className="size-10" />
-              </span>
-              <p className="text-lead font-bold text-ink">{t('cart.panelEmptyTitle')}</p>
-              <p className="text-body leading-normal text-ink-muted">{t('cart.panelEmpty')}</p>
-            </div>
-          ) : (
-            <>
-              {/*
-                Прокручивается всё, кроме подсказки до скидки, итога и главной
-                кнопки: пометка об оплате идёт после товаров.
-                Раньше они стояли внизу намертво и на ноутбуке съедали больше
-                половины панели — на сам список оставалась полоска.
-              */}
-              <div className="min-h-0 flex-1 overflow-y-auto px-4 sm:px-5">
-                <div className="pb-2 empty:hidden"><PartSwitch parts={parts} /></div>
-                <CartLines />
-                <div className="flex flex-col gap-3.5 pb-5 pt-1">
-                  <AdultNotice cart={cart} />
-                  <p className="flex gap-2.5 text-caption leading-[1.45] text-ink-muted">
-                    <Info aria-hidden="true" className="mt-px size-4 shrink-0" />
-                    {t('cart.payLater')}
-                  </p>
-                </div>
-              </div>
-
-              <div className="flex flex-col gap-3 border-t border-hairline px-4 pb-4 pt-3 sm:px-5 sm:pb-6 sm:pt-4">
-                {/* «Ещё N — и скидка больше» — строкой над итогом: работает, пока заявка не отправлена. */}
-                <CartSavings cart={cart} tierOnly />
-                <CreditNotice cart={cart} />
-                {/*
-                  Итог — одной строкой; из чего он сложился (товары, скидки,
-                  налог) раскрывается нажатием на неё. НДС — последним: он
-                  «в том числе» именно в итоге, уже после скидки на заявку.
-                */}
-                <details className="group" data-testid="cart-breakdown">
-                  <summary
-                    className={cn(
-                      'flex cursor-pointer list-none items-baseline justify-between gap-2 rounded-[var(--radius-control)] [&::-webkit-details-marker]:hidden',
-                      'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-                    )}
-                  >
-                    <span className="flex min-w-0 flex-wrap items-baseline gap-x-2">
-                      <span className="text-lg font-bold text-ink">{t('cart.total')}</span>
-                      <span className="flex items-center gap-1 text-caption font-semibold text-ink-muted">
-                        <span className="group-open:hidden">{t('cart.breakdownShow')}</span>
-                        <span className="hidden group-open:inline">{t('cart.breakdownHide')}</span>
-                        <ChevronDown aria-hidden="true" className="size-4 transition-transform duration-200 group-open:rotate-180" />
-                      </span>
-                    </span>
-                    <Bump value={cart?.total ?? 0} className="whitespace-nowrap text-title font-extrabold tracking-[-0.02em] tabular-nums text-ink sm:text-display">
-                      {money(cart?.total ?? 0, currency)}
-                    </Bump>
-                  </summary>
-                  <div className="flex flex-col gap-2.5 pt-3">
-                    {cart && <GoodsLine cart={cart} />}
-                    <CartSavings cart={cart} withTier={false} />
-                    {cart && <VatLine cart={cart} />}
-                  </div>
-                </details>
-                {/* Единственное главное действие панели — крупное и цветом магазина. */}
-                <Link
-                  to="/checkout"
-                  aria-disabled={nothingPicked}
-                  onClick={(event) => { if (nothingPicked) event.preventDefault(); else closeCart(); }}
-                  className={cn(
-                    nothingPicked && 'pointer-events-none opacity-40',
-                    'flex h-13 w-full items-center justify-center gap-2.5 rounded-[var(--radius-tile)] bg-accent',
-                    'text-lead font-bold text-on-accent transition-colors duration-200 hover:bg-accent-hover',
-                    'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
-                  )}
-                >
-                  {t('cart.checkoutFull')}
-                  <ArrowRight aria-hidden="true" className="size-5" />
-                </Link>
-              </div>
-            </>
-          )}
+          {body}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>
