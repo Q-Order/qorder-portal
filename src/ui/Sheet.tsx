@@ -66,7 +66,6 @@ export function Sheet({
   title,
   side = 'bottom',
   returnFocus,
-  tall,
   children,
 }: {
   open: boolean;
@@ -76,8 +75,6 @@ export function Sheet({
   side?: Side;
   /** Куда вернуть фокус после закрытия, когда кнопки-триггера у листа нет. */
   returnFocus?: () => void;
-  /** На телефоне шторка открывается сразу во весь экран — для длинных списков. */
-  tall?: boolean;
   children: ReactNode;
 }) {
   const { t } = useTranslation();
@@ -86,11 +83,11 @@ export function Sheet({
   const swipeRight = useDragToClose(() => onOpenChange(false), Infinity, 'x');
   const swipeLeft = useDragToClose(() => onOpenChange(false), Infinity, 'x', -1);
   // На телефоне любой лист — шторка снизу на три высоты, как во front: и нижний, и боковые панели
-  // («Все разделы», «Все фильтры», отборы заявок) — те открываются сразу во весь экран.
+  // («Все разделы», «Все фильтры», отборы заявок); все открываются на половину экрана.
   // На мониторе нижний — окно по центру, боковые — панели у края.
   if (!wide) {
     return (
-      <BottomSheet open={open} onOpenChange={onOpenChange} tall={tall || side !== 'bottom'}
+      <BottomSheet open={open} onOpenChange={onOpenChange}
         onCloseAutoFocus={returnFocus ? (event) => { event.preventDefault(); returnFocus(); } : undefined}>
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1">
           {/* × и в шторке: жест не всякий найдёт, а экранному диктору закрыть её больше нечем. */}

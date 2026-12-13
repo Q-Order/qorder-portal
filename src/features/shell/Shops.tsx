@@ -3,7 +3,7 @@ import { CHIP_ROW } from '../../ui/chipRow';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
-import { ChevronLeft, ChevronRight, Clock, Search, Star, X, Plus } from '../../ui/icons';
+import { ChevronRight, Clock, Search, Star, X, Plus } from '../../ui/icons';
 import { useWideScreen } from '../../ui/useWideScreen';
 import {
   useGetPortalSuppliers,
@@ -14,6 +14,7 @@ import { useSupplier } from '../../supplier/useSupplier';
 import { useShopMemory } from '../../supplier/shopMemory';
 import { ShopActions } from './ShopActions';
 import { cn } from '../../ui/cn';
+import { BottomSheet } from '../../ui/BottomSheet';
 import { ShopTile } from './ShopTile';
 import { InvitesSection } from './Invitations';
 
@@ -86,7 +87,7 @@ export function ShopsDialog({
   // «Все» — по умолчанию: фильтр по виду товаров не выбран, пока клиент
   // не нажал чип сам.
   const [kind, setKind] = useState<string>('all');
-  // Телефон — экраном по макету «Мои магазины»: во весь экран, «Назад» слева; монитор — окном.
+  // Телефон — шторкой снизу; монитор — окном по центру.
   const wide = useWideScreen();
 
   const needle = query.trim().toLowerCase();
@@ -192,48 +193,25 @@ export function ShopsDialog({
     );
   };
 
-  return (
-    <Dialog.Root
-      open={open}
-      onOpenChange={(next) => {
-        if (!next) {
-          setQuery('');
-          setKind('all');
-        }
-        onOpenChange(next);
-      }}
-    >
-      <Dialog.Portal>
-        <Dialog.Overlay className="qo-scrim fixed inset-0 z-40 bg-ink/45 dark:bg-black/60" />
-        <Dialog.Content
-          aria-describedby="shops-dialog-note"
-          className={cn(
-            'fixed z-50 flex flex-col overflow-hidden',
-            wide
-              ? cn(
-                'qo-dialog left-1/2 top-1/2 max-h-[min(49rem,calc(100dvh-2rem))] w-[min(45rem,calc(100vw-2rem))]',
-                '-translate-x-1/2 -translate-y-1/2 rounded-[calc(var(--radius-gallery)*7/6)] bg-surface shadow-float',
-              )
-              : 'inset-0 bg-canvas',
-          )}
-        >
+  const handleOpenChange = (next: boolean) => {
+    if (!next) {
+      setQuery('');
+      setKind('all');
+    }
+    onOpenChange(next);
+  };
+
+  const body = (
+        <>
           <div
             className={cn(
-              'flex flex-col gap-3.5 px-5 pb-4 lg:px-5 lg:pt-6',
-              wide ? 'border-b border-hairline pt-5' : 'bg-surface px-4 pt-[calc(0.875rem+env(safe-area-inset-top))] shadow-[0_4px_16px_rgba(58,48,30,.06)]',
+              'flex shrink-0 flex-col gap-3.5',
+              wide ? 'border-b border-hairline px-5 pb-4 pt-6' : 'px-4 pb-3 pt-1',
             )}
           >
             <div className="flex items-start justify-between gap-3">
-              {!wide && (
-                <Dialog.Close
-                  aria-label={t('catalog.back')}
-                  className="flex size-11 shrink-0 items-center justify-center rounded-[0.875rem] bg-canvas text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
-                >
-                  <ChevronLeft aria-hidden="true" className="size-6" />
-                </Dialog.Close>
-              )}
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Dialog.Title className={wide ? 'text-display font-extrabold tracking-[-0.02em] text-ink' : 'text-title font-black tracking-[-0.02em] text-ink'}>
+                <Dialog.Title className={wide ? 'text-display font-extrabold tracking-[-0.02em] text-ink' : 'text-base font-semibold text-ink'}>
                   {t('shops.title')}
                 </Dialog.Title>
                 <p id="shops-dialog-note" className={wide ? 'text-body text-ink-muted' : 'text-caption text-ink-muted'}>
@@ -249,15 +227,17 @@ export function ShopsDialog({
                   </button>
                 )}
               </div>
-              {wide && <Dialog.Close
+              {/* × и в шторке телефона: жест не всякий найдёт, а экранному диктору закрыть её больше нечем. */}
+              <Dialog.Close
                 aria-label={t('shops.close')}
                 className={cn(
-                  'flex size-12 shrink-0 items-center justify-center rounded-full bg-canvas text-ink',
+                  'flex shrink-0 items-center justify-center rounded-full',
+                  wide ? 'size-12 bg-canvas text-ink' : '-mr-2 size-11 bg-sunk text-ink-muted hover:text-ink',
                   'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
                 )}
               >
                 <X aria-hidden="true" className="size-5" />
-              </Dialog.Close>}
+              </Dialog.Close>
             </div>
 
             <label
@@ -325,7 +305,7 @@ export function ShopsDialog({
             )}
           </div>
 
-          <div className="flex min-h-0 flex-1 flex-col gap-4.5 overflow-y-auto px-5 pb-6 pt-4 lg:px-6">
+          <div className={cn('flex min-h-0 flex-1 flex-col gap-4.5 overflow-y-auto', wide ? 'px-6 pb-6 pt-4' : 'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1')}>
             {/*
               Приглашения — первыми: это единственное в окне, что ждёт ответа.
               Принятый магазин сразу открывается — ради него окно и открывали.
@@ -424,6 +404,26 @@ export function ShopsDialog({
             {/* QR магазина или продавца — камерой приложения; в браузере кнопки нет. */}
             <ScanQrButton onScanned={() => onOpenChange(false)} />
           </div>
+        </>
+  );
+
+  // Телефон — шторкой на половину экрана, как все окна снизу: выше или ниже клиент тянет сам.
+  if (!wide) {
+    return <BottomSheet open={open} onOpenChange={handleOpenChange}>{body}</BottomSheet>;
+  }
+
+  return (
+    <Dialog.Root open={open} onOpenChange={handleOpenChange}>
+      <Dialog.Portal>
+        <Dialog.Overlay className="qo-scrim fixed inset-0 z-40 bg-ink/45 dark:bg-black/60" />
+        <Dialog.Content
+          aria-describedby="shops-dialog-note"
+          className={cn(
+            'qo-dialog fixed left-1/2 top-1/2 z-50 flex max-h-[min(49rem,calc(100dvh-2rem))] w-[min(45rem,calc(100vw-2rem))] flex-col overflow-hidden',
+            '-translate-x-1/2 -translate-y-1/2 rounded-[calc(var(--radius-gallery)*7/6)] bg-surface shadow-float',
+          )}
+        >
+          {body}
         </Dialog.Content>
       </Dialog.Portal>
     </Dialog.Root>

@@ -413,6 +413,14 @@ html { scrollbar-gutter: stable; }
    «Фильтры») доходят до края окна, без пустой полосы в 15 точек (2026-12-13). Прежде отступ
    обнуляли при занятом месте — второй отступ уводил страницу влево (2026-12-12). */
 html:has(body[data-scroll-locked]) { scrollbar-gutter: auto; }
+/* Отступ — своей замеренной шириной полосы (main.tsx), не числом Radix: на короткой странице
+   («Главная») полосы нет, Radix ставит 0, и страница уезжала на ширину полосы (2026-12-13). */
+@supports selector(:has(*)) {
+  html body[data-scroll-locked] {
+    margin-right: var(--qo-sbw, 0px) !important;
+    --removed-body-scroll-bar-size: var(--qo-sbw, 0px);
+  }
+}
 /* Прибитое к окну без `:has` ширины не меняет — а с ним окно шире на полосу: возвращаем на место
    (кнопка «Наверх» у правого края, плашки по центру). Сам отступ — переменная Radix на body. */
 html:has(body[data-scroll-locked]) .qo-pin-right { margin-right: var(--removed-body-scroll-bar-size, 0px); }

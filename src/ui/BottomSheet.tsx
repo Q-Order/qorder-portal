@@ -2,14 +2,11 @@ import * as Dialog from '@radix-ui/react-dialog';
 import { animate, motion, MotionGlobalConfig, useMotionValue, useReducedMotion, useTransform } from 'motion/react';
 import { useEffect, useLayoutEffect, useRef, useState, type PointerEvent as ReactPointerEvent, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { cn } from './cn';
 
 /** Высоты шторки — доля высоты экрана; «весь экран» оставляет сверху полоску, чтобы была видна страница. */
-const PEEK = 0.4;
-const HALF = 0.64;
+const PEEK = 0.25;
+const HALF = 0.5;
 const TOP_GAP = 40;
-/** Высота ручки — она над содержимым и входит в высоту шторки. */
-const HANDLE = 24;
 
 /**
  * Пружина по Apple: затухание (1 — без отскока) и отклик в секундах. Через жёсткость, а не
@@ -59,17 +56,18 @@ function useViewportHeight() {
  * сдвиг: нижняя кнопка («Оформить») всегда на виду. Пока закрывается, показывает прежнее содержимое.
  *
  * Отличие от front: снаружи — Radix Dialog, как у остальных окон портала: ловушка фокуса, слои
- * вложенных окон и блокировка прокрутки под шторкой — его. И высота «по содержимому» выбирается
- * сама: короткое (вопрос «Выйти?», выбор порядка) — одной высотой, длинное — тремя.
+ * вложенных окон и блокировка прокрутки под шторкой — его. Любая шторка открывается на половину
+ * экрана — выше или ниже пользователь тянет сам (просьба владельца 2026-12-13: прежде короткие
+ * вставали по себе, боковые панели — во весь экран, и высота «прыгала» от кнопки к кнопке).
  */
-export function BottomSheet({ open, onOpenChange, children, testId, tall = false, onOpenAutoFocus, onCloseAutoFocus }: {
+export function BottomSheet({ open, onOpenChange, children, testId, dismissible = true, onOpenAutoFocus, onCloseAutoFocus }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
   /** Содержимое само решает, что прокручивать; в нём же `Dialog.Title`. */
   children: ReactNode;
   testId?: string;
-  /** Открывается сразу во весь экран, как `tall` во front: длинные списки (фильтры каталога). */
-  tall?: boolean;
+  /** `false` — без ответа не закрыть («Откуда вы?»): ни броском вниз, ни Esc, ни нажатием мимо. */
+  dismissible?: boolean;
   onOpenAutoFocus?: (event: Event) => void;
   onCloseAutoFocus?: (event: Event) => void;
 }) {
@@ -82,14 +80,10 @@ export function BottomSheet({ open, onOpenChange, children, testId, tall = false
   const height = useMotionValue(0);
   const scrim = useTransform(height, (value) => Math.min(1, Math.max(0, value / full)) * 0.4);
   const [shown, setShown] = useState(open);
-  // `null` — ещё не меряли: содержимое стоит своей высотой, чтобы его измерить.
-  const [fit, setFit] = useState<number | false | null>(null);
   const last = useRef(children);
   if (open) last.current = children;
   const onChange = useRef(onOpenChange);
   useEffect(() => { onChange.current = onOpenChange; });
-  // Состоянием, а не ref: Radix вставляет содержимое на шаг позже, и замер ждёт, пока оно появится.
-  const [box, setBox] = useState<HTMLDivElement | null>(null);
 
   const go = (to: number, velocity = 0) => {
     const fling = Math.abs(velocity) > 300;
@@ -107,48 +101,19 @@ export function BottomSheet({ open, onOpenChange, children, testId, tall = false
   };
 
   useLayoutEffect(() => {
-    if (open) { setFit(null); setShown(true); } else if (height.get() > 0) go(0);
+    if (open) { setShown(true); go(stops[2]); } else if (height.get() > 0) go(0);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [open]);
 
   // Экран стал ниже (поворот телефона, клавиатура на Android) — шторка не должна уйти верхом за край:
   // там ручка и крестик, а фона, чтобы нажать мимо, не остаётся.
-  // Короткая шторка, которой на новом экране больше «половины», переходит на три высоты: иначе низ
-  // срезан (содержимое не прокручивается), а ручка вернула бы её на прежнюю высоту за край.
   useEffect(() => {
-    if (!open) return;
-    if (fit && fit > stops[2]) { setFit(false); go(Math.min(height.get(), stops[2])); return; }
-    if (height.get() > full) go(full);
+    if (open && height.get() > full) go(full);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [full]);
 
-  // Открылась — меряем содержимое: короткое встаёт по себе, длинное — на «половину».
-  useLayoutEffect(() => {
-    if (!open || !shown || fit !== null || !box) return;
-    if (tall) { setFit(false); go(full); return; }
-    const natural = box.scrollHeight;
-    // Без раскладки (тесты) высота — 0: тогда обычная «половина».
-    const own = natural > 0 && natural + HANDLE <= stops[2] ? Math.min(full, natural + HANDLE) : false;
-    setFit(own);
-    go(own || stops[2]);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [open, shown, fit, box]);
-
-  // Короткое содержимое подросло (догрузился список) — шторка растёт следом; выросло за «половину» — три высоты.
-  useEffect(() => {
-    if (!box || !fit || typeof ResizeObserver === 'undefined') return undefined;
-    const watch = new ResizeObserver(() => {
-      const now = box.scrollHeight + HANDLE;
-      if (now > stops[2]) { setFit(false); go(stops[2]); } else if (Math.abs(now - fit) > 1) { setFit(now); go(now); }
-    });
-    watch.observe(box);
-    return () => watch.disconnect();
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [fit, box, screen]);
-
   /** Нажатие на ручку: «чуть-чуть» → «половина» → «весь экран» → снова «половина». */
   const cycle = () => {
-    if (fit) { go(fit); return; }
     const now = height.get();
     go(now < stops[2] - 1 ? stops[2] : now < full - 1 ? full : stops[2]);
   };
@@ -166,8 +131,7 @@ export function BottomSheet({ open, onOpenChange, children, testId, tall = false
       if (!moved && Math.abs(dy) < 6) return;
       moved = true;
       const next = startH - dy;
-      const top = fit || full;
-      height.set(next > top ? top + rubberband(next - top, screen) : Math.max(0, next));
+      height.set(next > full ? full + rubberband(next - full, screen) : Math.max(0, next));
     };
     const up = () => {
       target.removeEventListener('pointermove', move);
@@ -176,7 +140,7 @@ export function BottomSheet({ open, onOpenChange, children, testId, tall = false
       if (!moved) { cycle(); return; }
       // Скорость высоты: вверх — плюс. Бросок вниз ниже «чуть-чуть» закрывает.
       const velocity = height.getVelocity();
-      const to = nearest(height.get() + projectFling(velocity), fit ? [0, fit] : stops);
+      const to = nearest(height.get() + projectFling(velocity), dismissible ? stops : stops.slice(1));
       if (to === 0) dismiss(velocity); else go(to, velocity);
     };
     target.addEventListener('pointermove', move);
@@ -185,7 +149,7 @@ export function BottomSheet({ open, onOpenChange, children, testId, tall = false
   };
 
   return (
-    <Dialog.Root open={shown} onOpenChange={(next) => { if (!next) dismiss(); }}>
+    <Dialog.Root open={shown} onOpenChange={(next) => { if (!next && dismissible) dismiss(); }}>
       <Dialog.Portal>
         <Dialog.Overlay asChild>
           <motion.div className="fixed inset-0 z-40 bg-ink dark:bg-black" style={{ opacity: scrim }} />
@@ -196,14 +160,12 @@ export function BottomSheet({ open, onOpenChange, children, testId, tall = false
             // На планшете — не шире 640 и по центру, как окна iPad: содержимое рассчитано на узкую колонку.
             style={{ height }}>
             <button type="button" data-testid="sheet-handle" onPointerDown={drag}
-              // У короткого одна высота — с клавиатуры ручке менять нечего.
-              tabIndex={fit ? -1 : undefined}
               onKeyDown={(event) => { if (event.key === 'Enter' || event.key === ' ') { event.preventDefault(); cycle(); } }}
               aria-label={t('sheet.handle')} title={t('sheet.handle')}
               className="flex h-6 w-full shrink-0 cursor-grab touch-none items-center justify-center rounded-t-[var(--radius-gallery)] border-0 bg-transparent p-0 active:cursor-grabbing focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent">
               <span aria-hidden="true" className="block h-[5px] w-10 rounded-full bg-hairline" />
             </button>
-            <div ref={setBox} className={cn('flex flex-col', fit === false ? 'min-h-0 flex-1' : 'shrink-0')}>
+            <div className="flex min-h-0 flex-1 flex-col">
               {last.current}
             </div>
           </motion.section>

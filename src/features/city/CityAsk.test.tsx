@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { CityAsk } from './CityAsk';
 import { renderScreen } from '../../test/render';
@@ -120,6 +120,22 @@ describe('вопрос «Откуда вы?» после входа', () => {
 
     await screen.findByRole('dialog');
     await userEvent.keyboard('{Escape}');
+    expect(screen.getByRole('dialog')).toBeInTheDocument();
+  });
+
+  it('на телефоне — шторка: бросок ручки вниз её не закрывает', async () => {
+    stubFetch([
+      get('/api/portal/me/city', { ask: true }),
+      get('/api/portal/geo/guess', SHYMKENT),
+    ]);
+    renderScreen(<CityAsk />);
+
+    await screen.findByRole('dialog');
+    const handle = screen.getByTestId('sheet-handle');
+    fireEvent.pointerDown(handle, { button: 0, pointerId: 1, clientY: 100 });
+    fireEvent.pointerMove(handle, { pointerId: 1, clientY: 900 });
+    fireEvent.pointerUp(handle, { pointerId: 1, clientY: 900 });
+    await new Promise((resolve) => setTimeout(resolve, 50));
     expect(screen.getByRole('dialog')).toBeInTheDocument();
   });
 });

@@ -23,7 +23,7 @@ import { PastOrders } from './PastOrders';
 import { TemplateEditor } from './TemplateEditor';
 import { NothingAdded, useStayIfEmpty } from '../orders/stayIfEmpty';
 import { useState } from 'react';
-import * as Dialog from '@radix-ui/react-dialog';
+import { Sheet } from '../../ui/Sheet';
 import { MoreHorizontal, PenLine, Plus, ShoppingCart, X } from '../../ui/icons';
 
 /**
@@ -213,8 +213,8 @@ function TemplateMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => 
   const [open, setOpen] = useState(false);
   const pick = (action: () => void) => () => { setOpen(false); action(); };
   return (
-    <Dialog.Root open={open} onOpenChange={setOpen}>
-      <Dialog.Trigger
+    <>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         aria-label={t('templates.menuAria', { name })}
         className={cn(
           '-my-2 -mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-[var(--radius-control)] border-0 bg-transparent text-ink-muted hover:bg-canvas hover:text-ink',
@@ -222,18 +222,9 @@ function TemplateMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => 
         )}
       >
         <MoreHorizontal aria-hidden="true" className="size-5" />
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="qo-scrim fixed inset-0 z-[60] bg-ink/45 dark:bg-black/60" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className={cn(
-            'qo-dialog fixed inset-x-0 bottom-0 z-[60] flex flex-col gap-1 rounded-t-[1.5rem] bg-surface p-3',
-            'pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-float',
-            'lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-[26rem] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[1.5rem]',
-          )}
-        >
-          <Dialog.Title className="truncate px-4 pb-1 pt-2 text-lg font-extrabold text-ink">{name}</Dialog.Title>
+      </button>
+      <Sheet open={open} onOpenChange={setOpen} title={name}>
+        <div className="-mx-1 flex flex-col gap-1">
           <button type="button" className={MENU_ACTION} onClick={pick(onEdit)}>
             <PenLine aria-hidden="true" className="size-5" />
             {t('templates.edit.button')}
@@ -242,8 +233,8 @@ function TemplateMenu({ name, onEdit, onDelete }: { name: string; onEdit: () => 
             <X aria-hidden="true" className="size-5" />
             {t('templates.deleteTemplate')}
           </button>
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </div>
+      </Sheet>
+    </>
   );
 }

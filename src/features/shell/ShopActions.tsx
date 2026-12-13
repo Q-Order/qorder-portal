@@ -1,4 +1,3 @@
-import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
 import { useState } from 'react';
 import { useTranslation } from 'react-i18next';
@@ -15,6 +14,7 @@ import { useSupplier } from '../../supplier/useSupplier';
 import { togglePin } from '../../supplier/shopMemory';
 import { cn } from '../../ui/cn';
 import { MoreHorizontal } from '../../ui/icons';
+import { Sheet } from '../../ui/Sheet';
 
 const ACTION = cn(
   'flex min-h-13 w-full items-center rounded-[var(--radius-control)] px-4 text-left text-base font-semibold text-ink',
@@ -70,8 +70,8 @@ export function ShopActions({ supplier, pinned, others }: {
   });
 
   return (
-    <Dialog.Root open={open} onOpenChange={(next) => (next ? setOpen(true) : close())}>
-      <Dialog.Trigger
+    <>
+      <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen(true)}
         aria-label={t('shops.actions.open', { name: supplier.name })}
         className={cn(
           'flex size-12 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-canvas hover:text-ink',
@@ -79,18 +79,10 @@ export function ShopActions({ supplier, pinned, others }: {
         )}
       >
         <MoreHorizontal aria-hidden="true" className="size-5" />
-      </Dialog.Trigger>
-      <Dialog.Portal>
-        <Dialog.Overlay className="qo-scrim fixed inset-0 z-[60] bg-ink/45 dark:bg-black/60" />
-        <Dialog.Content
-          aria-describedby={undefined}
-          className={cn(
-            'qo-dialog fixed inset-x-0 bottom-0 z-[60] flex flex-col gap-1 rounded-t-[1.5rem] bg-surface p-3',
-            'pb-[calc(0.75rem+env(safe-area-inset-bottom))] shadow-float',
-            'lg:inset-x-auto lg:bottom-auto lg:left-1/2 lg:top-1/2 lg:w-[26rem] lg:-translate-x-1/2 lg:-translate-y-1/2 lg:rounded-[1.5rem]',
-          )}
-        >
-          <Dialog.Title className="truncate px-4 pb-1 pt-2 text-lg font-extrabold text-ink">{supplier.name}</Dialog.Title>
+      </button>
+      {/* Общей шторкой: на телефоне — на половину экрана с ручкой, как все листы. */}
+      <Sheet open={open} onOpenChange={(next) => (next ? setOpen(true) : close())} title={supplier.name}>
+        <div className="-mx-1 flex flex-col gap-1">
           {confirming ? (
             <div className="flex flex-col gap-3 px-4 pb-1">
               <p className="text-base font-bold text-sale-text">{t('shops.actions.warningTitle')}</p>
@@ -125,8 +117,8 @@ export function ShopActions({ supplier, pinned, others }: {
               </button>
             </>
           )}
-        </Dialog.Content>
-      </Dialog.Portal>
-    </Dialog.Root>
+        </div>
+      </Sheet>
+    </>
   );
 }

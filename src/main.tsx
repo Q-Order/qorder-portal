@@ -125,6 +125,20 @@ for (const key of [
 compactPhonesOnCopy();
 installPressFeedback();
 
+// Ширина полосы прокрутки для окон Radix (index.css, `--qo-sbw`). Radix меряет её сам, но на
+// короткой странице без полосы получает 0 — а место под полосу (`scrollbar-gutter: stable`)
+// занято и при открытии окна отдаётся странице: «Главная» уезжала на 15 точек (2026-12-13).
+// Мерим заново при смене масштаба (Ctrl +/−, тоже `resize`): в точках CSS полоса тогда другая.
+function measureScrollbar() {
+  const probe = document.createElement('div');
+  probe.style.cssText = 'position:absolute;top:-999px;width:100px;height:100px;overflow:scroll';
+  document.body.append(probe);
+  document.documentElement.style.setProperty('--qo-sbw', `${probe.offsetWidth - probe.clientWidth}px`);
+  probe.remove();
+}
+measureScrollbar();
+window.addEventListener('resize', measureScrollbar);
+
 void i18nReady.then(() => createRoot(document.getElementById('root')!).render(
   <StrictMode>
     <AuthProvider>
