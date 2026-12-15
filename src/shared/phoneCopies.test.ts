@@ -10,6 +10,7 @@ import { describe, expect, it } from 'vitest';
 const COPIES: Record<string, string[]> = {
   'phone.ts': ['front', 'portal', 'admin'],
   'Plus7Input.tsx': ['portal', 'admin'],
+  'selectPicker.ts': ['front', 'portal', 'admin'],
 };
 
 describe('копии кода номера', () => {

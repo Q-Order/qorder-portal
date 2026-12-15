@@ -1,6 +1,7 @@
 import { StrictMode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { compactPhonesOnCopy } from './shared/phone';
+import { installSelectPicker } from './shared/selectPicker';
 import { installPressFeedback } from './ui/pressFeedback';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import './index.css';
@@ -45,11 +46,7 @@ import {
   getGetPortalUnreadSummaryQueryKey,
 } from './api/generated';
 
-// Открытый <select> живёт в самой странице (`index.css`, «Выпадающие меню»), и Escape из него доходил бы
-// до окна под ним: закрывался бы и список, и окно. Список закроет сам браузер.
-window.addEventListener('keydown', (event) => {
-  if (event.key === 'Escape' && event.target instanceof HTMLOptionElement) event.stopImmediatePropagation();
-}, true);
+installSelectPicker();
 
 // Язык уже выбран на экране выбора кабинета — не спрашиваем второй раз.
 acceptLanguageFromUrl(window.location.search);
