@@ -28,7 +28,7 @@ describe('оформление поставщика в кабинете клие
     expect(supplierTokens(null, 'SAND')['--color-canvas']).toBe('#F2EADB');
     // «В тон фирменному» без цвета — не повод красить: остаётся бумага.
     expect(supplierTokens(null, 'BRAND')['--color-canvas']).toBeUndefined();
-    expect(supplierTokens('#1F5C57', 'BRAND')['--color-canvas']).toBe('#DBE0DA');
+    expect(supplierTokens('#1F5C57', 'BRAND')['--color-canvas']).toBe('#E1E7E4');
   });
 
   /**
@@ -53,7 +53,7 @@ describe('дизайн кабинета из шаблона', () => {
       const css = designCss(resolveDesign({ design: { template: code as never, theme: 'TEMPLATE', published: true } }))!;
       for (const block of css.split('\n').filter((line) => line.includes('--color-shop-ink'))) {
         const ink = block.match(/--color-shop-ink: (#[0-9A-F]{6})/)![1];
-        const canvas = block.match(/--color-canvas: (#[0-9A-F]{6})/)?.[1] ?? (block.startsWith('html') ? '#0F1012' : '#F5F2EC');
+        const canvas = block.match(/--color-canvas: (#[0-9A-F]{6})/)?.[1] ?? (block.startsWith('html') ? '#0F1012' : '#FBFAF7');
         expect(contrastRatio(ink, canvas), `${code}: ${block.slice(0, 20)}`).toBeGreaterThanOrEqual(4.5);
         const surface = block.match(/--color-surface: (#[0-9A-F]{6})/)?.[1];
         if (surface) expect(contrastRatio(ink, surface), `${code} surface`).toBeGreaterThanOrEqual(4.5);

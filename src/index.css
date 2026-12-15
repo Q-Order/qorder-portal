@@ -35,9 +35,9 @@
    * `line` — обводка поля и кнопки: у элемента, в который нажимают, граница
    * обязана читаться увереннее, чем у листа, который просто лежит.
    */
-  --color-canvas: #F5F2EC;
+  --color-canvas: #FBFAF7;
   --color-surface: #FFFFFF;
-  --color-sunk: #FAF8F4;
+  --color-sunk: #F5F2EC;
   --color-hairline: #E6E0D4;
   --color-line: #D9D2C5;
   /* Рамка поля ввода: не ниже 3:1 к бумаге и карточке (WCAG 1.4.11) — `line` даёт 1,5:1, поле терялось. */
