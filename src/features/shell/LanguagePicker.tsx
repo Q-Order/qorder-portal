@@ -110,7 +110,6 @@ export function LanguagePicker({
       <PopMenu open={opened} onOpenChange={setOpened} title={t('language.label')}
         className={cn(
             'absolute right-0 top-full z-30 mt-1 flex w-[200px] flex-col gap-0.5',
-            'rounded-[var(--radius-tile)] border border-hairline bg-surface p-1.5 shadow-float',
           )}>
           {SUPPORTED_LANGUAGES.map((lng) => (
             <button

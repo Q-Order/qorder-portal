@@ -104,7 +104,6 @@ export function PickupPointPicker({ ready, className, withMap = false }: {
         className={cn(
             // На телефоне кнопка стоит слева в листе «Ещё» — меню раскрывается вправо, иначе уходит за край экрана.
             'absolute left-0 top-11 z-30 mt-1 flex w-72 max-w-[calc(100vw-2rem)] flex-col gap-0.5 lg:left-auto lg:right-0',
-            'rounded-[var(--radius-tile)] border border-hairline bg-surface p-1.5 shadow-float',
           )}>
           <button type="button" role="menuitemradio" aria-checked={!chosen} onClick={() => choose(null)} className={item}>
             <span className="flex-1 font-semibold">{t('pickupPoint.all')}</span>

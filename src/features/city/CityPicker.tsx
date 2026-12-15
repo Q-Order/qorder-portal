@@ -74,7 +74,7 @@ export function CityPicker({ country: initialCountry = 'KZ', onPick, busy = fals
           className={cn(FIELD, 'cursor-pointer')} />
         {choosing ? (
           <div id={`${labelId}-list`} role="listbox" aria-labelledby={labelId}
-            className="flex max-h-64 flex-col gap-0.5 overflow-y-auto rounded-[var(--radius-control)] border border-hairline bg-surface p-1">
+            className="qo-menu flex max-h-64 flex-col gap-0.5 overflow-y-auto">
             {shownCountries.map((option) => (
               // mousedown без фокуса: иначе поле теряет фокус и закрывает список раньше, чем выбор дойдёт.
               <button key={option.code} type="button" role="option" aria-selected={option.code === country} tabIndex={-1}

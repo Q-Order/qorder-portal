@@ -396,8 +396,8 @@ export function SortMenu({ value, options, onChange }: {
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
       </button>
       <div role="menu" aria-label={t('catalog.sort.label')} hidden={!open}
-        className={cn('absolute right-0 top-[calc(100%+0.5rem)] z-30 w-60 origin-top-right rounded-2xl border border-hairline bg-surface p-1.5',
-          'shadow-[0_18px_40px_-14px_rgba(26,25,23,.35)] animate-[qo-menu-in_160ms_cubic-bezier(0.22,0.61,0.36,1)]')}>
+        className={cn('qo-menu absolute right-0 top-[calc(100%+0.5rem)] z-30 w-60 origin-top-right',
+          'animate-[qo-menu-in_160ms_cubic-bezier(0.22,0.61,0.36,1)]')}>
         {options.map((key) => {
           const on = key === value;
           return (

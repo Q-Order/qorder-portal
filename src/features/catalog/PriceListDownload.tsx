@@ -72,8 +72,8 @@ export function PriceListDownload({ categoryId, note, compact = false }: { categ
       </button>
       )}
       <PopMenu open={open} onOpenChange={setOpen} title={t('catalog.priceList.title')}
-        className={cn('absolute right-0 top-[calc(100%+0.5rem)] z-30 w-80 max-w-[calc(100vw-2rem)] origin-top-right rounded-2xl border border-hairline bg-surface p-3',
-          'shadow-[0_18px_40px_-14px_rgba(26,25,23,.35)] animate-[qo-menu-in_160ms_cubic-bezier(0.22,0.61,0.36,1)]')}>
+        className={cn('absolute right-0 top-[calc(100%+0.5rem)] z-30 w-80 max-w-[calc(100vw-2rem)] origin-top-right',
+          'animate-[qo-menu-in_160ms_cubic-bezier(0.22,0.61,0.36,1)]')}>
         {/* В шторке название — её заголовок. */}
         {wide ? <p className="m-0 px-1 text-body font-extrabold text-ink">{t('catalog.priceList.title')}</p> : null}
         {note ? <p className="m-0 mt-1 px-1 text-caption leading-snug text-ink-muted">{note}</p> : null}

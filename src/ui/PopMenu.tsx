@@ -30,5 +30,5 @@ export function PopMenu({ open, onOpenChange, title, className, children }: {
     );
   }
   // Закрытое — скрыто, но в разметке: в нём бывает пояснение, на которое ссылается экран (прайс-лист).
-  return <div role="menu" aria-label={title} hidden={!open} className={cn(className)}>{children}</div>;
+  return <div role="menu" aria-label={title} hidden={!open} className={cn('qo-menu', className)}>{children}</div>;
 }

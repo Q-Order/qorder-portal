@@ -100,7 +100,8 @@ export function Plus7Input({
           value={country}
           onChange={(event) => {
             setCountry(event.currentTarget.value);
-            input.current?.focus();
+            // После закрытия списка: закрываясь, он возвращает фокус себе, и номер, потеряв его, краснел «обязательно».
+            setTimeout(() => input.current?.focus());
           }}
           className="absolute inset-0 cursor-pointer opacity-0"
         >

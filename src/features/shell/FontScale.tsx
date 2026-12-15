@@ -142,7 +142,6 @@ export function FontScalePicker({
       <PopMenu open={opened} onOpenChange={setOpened} title={t('fontScale.label')}
         className={cn(
             'absolute left-0 top-full z-30 mt-1 flex min-w-52 flex-col',
-            'rounded-[var(--radius-tile)] border border-hairline bg-surface p-1 shadow-float',
             // На мониторе переключатель стоит у правого края шапки, и меню,
             // выехавшее вправо, ушло бы за край окна.
             boxed || compact || strip ? 'left-auto right-0' : 'lg:left-auto lg:right-0',
