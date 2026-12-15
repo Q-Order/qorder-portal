@@ -38,7 +38,7 @@ import { Skeleton } from '../../ui/Skeleton';
 import { cn } from '../../ui/cn';
 import { useColumnWidth } from '../../ui/useColumnWidth';
 import { useWideScreen } from '../../ui/useWideScreen';
-import { CartAction, DealPrice, ItemBadges, ItemFacts, MARK_LOOK, dealOf, inMode, MarkIcon, RatingBadge, packPriceClass, perPiece, perUnitNote, priceNote, useOpenCard } from './itemParts';
+import { CartAction, DealPrice, ItemBadges, ItemFacts, MARK_LOOK, dealOf, inMode, MarkIcon, RatingBadge, packPriceClass, perPiece, perUnitNote, useOpenCard } from './itemParts';
 import { useOrderMode } from '../cart/orderMode';
 import { isCounts, useShopChannel } from './OrderModeSwitch';
 import { ChosenChips, PhoneFilters, RubricPicture, SortButton, SortMenu } from './PhoneFilters';
@@ -268,7 +268,8 @@ export function CatalogPage() {
   // «Сбросить раздел». Без них кнопка ничего бы не меняла.
   const filtered = anyMark || categoryId !== undefined || fields.length > 0;
 
-  // Ставка НДС в подзаголовке — из самих товаров и только когда она у всех
+  // НДС под товарами не пишется (решение владельца 2026-12-15) — он в корзине и итогах; здесь — пояснение к прайс-листу.
+  // Ставка — из самих товаров и только когда она у всех
   // одна: назвать одну ставку при разных значило бы соврать о части цен.
   const rates = new Set(items.map((item) => item.vatRate));
   const vatRate = items.length > 0 && rates.size === 1 ? items[0].vatRate : undefined;
@@ -767,8 +768,6 @@ export function ItemTile({
               {shown.stock && shown.stock !== 'UNKNOWN'
                 ? <StockNote stock={shown.stock} short className="mt-0 text-xs" />
                 : null}
-              {/* Налог и дата цены — мелко: без даты цена стала бы бессрочным обещанием. */}
-              <span className="text-2xs leading-tight text-ink-subtle">{priceNote(view, t)}</span>
             </span>
           </div>
         </div>
@@ -868,7 +867,6 @@ export function ItemTile({
             </span>
           )}
           {lineNote}
-          <span className="text-xs text-ink-subtle">{priceNote(view, t)}</span>
         </div>
 
         <StockNote stock={shown.stock} short className="mt-0 text-sm" />

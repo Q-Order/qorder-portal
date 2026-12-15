@@ -50,7 +50,7 @@ export function CartSavings({ cart, withTier = true, tierOnly = false }: {
   }
 
   return (
-    <div className="flex flex-col gap-2.5">
+    <div className="flex flex-col gap-2.5 empty:hidden">
       {withTier && next ? (
         <div className="flex flex-col gap-2 rounded-[var(--radius-tile)] bg-sale-soft p-3.5" data-testid="cart-tier">
           <p className="text-sm leading-[1.4] text-sale-text">

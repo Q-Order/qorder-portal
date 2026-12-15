@@ -779,7 +779,7 @@ describe('карточка товара', () => {
     expect(screen.getByText(/Вы заказывали этот товар · заявка №2026-00042/)).toBeInTheDocument();
   });
 
-  it('цена набрана крупно, ставка — отдельной строкой, даты цены нет', async () => {
+  it('цена набрана крупно; НДС и даты цены нет', async () => {
     stubFetch(cardRules());
 
     renderCard();
@@ -790,7 +790,8 @@ describe('карточка товара', () => {
     expect(price).toHaveTextContent('2 500 ₸');
     expect(price).toHaveTextContent('за мешок');
 
-    expect(screen.getByText('без НДС, НДС 12% прибавляется сверху')).toBeInTheDocument();
+    // НДС — только в корзине и итогах (решение владельца 2026-12-15).
+    expect(screen.queryByText(/НДС/)).not.toBeInTheDocument();
     // «Цена на 04.09» в карточке не пишется (просьба владельца 2026-11-06).
     expect(screen.queryByText(/цена на/)).not.toBeInTheDocument();
   });

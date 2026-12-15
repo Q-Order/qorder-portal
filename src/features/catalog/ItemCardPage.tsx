@@ -48,7 +48,7 @@ import { ItemBadges, ItemFacts } from './CatalogPage';
 import { DealPrice, MarkBadge, RatingBadge, SaleChannelBadge, TINY_BADGE, WholesaleDealBadge, dealOf, inMode, isWholesaleDeal, PressNote, perPiece, variantsIn } from './itemParts';
 import type { ShowcaseCardDtoSizeGuide, ShowcaseItemDto, ShowcaseWholesaleDto } from '../../api/generated';
 import { ItemThumb } from './ItemThumb';
-import { dayMonth, decimal, money, shortDate } from '../../shared/format';
+import { dayMonth, money, shortDate } from '../../shared/format';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
 import { fromQuantity, quantityWithUnit, unitPer } from '../../shared/units';
 import { intlLocale } from '../../i18n';
@@ -336,11 +336,6 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
   // Одежда оптом — линейкой: размер не выбирают, состав линейки — описанием (решение владельца 2026-11-14).
   const line = (mode.value ?? only) === 'WHOLESALE' ? item.line : undefined;
 
-  // Налог — отдельной мелкой строкой под ценой. «Цена на <дата>» убрана (просьба владельца 2026-11-06).
-  const terms = item.vatRate != null
-    ? t(item.vatIncluded ? 'catalog.vatIncluded' : 'catalog.vat', { rate: decimal(item.vatRate) })
-    : '';
-
   // Подложка пилюли — единственное, что решается здесь; чем «наличие
   // уточняется» отличается от «нет в наличии», знает StockNote.
   // «Свободно: N» — в единицах выбранной заявки (просьба владельца 2026-11-15): одежда оптом — полными
@@ -452,7 +447,6 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
         {item.yourPrice ? (
           <p data-testid="item-your-price" className="text-sm font-semibold text-accent">{t('catalog.yourPriceNote')}</p>
         ) : null}
-        {terms && <p className="text-sm text-ink-subtle">{terms}</p>}
       </div>
 
       {/* Акция того вида, в котором смотрят карточку: у «только опт» — оптовая, даже если каталог в «В розницу». */}

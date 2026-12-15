@@ -350,7 +350,6 @@
     "goodsPieces": "Products, {{amount}} pcs",
     "goodsAmount": "Products, {{amount}}",
     "vatRate": "VAT {{rate}}%",
-    "noVat": "VAT not charged",
     "empty": "The basket is empty. Pick items in the catalogue.",
     "panelEmpty": "Press “Add to basket” under a product — it will show up here.",
     "notAdded": "Not added",
@@ -685,15 +684,12 @@
     },
     "priceNote": {
       "perUnit": "per {{unit}}",
-      "vat": "excl. VAT, +{{rate}}%",
-      "vatIncluded": "incl. {{rate}}% VAT",
       "perUnitRetail": "retail, per {{unit}}"
     },
     "videoNumbered": "Video {{number}}",
     "photoNumbered": "Photo {{number}}",
     "frameNumbered": "Frame {{number}}",
     "mediaTitle": "Photos and videos: {{name}}",
-    "vat": "excl. VAT, {{rate}}% VAT added on top",
     "field": {
       "yes": "Yes",
       "no": "No"
@@ -814,7 +810,6 @@
         "WHOLESALE": "Wholesale only"
       }
     },
-    "vatIncluded": "incl. {{rate}}% VAT, tax is already in the price",
     "leadVatIncluded": "prices include {{rate}}% VAT; next to each one — per piece, sack or box",
     "restock": {
       "notify": "Notify me when available",

@@ -58,6 +58,11 @@ export function GoodsLine({ cart, className }: { cart: CartDto; className?: stri
   );
 }
 
+/** Есть ли что сказать о НДС: продавец указал его в настройках, и сервер посчитал сумму. */
+export function hasVat(cart: CartDto | undefined): cart is CartDto & { vatAmount: number } {
+  return Boolean(cart?.vatPayer) && cart?.vatAmount != null;
+}
+
 /**
  * НДС товаров, как его напишет счёт: «в т.ч. НДС 16%», когда продавец
  * считает налог в цене (`vatIncluded`), и «НДС 16%», когда он прибавлен сверху. Сумму считает сервер: округление и раскладка скидки по ставкам
@@ -65,21 +70,12 @@ export function GoodsLine({ cart, className }: { cart: CartDto; className?: stri
  * разошёлся бы с ним. Нет суммы — нет и строки: «НДС 0 тенге» читалось бы
  * как нулевая ставка, а не как «поставщик ставку не ведёт».
  *
- * Продавец не плательщик — строка остаётся, но говорит «без НДС»: пустое
- * место на месте налога читалось бы как «забыли посчитать», а не как
- * «налога нет».
+ * Продавец не плательщик НДС — о налоге ни слова (решение владельца 2026-12-15).
  */
 export function VatLine({ cart }: { cart: CartDto }) {
   const { t } = useTranslation();
   const currency = useSupplierCurrency();
-  if (!cart.vatPayer) {
-    return (
-      <div className="flex justify-between gap-2 text-body text-ink-muted" data-testid="cart-vat">
-        <span>{t('cart.noVat')}</span>
-      </div>
-    );
-  }
-  if (cart.vatAmount == null) return null;
+  if (!hasVat(cart)) return null;
   const rate = commonVatRate(cart);
   return (
     <div className="flex justify-between gap-2 text-body text-ink-muted" data-testid="cart-vat">

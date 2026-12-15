@@ -63,9 +63,9 @@ describe('итоги корзины', () => {
     expect(container).toBeEmptyDOMElement();
   });
 
-  it('у продавца без НДС итог так и говорит — «без НДС»', () => {
-    render(<VatLine cart={cart([line('шт', 5, 2500, 16)], undefined, false)} />);
-    expect(screen.getByTestId('cart-vat')).toHaveTextContent('без НДС');
+  it('у продавца без НДС о налоге ни слова', () => {
+    const { container } = render(<VatLine cart={cart([line('шт', 5, 2500, 16)], undefined, false)} />);
+    expect(container).toBeEmptyDOMElement();
   });
 
   it('у плательщика — сумма налога, как раньше', () => {

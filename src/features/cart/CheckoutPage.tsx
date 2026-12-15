@@ -25,6 +25,7 @@ import { cartRows, useCartPart } from './cartPart';
 import { lineGroupTitle } from './CartLineGroup';
 import { PartSwitch } from './PartSwitch';
 import { CheckoutBreakdown, CheckoutTotal, usePickupPointMissing, useReceiveWay } from './CheckoutBreakdown';
+import { GoodsLine, VatLine, hasVat } from './CartTotals';
 import { VolumeHint } from '../catalog/views/VolumeHint';
 import { CreditNotice } from './CreditNotice';
 import { PaymentChoice } from './PaymentChoice';
@@ -156,7 +157,9 @@ export function CheckoutPage() {
           {/* Низ как в макете SimplePicCart: какая заявка и на сколько, затем «Дальше: как получить». */}
           <div className="flex flex-col gap-2.5">
             {/* Скидка на заявку — уже здесь, над итогом: иначе сумма строк не сходилась с итогом без объяснения. */}
+            {hasVat(checkout.cart) && <GoodsLine cart={checkout.cart} />}
             <CartSavings cart={checkout.cart} withTier={false} />
+            {hasVat(checkout.cart) && <VatLine cart={checkout.cart} />}
             <div className="flex items-baseline justify-between gap-2">
               <span className="text-lead font-bold text-ink">
                 {t(parts.split && parts.part ? `checkout.part.${parts.part}` : 'checkout.summary.yours')}

@@ -12,7 +12,7 @@ import { packsOnly } from '../cart/wholesale';
 import { firstQuantity, stepOf } from '../cart/saleTerms';
 import { quantityWithUnit, unitPer } from '../../shared/units';
 import { soldByPill } from './soldBy';
-import { decimal, money } from '../../shared/format';
+import { money } from '../../shared/format';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
 import { Button } from '../../ui/Button';
 import { flyToCart } from '../../ui/flyToCart';
@@ -234,15 +234,6 @@ const CART_LOOKS: Record<CartLook, string> = {
   // Лукбук: маленькая залитая чернилами, подпись прописными.
   ghost: 'h-11 rounded-[min(var(--radius-small),4px)] bg-ink px-4 text-2xs font-medium uppercase tracking-[0.06em] text-surface hover:opacity-90',
 };
-
-/** Налог — мелкой строкой под ценой. «Цена на <дата>» убрана и из каталога (просьба владельца 2026-11-06). */
-export function priceNote(item: ShowcaseItemDto, t: TFunction): string {
-  const parts: string[] = [];
-  if (item.vatRate !== undefined) {
-    parts.push(t(item.vatIncluded ? 'catalog.priceNote.vatIncluded' : 'catalog.priceNote.vat', { rate: decimal(item.vatRate) }));
-  }
-  return parts.join(' · ');
-}
 
 /** Признаки товара, по которым ищут: «Хит продаж», «Новинка», «Акция», «Скидка» (опт дешевле розницы). */
 export type Mark = 'hit' | 'novelty' | 'promo' | 'wholesaleDeal';

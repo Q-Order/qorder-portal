@@ -350,7 +350,6 @@
     "goodsPieces": "Тауарлар, {{amount}} дана",
     "goodsAmount": "Тауарлар, {{amount}}",
     "vatRate": "ҚҚС {{rate}}%",
-    "noVat": "ҚҚС-сыз",
     "empty": "Себет бос. Каталогтан позицияларды таңдаңыз.",
     "panelEmpty": "Тауардың астындағы «Себетке» басыңыз — ол осында пайда болады.",
     "notAdded": "Қосылмады",
@@ -685,15 +684,12 @@
     },
     "priceNote": {
       "perUnit": "{{unit}} үшін",
-      "vat": "ҚҚС-сыз, +{{rate}}%",
-      "vatIncluded": "ҚҚС {{rate}}% қоса алғанда",
       "perUnitRetail": "бөлшек, {{unit}} үшін"
     },
     "videoNumbered": "Бейне {{number}}",
     "photoNumbered": "Сурет {{number}}",
     "frameNumbered": "Кадр {{number}}",
     "mediaTitle": "Суреттер мен роликтер: {{name}}",
-    "vat": "ҚҚС-сыз, ҚҚС {{rate}}% үстінен қосылады",
     "field": {
       "yes": "Иә",
       "no": "Жоқ"
@@ -814,7 +810,6 @@
         "WHOLESALE": "Тек көтерме"
       }
     },
-    "vatIncluded": "ҚҚС {{rate}}% қоса алғанда, салық бағаның ішінде",
     "leadVatIncluded": "бағалар ҚҚС {{rate}}% қоса алғанда; жанында — данаға, қапқа немесе жәшікке",
     "restock": {
       "notify": "Түскенде хабарлау",

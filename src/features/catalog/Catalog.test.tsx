@@ -337,20 +337,18 @@ describe('витрина кабинета', () => {
     expect(within(second).getByText('за шт.')).toBeInTheDocument();
   });
 
-  it('цена стоит отдельно от единицы и налога, даты цены нет', async () => {
+  it('цена стоит отдельно от единицы; НДС и даты цены под товаром нет', async () => {
     stubFetch(catalogRules());
     renderScreen(<CatalogPage />);
 
     const tile = await screen.findByTestId('item-tile');
-    // Цена — крупным числом сама по себе, единица — рядом, налог и дата —
-    // мелкой строкой под ними: в макете это разные размеры, а не одно предложение.
+    // Цена — крупным числом сама по себе, единица — рядом: в макете это разные размеры.
     expect(within(tile).getByText('2 500 ₸')).toBeInTheDocument();
     expect(within(tile).getByText('за мешок')).toBeInTheDocument();
-    // Цена без НДС: налог прибавится сверху при оформлении.
-    const note = within(tile).getByText(/без НДС/);
-    expect(note).toHaveTextContent('без НДС, +12%');
+    // НДС — только в корзине и итогах (решение владельца 2026-12-15).
+    expect(tile).not.toHaveTextContent('НДС');
     // «Цена на <дата>» убрана (просьба владельца 2026-11-06).
-    expect(note).not.toHaveTextContent('29.08');
+    expect(tile).not.toHaveTextContent('29.08');
     expect(within(tile).queryByText(/цена на/)).not.toBeInTheDocument();
   });
 
@@ -1216,8 +1214,8 @@ describe('витрина по макету: порядок, числа, метк
     expect(screen.getByLabelText('Количество для быстрого ввода')).toHaveValue(1);
   });
 
-  /** Ставка НДС в подзаголовке — из товаров, и только когда она у всех одна. */
-  it('подзаголовок называет общую ставку НДС, а при разных — нет', async () => {
+  /** Ставка НДС в пояснении к прайс-листу — из товаров, и только когда она у всех одна. */
+  it('пояснение к прайс-листу называет общую ставку НДС, а при разных — нет', async () => {
     stubWideScreen();
     stubFetch(catalogRules([CEMENT, SAND]));
     const first = renderScreen(<CatalogPage />);

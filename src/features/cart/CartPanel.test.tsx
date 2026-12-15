@@ -47,6 +47,25 @@ describe('корзина на телефоне — нижний лист', () =>
     expect(within(sheet).queryByRole('button', { name: 'Развернуть на весь экран' })).not.toBeInTheDocument();
   });
 
+  it('НДС указан у продавца — товары, НДС и «Итого» видны сразу; не указан — о НДС ни слова', async () => {
+    const suppliers = get('/api/portal/suppliers', [{ supplierId: 'supplier-1', name: 'СтройБаза' }]);
+    stubFetch([suppliers, get('/api/portal/cart', { ...cart, total: 5800, vatAmount: 800, vatIncluded: false })]);
+    const first = renderScreen(<CartPanel />);
+    act(() => openCart());
+    const breakdown = await screen.findByTestId('cart-breakdown');
+    expect(breakdown.tagName).toBe('DIV');
+    expect(breakdown).toHaveTextContent(/Товары.*5\s000.*НДС.*800.*Итого.*5\s800/);
+    first.unmount();
+    act(() => closeCart());
+
+    stubFetch([suppliers, get('/api/portal/cart', { ...cart, vatPayer: false })]);
+    renderScreen(<CartPanel />);
+    act(() => openCart());
+    const sheet = await screen.findByTestId('cart-panel');
+    expect(await within(sheet).findByTestId('cart-breakdown')).toHaveTextContent('5 000');
+    expect(sheet).not.toHaveTextContent('НДС');
+  });
+
   it('галочки: снятая позиция остаётся в корзине, но не в итоге; без отмеченных к оформлению не пройти', async () => {
     const sand = { itemId: 'item-2', name: 'Песок', quantity: 2, unit: 'мешок', priceAtAdding: 900, price: 900, priceChanged: false, total: 1800 };
     stubFetch([
