@@ -27,10 +27,10 @@ describe('канал продажи на плитке', () => {
     expect(saleChannel({ wholesale: both })).toBe('both');
   });
 
-  it('метка стоит на каждой плитке, даже без «Хит продаж» и скидки', () => {
+  it('на снимке плитки способа нет — он в переключателе вверху', () => {
     const terms = { hit: false, novelty: false, ageRestricted: false };
     renderScreen(<ItemBadges item={{ terms, wholesale: both }} />);
-    expect(screen.getByTestId('sale-channel')).toHaveTextContent('Оптом и в розницу');
+    expect(screen.queryByTestId('sale-channel')).not.toBeInTheDocument();
   });
 
   it('в «Похожих товарах» (одна метка словами) канала нет — снимок не закрывается', () => {

@@ -761,7 +761,7 @@
       "excel": "Download Excel"
     },
     "quickOrderHint": "Know what you need? Add it without searching",
-    "emptyRubrics": "Empty sections · {{count}}",
+    "sections": "Sections",
     "shown_one": "{{count}} item",
     "shown_other": "{{count}} items",
     "zoomHint": "{{count}} photos · click to enlarge",
@@ -837,7 +837,8 @@
       },
       "rubric": "Section: {{name}}",
       "remove": "Remove filter “{{name}}”",
-      "chosenLabel": "Chosen filters"
+      "chosenLabel": "Chosen filters",
+      "clearAll": "Clear all"
     },
     "marks": {
       "label": "Quick filters",
@@ -847,6 +848,10 @@
       "wholesaleDeal": "Discount"
     },
     "dealWholesale": "wholesale per {{unit}}",
+    "titleMode": {
+      "WHOLESALE": "· wholesale",
+      "RETAIL": "· retail"
+    },
     "orderMode": {
       "label": "How you order: wholesale or retail",
       "WHOLESALE": "Wholesale",

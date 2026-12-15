@@ -797,7 +797,7 @@
       "excel": "Скачать Excel"
     },
     "quickOrderHint": "Знаете, что нужно? Добавьте без поиска",
-    "emptyRubrics": "Пустые разделы · {{count}}",
+    "sections": "Разделы",
     "shown_one": "{{count}} товар",
     "shown_few": "{{count}} товара",
     "shown_many": "{{count}} товаров",
@@ -875,7 +875,8 @@
       },
       "rubric": "Раздел: {{name}}",
       "remove": "Убрать отбор «{{name}}»",
-      "chosenLabel": "Выбранные отборы"
+      "chosenLabel": "Выбранные отборы",
+      "clearAll": "Сбросить всё"
     },
     "marks": {
       "label": "Быстрые отборы",
@@ -885,6 +886,10 @@
       "wholesaleDeal": "Скидка"
     },
     "dealWholesale": "оптом за {{unit}}",
+    "titleMode": {
+      "WHOLESALE": "оптом",
+      "RETAIL": "в розницу"
+    },
     "orderMode": {
       "label": "Как заказываете: оптом или в розницу",
       "WHOLESALE": "Оптом",

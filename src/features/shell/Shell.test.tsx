@@ -265,6 +265,23 @@ describe('оболочка кабинета', () => {
     expect(within(bar).queryByRole('radiogroup', { name: label })).not.toBeInTheDocument();
   });
 
+  it('в карточке товара «Оптом / В розницу» в шапке монитора нет — он в самой карточке; на телефоне — остаётся в полосе', async () => {
+    const counts = { all: 20, byCategory: {}, retail: 12, wholesale: 6, both: 2 };
+    const label = 'Как заказываете: оптом или в розницу';
+    stubFetch([get('/api/portal/catalog/counts', counts),
+      // Сам товар шапке не нужен: карточка показывает «не найден».
+      { match: (url) => url.includes('/api/portal/catalog/item-1'), status: 404, body: {} }, ...shellRules()]);
+    const { unmount } = await renderShell({ route: '/catalog/item-1' });
+    expect(await within(await screen.findByTestId('phone-bar')).findByRole('radiogroup', { name: label })).toBeInTheDocument();
+    unmount();
+
+    stubWideScreen();
+    await renderShell({ route: '/catalog/item-1' });
+    const bar = await screen.findByTestId('client-bar');
+    await within(bar).findByRole('link', { name: 'Каталог' });
+    expect(within(bar).queryByRole('radiogroup', { name: label })).not.toBeInTheDocument();
+  });
+
   it('«Оптом / В розницу» на телефоне — в верхней полосе каталога, без чисел; на «Главной» его нет (2026-12-12)', async () => {
     const counts = { all: 20, byCategory: {}, retail: 12, wholesale: 6, both: 2 };
     stubFetch([get('/api/portal/catalog/counts', counts), get('/api/portal/orders', []), ...shellRules()]);

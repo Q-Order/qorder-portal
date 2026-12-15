@@ -761,7 +761,7 @@
       "excel": "Excel жүктеу"
     },
     "quickOrderHint": "Не керегін білесіз бе? Іздемей қосыңыз",
-    "emptyRubrics": "Бос бөлімдер · {{count}}",
+    "sections": "Бөлімдер",
     "shown_one": "{{count}} тауар",
     "shown_other": "{{count}} тауар",
     "zoomHint": "{{count}} фото · үлкейту үшін басыңыз",
@@ -837,7 +837,8 @@
       },
       "rubric": "Бөлім: {{name}}",
       "remove": "«{{name}}» сүзгісін алып тастау",
-      "chosenLabel": "Таңдалған сүзгілер"
+      "chosenLabel": "Таңдалған сүзгілер",
+      "clearAll": "Барлығын тазарту"
     },
     "marks": {
       "label": "Жылдам іріктеу",
@@ -847,6 +848,10 @@
       "wholesaleDeal": "Жеңілдік"
     },
     "dealWholesale": "көтерме {{unit}} үшін",
+    "titleMode": {
+      "WHOLESALE": "· көтерме",
+      "RETAIL": "· бөлшек"
+    },
     "orderMode": {
       "label": "Қалай тапсырыс бересіз: көтерме немесе бөлшек",
       "WHOLESALE": "Көтерме",

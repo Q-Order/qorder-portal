@@ -253,11 +253,11 @@ export type Mark = 'hit' | 'novelty' | 'promo' | 'wholesaleDeal';
  * `tone` — светлая подложка с цветным текстом; `on` — залитый выбранный фильтр (тёмный тон с
  * текстом цвета подложки: контраст держится в обеих темах).
  */
-export const MARK_LOOK: Record<Mark, { icon: IconComponent; tone: string; hover: string; on: string }> = {
-  hit: { icon: Star, tone: 'border-hit-ink/25 bg-hit-soft text-hit-ink', hover: 'hover:border-hit-ink', on: 'border-hit-ink bg-hit-ink text-surface' },
-  novelty: { icon: Sparkles, tone: 'border-ok-ink/25 bg-ok-soft text-ok-ink', hover: 'hover:border-ok-ink', on: 'border-ok-ink bg-ok-ink text-surface' },
-  promo: { icon: Tag, tone: 'border-sale-ink/25 bg-sale-soft text-sale-ink', hover: 'hover:border-sale-ink', on: 'border-sale-ink bg-sale-ink text-surface' },
-  wholesaleDeal: { icon: Package, tone: 'border-wholesale-ink/25 bg-wholesale-soft text-wholesale-ink', hover: 'hover:border-wholesale-ink', on: 'border-wholesale-ink bg-wholesale-ink text-surface' },
+export const MARK_LOOK: Record<Mark, { icon: IconComponent; ink: string; tone: string; hover: string; on: string }> = {
+  hit: { icon: Star, ink: 'text-hit-ink', tone: 'border-hit-ink/25 bg-hit-soft text-hit-ink', hover: 'hover:border-hit-ink', on: 'border-hit-ink bg-hit-ink text-surface' },
+  novelty: { icon: Sparkles, ink: 'text-ok-ink', tone: 'border-ok-ink/25 bg-ok-soft text-ok-ink', hover: 'hover:border-ok-ink', on: 'border-ok-ink bg-ok-ink text-surface' },
+  promo: { icon: Tag, ink: 'text-sale-ink', tone: 'border-sale-ink/25 bg-sale-soft text-sale-ink', hover: 'hover:border-sale-ink', on: 'border-sale-ink bg-sale-ink text-surface' },
+  wholesaleDeal: { icon: Package, ink: 'text-wholesale-ink', tone: 'border-wholesale-ink/25 bg-wholesale-soft text-wholesale-ink', hover: 'hover:border-wholesale-ink', on: 'border-wholesale-ink bg-wholesale-ink text-surface' },
 };
 
 
@@ -365,8 +365,7 @@ export function PressNote({ press, className }: { press?: PressPrice; className?
 }
 
 /**
- * Как продаётся позиция — метка на каждой плитке рядом с «Хит продаж» (решение владельца
- * 2026-10-28): без опта — «В розницу», опт без штук — «Оптом», иначе — «Оптом и в розницу».
+ * Как продаётся позиция — метка в карточке товара; на плитках каталога её нет (2026-12-15): без опта — «В розницу», опт без штук — «Оптом», иначе — «Оптом и в розницу».
  */
 export function saleChannel(item: Partial<Pick<ShowcaseItemDto, 'wholesale'>>): 'retail' | 'wholesale' | 'both' {
   if (!item.wholesale) return 'retail';
@@ -470,7 +469,8 @@ export function ItemBadges({
     );
   }
   // Мелко и по краям снимка (решение владельца 2026-10-30): сам товар должен быть виден.
-  // Сверху слева — условие 21+ и наклейка «−N%»; снизу слева — признаки, под ними — как продаётся.
+  // Сверху слева — условие 21+ и наклейка «−N%»; снизу слева — признаки.
+  // «Оптом» / «В розницу» на снимке не пишется (просьба владельца 2026-12-15): способ виден в переключателе вверху.
   const tiny = TINY_BADGE;
   const deal = 'price' in item && isWholesaleDeal(item as Pick<ShowcaseItemDto, 'price'>);
   return (
@@ -487,9 +487,6 @@ export function ItemBadges({
         {deal && <WholesaleDealBadge item={item as Pick<ShowcaseItemDto, 'price'> & Partial<Pick<ShowcaseItemDto, 'oldPrice' | 'wholesale'>>} />}
         {terms?.novelty && <MarkBadge mark="novelty" className={tiny}>{t('catalog.badge.new')}</MarkBadge>}
         {discount ? <MarkBadge mark="promo" className={tiny}>{t('catalog.badge.sale')}</MarkBadge> : null}
-        {/* «В розницу» на телефоне не пишется (просьба владельца 2026-12-12): режим и так виден в переключателе
-            вверху экрана, а на узком снимке метка теснилась с «Хит продаж» и кнопкой корзины. */}
-        <SaleChannelBadge item={item} className={cn(tiny, saleChannel(item) === 'retail' && 'max-lg:hidden')} />
       </div>
     </div>
   );

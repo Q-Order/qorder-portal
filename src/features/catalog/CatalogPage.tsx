@@ -178,9 +178,6 @@ export function CatalogPage() {
   // «Быстрый заказ» — за кнопкой, как в макете: тот, кто знает, что берёт,
   // откроет его сам, а остальным поле ввода над витриной только мешает.
   const [quickOpen, setQuickOpen] = useState(false);
-  // Пустые рубрики свёрнуты в один чип: восемь чипов с нулём отнимают строку
-  // у товаров и ведут в пустоту.
-  const [showEmpty, setShowEmpty] = useState(false);
   // Поиск на любой ширине стоит в шапке оболочки и уходит адресом
   // (`/catalog?q=…`): на телефоне — строкой под шапкой, как в макете.
   const query = address;
@@ -246,7 +243,6 @@ export function CatalogPage() {
   // Сколько найденного скрыто отбором «В наличии» — для подсказки на пустом результате.
   const hiddenSoldOut = presence === 'IN_STOCK' && everything !== undefined && count ? everything - count.all : 0;
   const isEmpty = (id: string) => !!count && (count.byCategory[id] ?? 0) === 0;
-  const emptyCount = categoryList.filter((category) => isEmpty(category.id) && category.id !== categoryId).length;
 
   const total = catalog.data?.status === 200 ? catalog.data.data.totalElements : undefined;
   const items = useMemo(
@@ -357,9 +353,10 @@ export function CatalogPage() {
   }
 
 
-  // Быстрые отборы — свой ряд чипов-переключателей: в отличие от рубрики их можно
-  // включить несколько. Чип без товаров виден, но не нажимается — не ведёт в пустоту.
+  // Быстрые отборы — переключатели: в отличие от рубрики их можно включить несколько.
   const markCount = (mark: Mark) => count?.[MARK_COUNT[mark]];
+  // Пустой отбор не показывается (решение владельца 2026-12-15) — кроме включённого: иначе его нечем было бы снять.
+  const shownMarks = MARKS.filter((mark) => marks[mark] || markCount(mark) !== 0);
 
   /*
     Порядок витрины — обычным списком выбора: четыре варианта, и каждый
@@ -425,6 +422,15 @@ export function CatalogPage() {
   const onlyMark = MARKS.filter((mark) => marks[mark]);
   const title = openCategory?.name
     ?? (query.trim() ? `«${query.trim()}»` : onlyMark.length === 1 ? t(`catalog.marks.${onlyMark[0]}`) : t('catalog.title'));
+  // Способ продажи — словом в заголовке: «Каталог оптом», «Женская одежда в розницу» (просьба владельца 2026-12-15).
+  // Метки на фото его больше не повторяют, а переключатель в верхней панели замечают не сразу.
+  // У магазина одного способа об этом говорит плашка «Только оптом». Длинное имя обрезается, способ — нет.
+  const heading = (
+    <>
+      <span className="min-w-0 truncate">{title}</span>
+      {twoWays ? <>{' '}<span className="shrink-0">{t(`catalog.titleMode.${orderMode}`)}</span></> : null}
+    </>
+  );
   if (phone) {
     return (
       <div ref={columnRef} data-testid="catalog-phone" className="flex flex-col gap-3 pb-20">
@@ -448,7 +454,7 @@ export function CatalogPage() {
           >
             <ChevronLeft aria-hidden="true" className="size-5" />
           </button>
-          <h1 className="m-0 min-w-0 flex-1 truncate text-base font-extrabold tracking-[-0.01em] text-ink">{title}</h1>
+          <h1 className="m-0 flex min-w-0 flex-1 items-baseline gap-[0.3em] whitespace-nowrap text-base font-extrabold tracking-[-0.01em] text-ink">{heading}</h1>
           <PageHelp />
           {/* «Оптом / В розницу» на телефоне — в верхней полосе (2026-12-12); здесь — только метка магазина одного способа. */}
           {only ? (
@@ -484,7 +490,7 @@ export function CatalogPage() {
           rubric={categoryId}
           onRubric={pickCategory}
           facets={facets}
-          marks={MARKS.map((mark) => ({
+          marks={shownMarks.map((mark) => ({
             key: mark, label: t(`catalog.marks.${mark}`), icon: <MarkIcon mark={mark} />, count: markCount(mark),
             idle: cn(MARK_LOOK[mark].tone, MARK_LOOK[mark].hover), on: MARK_LOOK[mark].on,
           }))}
@@ -513,61 +519,60 @@ export function CatalogPage() {
       aria-pressed={selected}
       aria-expanded={branch ? branch === 'open' : undefined}
       onClick={onSelect}
-      style={depth > 0 ? { paddingLeft: `${0.5 + depth * 1.25}rem` } : undefined}
+      // Подраздел без картинки: имя встаёт под именем раздела (отступ + картинка 2rem + промежуток).
+      style={depth > 0 ? { paddingLeft: `${3.125 + (depth - 1) * 1.25}rem` } : undefined}
       className={cn(
-        'flex min-h-11 w-full items-center gap-2.5 rounded-xl px-2 py-1 text-left text-sm font-bold',
-        'transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
-        selected ? 'bg-accent-soft font-extrabold text-accent-ink' : 'text-ink hover:bg-canvas',
+        RAIL_ROW, 'cursor-pointer',
+        selected ? 'bg-accent-soft font-semibold text-accent-ink' : 'font-medium text-ink hover:bg-sunk',
       )}
     >
-      {/* Картинка рубрики, как в окне рубрик на телефоне и в макете (просьба владельца 2026-11-05). */}
-      <RubricPicture id={key === 'all' ? undefined : key} image={image} small />
+      {/* Картинка — у разделов верхнего уровня (просьба владельца 2026-11-05); нет её — просто значок, без серой плашки. */}
+      {depth === 0 ? <RubricPicture id={key === 'all' ? undefined : key} image={image} small /> : null}
       <span className="min-w-0 flex-1 truncate">{label}</span>
-      {number !== undefined && <span className="text-xs font-semibold text-ink-muted">{number}</span>}
+      {number !== undefined && <span className="text-xs font-medium tabular-nums text-ink-muted">{number}</span>}
       {branch ? <ChevronDown aria-hidden="true" className={cn('size-4 shrink-0 text-ink-muted transition-transform', branch === 'closed' && '-rotate-90')} /> : null}
     </button>
   );
-  /** Отбор «Показать» — флажком, как в макете; нажимается как кнопка. */
-  const toggle = (label: string, on: boolean, onSelect: () => void, number?: number, disabled = false, key?: string) => (
-    <button
-      key={key}
-      type="button"
-      aria-pressed={on}
-      disabled={disabled}
-      onClick={onSelect}
-      className="flex min-h-10 w-full items-center gap-2.5 rounded-xl px-2 text-left text-sm font-bold text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent disabled:cursor-not-allowed disabled:opacity-45"
-    >
-      <span aria-hidden="true" className={cn('flex size-5 shrink-0 items-center justify-center rounded-md border-2', on ? 'border-accent bg-accent text-on-accent' : 'border-line')}>
-        {on && <Check className="size-4" />}
+  /** Быстрый отбор — флажком; цветной только значок, чтобы колонка не спорила с фото товаров (вариант А, 2026-12-15). */
+  const toggle = (mark: Mark) => (
+    <button key={mark} type="button" aria-pressed={marks[mark]} onClick={() => setMark(mark, !marks[mark])}
+      className={cn(RAIL_ROW, 'cursor-pointer font-medium text-ink hover:bg-sunk')}>
+      <span aria-hidden="true" className={cn('flex size-5 shrink-0 items-center justify-center rounded-md border-[1.5px]', marks[mark] ? 'border-accent bg-accent text-on-accent' : 'border-field-line')}>
+        {marks[mark] && <Check className="size-4" />}
       </span>
-      {key && key in MARK_LOOK ? (
-        <span className={cn('flex flex-1 items-center gap-1.5 rounded-[var(--radius-pill)] border px-2 py-0.5', MARK_LOOK[key as Mark].tone)}>
-          <MarkIcon mark={key as Mark} />{label}
-        </span>
-      ) : <span className="flex-1">{label}</span>}
-      {number !== undefined && <span className="text-xs font-semibold text-ink-muted">{number}</span>}
+      <MarkIcon mark={mark} className={cn('size-[1.125rem]', MARK_LOOK[mark].ink)} />
+      <span className="min-w-0 flex-1 truncate">{t(`catalog.marks.${mark}`)}</span>
+      {markCount(mark) !== undefined && <span className="text-xs font-medium tabular-nums text-ink-muted">{markCount(mark)}</span>}
     </button>
   );
-  const shownRubric = (category: ItemCategoryDto) => showEmpty || !isEmpty(category.id) || categoryId === category.id;
+  // Пустые разделы не показываются (вариант А, 2026-12-15); выбранный виден и пустым.
+  const shownRubric = (category: ItemCategoryDto) => !isEmpty(category.id) || categoryId === category.id;
   // Раскрыты выбранный раздел и все над ним — по цепочке родителей.
   const openPath: string[] = [];
   for (let at = categoryList.find((category) => category.id === categoryId); at; at = categoryList.find((category) => category.id === at?.parentId)) {
     if (openPath.includes(at.id)) break;
     openPath.push(at.id);
   }
+  // Раздел у магазина один — он раскрыт сразу: сворачивать нечего, а подразделы видны без нажатия.
+  const roots = categoryList.filter((category) => !category.parentId && shownRubric(category));
+  const soleRoot = roots.length === 1 ? roots[0].id : undefined;
   const branchOf = (parentId: string | undefined, depth: number): ReactNode[] => categoryList
     .filter((category) => (category.parentId ?? undefined) === parentId && shownRubric(category))
     .flatMap((category) => {
       const children = categoryList.some((child) => child.parentId === category.id && shownRubric(child));
-      const open = children && openPath.includes(category.id);
+      const open = children && (category.id === soleRoot || openPath.includes(category.id));
       return [
         rubric(category.id, category.name, categoryId === category.id,
           count ? (count.byCategory[category.id] ?? 0) : undefined, () => pickCategory(category.id), category.imageSrc,
-          depth, children ? (open ? 'open' : 'closed') : undefined),
+          depth, children && category.id !== soleRoot ? (open ? 'open' : 'closed') : undefined),
         ...(open ? branchOf(category.id, depth + 1) : []),
       ];
     });
-  const CARD = 'rounded-[1.5rem] bg-surface p-2.5 border-2 border-solid border-hairline';
+  // Выбранное слева — теми же чипами, что поля и наличие: видно всё сразу, и каждое снимается крестиком.
+  const railChips = [
+    ...(openCategory ? [{ key: 'category', label: openCategory.name, onRemove: () => pickCategory(undefined) }] : []),
+    ...onlyMark.map((mark) => ({ key: mark, label: t(`catalog.marks.${mark}`), onRemove: () => setMark(mark, false) })),
+  ];
 
   return (
     // Монитор без шаблона — по макету ПК-К2: рубрики и отборы колонкой слева;
@@ -575,28 +580,20 @@ export function CatalogPage() {
     <div className="flex flex-col gap-4">
     {narrowed ? null : <BannerCarousel width={columnWidth} onAction={openBanner} onSale={openSale} />}
     <div data-testid="catalog-plain" className="flex items-start gap-4 pb-20 lg:pb-0">
-      <aside className="sticky top-[calc(var(--header-h)+1.5rem)] flex w-60 shrink-0 flex-col gap-4">
-        <div role="group" aria-label={t('catalog.rubrics')} className={CARD}>
+      {/* Одна спокойная карточка (вариант А, 2026-12-15): разделы и быстрые отборы, пустое не показывается. */}
+      <aside className="sticky top-[calc(var(--header-h)+1.5rem)] w-60 shrink-0 rounded-[1.25rem] border-[1.5px] border-solid border-hairline bg-surface p-2.5">
+        <p className="m-0 px-2 pb-1.5 pt-1 text-sm font-semibold text-ink">{t('catalog.sections')}</p>
+        <div role="group" aria-label={t('catalog.rubrics')}>
           {rubric('all', t('catalog.all'), categoryId === undefined, count?.all, () => pickCategory(undefined))}
           {/* Разделы деревом (просьба владельца 2026-11-05): видны верхние; выбранный раскрывается подразделами. */}
           {branchOf(undefined, 0)}
-          {emptyCount > 0 && (
-            <button
-              type="button"
-              aria-expanded={showEmpty}
-              onClick={() => setShowEmpty((shown) => !shown)}
-              className="flex min-h-10 w-full items-center gap-2 px-3 text-sm font-semibold text-ink-muted hover:text-ink"
-            >
-              {t('catalog.emptyRubrics', { count: emptyCount })}
-              <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform', showEmpty && 'rotate-180')} />
-            </button>
-          )}
         </div>
-        <div role="group" aria-label={t('catalog.marks.label')} className={cn(CARD, 'px-3.5 py-3')}>
-          <p className="px-2 pb-1 text-xs font-bold text-ink-muted">{t('catalog.show')}</p>
-          {MARKS.map((mark) => toggle(t(`catalog.marks.${mark}`), marks[mark], () => setMark(mark, !marks[mark]),
-            markCount(mark), !marks[mark] && markCount(mark) === 0, mark))}
-        </div>
+        {shownMarks.length > 0 ? (
+          <div role="group" aria-label={t('catalog.marks.label')} className="mt-2.5 border-t border-solid border-hairline pt-2.5">
+            <p className="m-0 px-2 pb-1.5 pt-1 text-sm font-semibold text-ink">{t('catalog.show')}</p>
+            {shownMarks.map(toggle)}
+          </div>
+        ) : null}
       </aside>
 
       <div ref={columnRef} className="flex min-w-0 flex-1 flex-col gap-4">
@@ -607,12 +604,12 @@ export function CatalogPage() {
         */}
         <div className="flex flex-wrap items-center gap-2">
           {/* Нижний предел ширины: на kk кнопки длиннее, и без него заголовок сжимался до «К.», а не уступал им строку. */}
-          <h1 className="mr-2 min-w-[8rem] flex-1 truncate text-display font-black tracking-[-0.02em] text-ink">
-            {title}
-            {total !== undefined && <span className="font-bold text-ink-muted"> · {total}</span>}
+          <h1 className="mr-2 flex min-w-[14rem] flex-1 items-baseline gap-[0.3em] whitespace-nowrap text-display font-black tracking-[-0.02em] text-ink">
+            {heading}
+            {total !== undefined && <span className="shrink-0 font-bold text-ink-muted"> · {total}</span>}
           </h1>
           {/* «Как пользоваться» — у названия экрана: из шапки монитора кнопка убрана. */}
-          <PageHelp className="shrink-0" />
+          <PageHelp className="shrink-0 lg:size-9 lg:[&_svg]:size-[1.125rem]" />
           {/* Плашка магазина с одним способом; переключатель «Оптом / В розницу» — в верхней панели. */}
           {only ? (
             <p role="note" className="m-0 flex h-9 shrink-0 items-center whitespace-nowrap rounded-xl bg-night px-3.5 text-sm font-extrabold text-white">
@@ -622,7 +619,8 @@ export function CatalogPage() {
           <PhoneFilters wide rubrics={[]} rubric={categoryId} onRubric={pickCategory}
             facets={facets} marks={[]}
             showPresence={presence !== 'IN_STOCK' || (shopSoldOut ?? 0) > 0}
-            value={{ fields, marks: MARKS.filter((mark) => marks[mark]), presence }}
+            // Быстрые отборы — слева, в панели их нет: число на кнопке считает только то, что в панели.
+            value={{ fields, marks: [], presence }}
             onApply={(next) => { setFields(next.fields); setPresence(next.presence); }} />
           <SortMenu value={sortShown} options={sorts} onChange={setSort} />
           {/* «Быстрый заказ» — в строке «Каталог» после порядка (просьба владельца 2026-11-05). */}
@@ -642,16 +640,18 @@ export function CatalogPage() {
         </div>
         <div className="flex items-center gap-2">
           {/* Поиск — главный путь к товару: крупный и по свободному месту строки, а не в 18rem, где подсказка обрезалась (просьба владельца 2026-11-06). */}
-          <SearchField className="h-13 min-w-[20rem] max-w-[40rem] rounded-2xl border-2 bg-surface pl-4 [&_input]:text-base [&_svg]:size-5" />
-          <ChosenChips facets={facets} value={{ fields, marks: MARKS.filter((mark) => marks[mark]), presence }}
-            onApply={(next) => { setFields(next.fields); setPresence(next.presence); }} />
+          <SearchField className="h-13 min-w-[20rem] rounded-2xl border-2 bg-surface pl-4 [&_input]:text-base [&_svg]:size-5" />
           <BranchNote />
           {/* Прайс-лист — в строке поиска, справа (просьба владельца 2026-11-05). */}
-          <div className="ml-auto shrink-0">
+          <div className="shrink-0">
             <PriceListDownload categoryId={categoryId}
               note={vatRate !== undefined ? t(items[0].vatIncluded ? 'catalog.leadVatIncluded' : 'catalog.leadVat', { rate: decimal(vatRate) }) : t('catalog.lead')} />
           </div>
         </div>
+        {/* Выбранное — своей строкой под поиском: рядом с ним чипы сжимали поле. */}
+        <ChosenChips facets={facets} value={{ fields, marks: [], presence }} extra={railChips}
+          onApply={(next) => { setFields(next.fields); setPresence(next.presence); }}
+          onReset={() => { resetSection(); setPresence('IN_STOCK'); }} />
         {quick}
         <div ref={gridStart} aria-hidden="true" className="-mb-4" />
         {results}
@@ -903,6 +903,7 @@ const SORTS: GetPortalCatalogSort[] = ['POPULAR', 'CHEAPEST', 'DEAREST', 'NAME']
 const PHONE_SORTS: GetPortalCatalogSort[] = ['POPULAR', 'NEWEST', 'CHEAPEST', 'DEAREST', 'RATING'];
 
 /** Быстрые отборы каталога — в порядке чипов: «Хит продаж», «Новинка», «Акция», «Скидка» (опт дешевле). */
+const RAIL_ROW = 'flex min-h-10 w-full items-center gap-2.5 rounded-xl px-2 py-1 text-left text-sm transition-colors duration-200 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent';
 const MARKS = ['hit', 'novelty', 'promo', 'wholesaleDeal'] as const;
 type Mark = (typeof MARKS)[number];
 type Marks = Record<Mark, boolean>;

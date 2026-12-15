@@ -727,16 +727,16 @@ describe('витрина по макету: порядок, числа, метк
     expect(within(again).getByRole('button', { name: /^Хит продаж/ })).toHaveAttribute('aria-pressed', 'false');
   });
 
-  it('быстрые отборы стоят всегда, а пустой отбор виден, но не нажимается', async () => {
+  it('телефон: быстрый отбор без товаров в панели не показывается', async () => {
     stubFetch(withCounts(catalogRules(), { all: 12, sale: 0, novelty: 2, byCategory: {}, hit: 0, wholesaleDeal: 0 }));
     renderScreen(<CatalogPage />);
 
     await userEvent.click(await screen.findByRole('button', { name: /^Все фильтры/ }));
     const panel = await screen.findByRole('dialog', { name: 'Все фильтры' });
     expect(within(panel).getByRole('button', { name: /^Новинка/ })).toBeEnabled();
-    expect(within(panel).getByRole('button', { name: /^Акция/ })).toBeDisabled();
-    expect(within(panel).getByRole('button', { name: /^Хит продаж/ })).toBeDisabled();
-    expect(within(panel).getByRole('button', { name: /^Скидка/ })).toBeDisabled();
+    expect(within(panel).queryByRole('button', { name: /^Акция/ })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /^Хит продаж/ })).not.toBeInTheDocument();
+    expect(within(panel).queryByRole('button', { name: /^Скидка/ })).not.toBeInTheDocument();
   });
 
   it('адрес «?novelty=1» открывает новинки', async () => {
@@ -837,11 +837,14 @@ describe('витрина по макету: порядок, числа, метк
     expect(within(group).getByRole('radio', { name: /Оптом/ })).toHaveTextContent(/Оптом\s*6/);
     expect(within(group).getByRole('radio', { name: /В розницу/ })).toHaveAttribute('aria-checked', 'true');
     expect(within(group).getByRole('radio', { name: /В розницу/ })).toHaveTextContent(/В розницу\s*12/);
+    // Способ назван и в заголовке: переключатель вверху замечают не сразу.
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Каталог в розницу/);
     await waitFor(() => expect(calls.some((call) => call.url.includes('/api/portal/catalog?') && call.url.includes('channel=ANY_RETAIL'))).toBe(true));
 
     await userEvent.click(within(group).getByRole('radio', { name: /Оптом/ }));
     await waitFor(() => expect(calls.some((call) => call.url.includes('/api/portal/catalog?') && call.url.includes('channel=ANY_WHOLESALE'))).toBe(true));
     expect(within(group).getByRole('radio', { name: /Оптом/ })).toHaveAttribute('aria-checked', 'true');
+    expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^Каталог оптом/);
     // Фильтры — тем же способом: в «Оптом» нет поля, которого нет у оптовых товаров.
     await waitFor(() => expect(calls.some((call) => call.url.includes('/catalog/filters?') && call.url.includes('channel=ANY_WHOLESALE'))).toBe(true));
   });
@@ -1076,8 +1079,8 @@ describe('витрина по макету: порядок, числа, метк
     expect(within(tile).getByText('Хит продаж')).toBeInTheDocument();
     expect(within(tile).getByText('Новинка')).toBeInTheDocument();
     expect(within(tile).getByText('−10%')).toBeInTheDocument();
-    // Канал продажи — на каждой плитке: у цемента опта нет.
-    expect(within(tile).getByTestId('sale-channel')).toHaveTextContent('В розницу');
+    // Способ продажи на снимке не пишется — он в заголовке каталога.
+    expect(within(tile).queryByTestId('sale-channel')).toBeNull();
     // Минимум в каталоге не пишется строкой (2026-11-15) — он на кнопке.
     expect(screen.queryByText('Заказ от 10 мешков')).not.toBeInTheDocument();
 
@@ -1156,7 +1159,7 @@ describe('витрина по макету: порядок, числа, метк
     expect(screen.getByText('мешков')).toBeInTheDocument();
   });
 
-  it('рубрики без товаров свёрнуты в «Пустые разделы» и раскрываются по нажатию', async () => {
+  it('монитор: рубрики и быстрые отборы без товаров не показываются', async () => {
     stubWideScreen(); // Монитор: рубрики колонкой; на телефоне — кнопкой «Все товары ▾» (тесты PhoneFilters).
     stubFetch(withCounts([
       get('/api/portal/categories', [
@@ -1170,8 +1173,34 @@ describe('витрина по макету: порядок, числа, метк
 
     expect(await screen.findByRole('button', { name: /^Сухие смеси/ })).toBeInTheDocument();
     expect(screen.queryByRole('button', { name: /Кровля/ })).not.toBeInTheDocument();
-    await userEvent.click(screen.getByRole('button', { name: /^Пустые разделы · 1/ }));
-    expect(screen.getByRole('button', { name: /^Кровля/ })).toBeInTheDocument();
+    expect(screen.queryByRole('button', { name: /^Пустые разделы/ })).not.toBeInTheDocument();
+  });
+
+  it('монитор: единственный раздел раскрыт сразу, нулевых отборов нет, выбранное — чипами со «Сбросить всё»', async () => {
+    stubWideScreen();
+    const { calls } = stubFetch(withCounts([
+      get('/api/portal/categories', [
+        { id: 'cat-1', name: 'Одежда', sortOrder: 0 },
+        { id: 'cat-11', name: 'Женская одежда', sortOrder: 0, parentId: 'cat-1' },
+      ]),
+      ...catalogRules(),
+    ], { all: 12, sale: 0, novelty: 0, byCategory: { 'cat-1': 12, 'cat-11': 7 }, hit: 2, wholesaleDeal: 0 }));
+    renderScreen(<CatalogPage />);
+
+    const marks = await screen.findByRole('group', { name: 'Быстрые отборы' });
+    await waitFor(() => expect(within(marks).getAllByRole('button')).toHaveLength(1));
+    await userEvent.click(within(marks).getByRole('button', { name: /^Хит продаж/ }));
+    // Подраздел виден без нажатия на «Одежда».
+    await userEvent.click(screen.getByRole('button', { name: /^Женская одежда/ }));
+    await waitFor(() => expect(calls.some((call) => call.url.includes('hit=true') && call.url.includes('categoryId=cat-11'))).toBe(true));
+    // Число на «Фильтры» — только о том, что в панели.
+    expect(screen.queryByRole('button', { name: /^Фильтры · / })).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Убрать отбор «Женская одежда»' }));
+    expect(screen.getByRole('button', { name: /^Все товары/ })).toHaveAttribute('aria-pressed', 'true');
+    await userEvent.click(screen.getByRole('button', { name: 'Сбросить всё' }));
+    expect(within(marks).getByRole('button', { name: /^Хит продаж/ })).toHaveAttribute('aria-pressed', 'false');
+    expect(screen.queryByRole('group', { name: 'Выбранные отборы' })).not.toBeInTheDocument();
   });
 
   it('«Быстрый заказ» открывается кнопкой', async () => {
@@ -1457,15 +1486,14 @@ describe('плитка в заявке «Оптом» и «В розницу»',
     vi.unstubAllGlobals();
   });
 
-  it('«Оптом» — только опт: цена упаковки, канал «Оптом», без розничной распродажи и минимума', async () => {
+  it('«Оптом» — только опт: цена упаковки, без розничной распродажи и минимума', async () => {
     setOrderMode('supplier-1', 'WHOLESALE');
     stubFetch([get('/api/portal/cart', emptyCart)]);
     renderScreen(<ItemTile item={BOTH as never} taken={new Set()} roomy={false} phone />);
 
     const tile = await screen.findByTestId('item-tile');
     expect(within(tile).getByTestId('tile-price')).toHaveTextContent('1 800');
-    expect(within(tile).getByTestId('sale-channel')).toHaveTextContent('Оптом');
-    expect(within(tile).getByTestId('sale-channel')).not.toHaveTextContent('в розницу');
+    expect(within(tile).queryByTestId('sale-channel')).toBeNull();
     expect(within(tile).queryByTestId('discount-sticker')).toBeNull();
     expect(tile).not.toHaveTextContent('Заказ от 3');
   });
@@ -1478,7 +1506,7 @@ describe('плитка в заявке «Оптом» и «В розницу»',
     const tile = await screen.findByTestId('item-tile');
     expect(within(tile).getByTestId('tile-price')).toHaveTextContent('100');
     expect(within(tile).queryByTestId('wholesale-note')).toBeNull();
-    expect(within(tile).getByTestId('sale-channel')).toHaveTextContent('В розницу');
+    expect(within(tile).queryByTestId('sale-channel')).toBeNull();
     expect(within(tile).getByTestId('discount-sticker')).toHaveTextContent('−17%');
   });
 });

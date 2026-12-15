@@ -83,8 +83,8 @@ export function RubricPicture({ id, image, small = false }: { id?: string; image
   const src = image ?? (first.data?.status === 200 ? first.data.data.items?.[0]?.thumbnailUrl : undefined);
   const Icon = id ? Package : LayoutGrid;
   return (
-    <span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center overflow-hidden bg-sunk text-ink-muted', small ? 'size-8 rounded-lg' : 'size-11 rounded-xl')}>
-      {src ? <img src={src} alt="" loading="lazy" className="size-full object-cover" /> : <Icon className={small ? 'size-4' : 'size-5'} />}
+    <span aria-hidden="true" className={cn('flex shrink-0 items-center justify-center overflow-hidden text-ink-muted', small ? 'size-8 rounded-lg' : 'size-11 rounded-xl', (src || !small) && 'bg-sunk')}>
+      {src ? <img src={src} alt="" loading="lazy" className="size-full object-cover" /> : <Icon className="size-5" />}
     </span>
   );
 }
@@ -416,21 +416,33 @@ export function SortMenu({ value, options, onChange }: {
   );
 }
 
-/** Выбранные отборы чипами с крестиком (монитор): поле и наличие; крестик снимает свой отбор сразу. */
-export function ChosenChips({ facets, value, onApply }: {
+/**
+ * Выбранные отборы чипами с крестиком (монитор): раздел и быстрые отборы (`extra`), поля и наличие;
+ * крестик снимает свой отбор сразу, «Сбросить всё» — все, кроме набранного поиска.
+ */
+export function ChosenChips({ facets, value, onApply, extra, onReset }: {
   facets: ShowcaseFacetDto[];
   value: PhoneFilterState;
   onApply: (next: PhoneFilterState) => void;
+  extra: { key: string; label: string; onRemove: () => void }[];
+  onReset: () => void;
 }) {
   const { t } = useTranslation();
   const chips = facets.flatMap((facet) => facet.options
     .filter((option) => value.fields.includes(fieldKey(facet.code, option.code)))
     .map((option) => ({ key: fieldKey(facet.code, option.code), label: `${facet.name}: ${option.name ?? ''}` })));
-  const CHIP = 'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-shop pl-3 pr-1.5 text-caption font-bold text-on-shop';
-  const cross = <span aria-hidden="true" className="flex size-5 items-center justify-center rounded-full bg-white/20"><X className="size-4" /></span>;
-  if (chips.length === 0 && value.presence === 'IN_STOCK') return null;
+  const CHIP = 'flex h-8 shrink-0 cursor-pointer items-center gap-1.5 rounded-full border-0 bg-accent-soft pl-3 pr-2 text-caption font-semibold text-accent-ink hover:brightness-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-accent';
+  const cross = <X aria-hidden="true" className="size-4" />;
+  if (chips.length === 0 && extra.length === 0 && value.presence === 'IN_STOCK') return null;
   return (
-    <div role="group" aria-label={t('catalog.filters.chosenLabel')} className={cn(CHIP_ROW, 'flex min-w-0 flex-1 items-center gap-2')}>
+    <div role="group" aria-label={t('catalog.filters.chosenLabel')} className="flex items-center gap-2">
+      <div className={cn(CHIP_ROW, 'min-w-0 items-center gap-2 pb-0')}>
+      {extra.map((one) => (
+        <button key={one.key} type="button" aria-label={t('catalog.filters.remove', { name: one.label })}
+          onClick={one.onRemove} className={CHIP}>
+          {one.label}{cross}
+        </button>
+      ))}
       {chips.map((one) => (
         <button key={one.key} type="button" aria-label={t('catalog.filters.remove', { name: one.label })}
           onClick={() => onApply({ ...value, fields: value.fields.filter((key) => key !== one.key) })} className={CHIP}>
@@ -443,6 +455,11 @@ export function ChosenChips({ facets, value, onApply }: {
           {t(`catalog.presence.${value.presence}`)}{cross}
         </button>
       ) : null}
+      </div>
+      <button type="button" onClick={onReset}
+        className="h-8 shrink-0 cursor-pointer rounded-lg border-0 bg-transparent px-2 text-caption font-semibold text-ink-muted underline underline-offset-4 hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+        {t('catalog.filters.clearAll')}
+      </button>
     </div>
   );
 }
