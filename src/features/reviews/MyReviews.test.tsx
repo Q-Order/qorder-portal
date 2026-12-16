@@ -138,8 +138,7 @@ describe('мои отзывы', () => {
 
     expect(await screen.findByText('Брали для фундамента, всё подошло')).toBeInTheDocument();
     expect(screen.getByText('Позиция снята с продажи')).toBeInTheDocument();
-    // Единственная ссылка — «Назад» в «Ещё» у заголовка раздела.
-    expect(screen.queryAllByRole('link').filter((link) => link.getAttribute('href') !== '/more')).toHaveLength(0);
+    expect(screen.queryAllByRole('link')).toHaveLength(0);
   });
 
   it('пустой список объясняет, зачем раздел, а не показывает пустоту', async () => {

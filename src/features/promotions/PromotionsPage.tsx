@@ -31,7 +31,7 @@ import { resolveDesign } from '../../supplier/cabinetDesign';
 import { promotionsOff } from './promotionsOff';
 import { useReadOnOpen } from '../notifications/useReadOnOpen';
 import { PromoSubscription } from '../profile/PromoSubscription';
-import { HOME } from '../../ui/sectionBack';
+import { useGoBack } from '../../ui/sectionBack';
 import { BACK } from '../shell/SectionHead';
 import { usePromoMode, usePromotions } from './usePromotions';
 import { inMode, perUnitNote } from '../catalog/itemParts';
@@ -65,7 +65,6 @@ const TICK_MS = 60_000;
  */
 export function PromotionsPage() {
   const { t } = useTranslation();
-  const navigate = useNavigate();
   const promotions = usePromotions();
   const data = promotions.data?.status === 200 ? promotions.data.data : undefined;
   useReadOnOpen('PROMO_STARTED');
@@ -81,8 +80,7 @@ export function PromotionsPage() {
 
   const nothing = data && promotionsOff(data);
 
-  // Стрелка у имени раздела — всегда на «Главную» (решение владельца 2026-11-05).
-  const back = () => navigate(HOME);
+  const back = useGoBack();
 
   return (
     <div ref={columnRef} className="flex flex-col gap-4 lg:gap-5">

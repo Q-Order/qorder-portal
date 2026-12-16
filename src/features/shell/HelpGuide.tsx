@@ -81,7 +81,7 @@ const STEPS: Record<GuideScreen, GuideStep[]> = {
     { icon: MessageCircleQuestion, target: 'orders.ask' },
     { icon: LayoutTemplate, target: 'orders.again' },
   ],
-  order: [{ icon: FileText }, { icon: ThumbsUp, target: 'orders.agree' }, { icon: Wallet, target: 'orders.invoice' }, { icon: MessageCircleQuestion, target: 'orders.toAll' }],
+  order: [{ icon: FileText }, { icon: ThumbsUp, target: 'orders.agree' }, { icon: Wallet, target: 'orders.invoice' }, { icon: MessageCircleQuestion, target: 'shell.tabs.orders' }],
   favorites: [{ icon: Heart }, { icon: ShoppingCart, target: 'favorites.addAvailable' }],
   promotions: [{ icon: Tag }, { icon: Wallet }, { icon: Eye }],
   templates: [

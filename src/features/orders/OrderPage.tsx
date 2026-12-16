@@ -46,6 +46,7 @@ import { quantityWithUnit } from '../../shared/units';
 import { answerExpectedText, orderDay, packNote } from './orderText';
 import { ReferralCard } from '../referral/ReferralCard';
 import { ChevronLeft, MapPin, MessageCircle, MessageCircleQuestion, RotateCcw } from '../../ui/icons';
+import { useGoBack } from '../../ui/sectionBack';
 import { PhoneLine } from '../shell/PhoneLine';
 import { MapViewButton } from '../maps/MapViewButton';
 import { pointOf } from '../maps/mapProvider';
@@ -70,6 +71,7 @@ export function OrderPage() {
   const { t } = useTranslation();
   const { id = '' } = useParams();
   const navigate = useNavigate();
+  const goBack = useGoBack('/orders');
   const queryClient = useQueryClient();
   const [answered, setAnswered] = useState(false);
   // Вопрос продавцу прямо на странице заявки; с цитатой — ответ на конкретный его ответ.
@@ -209,16 +211,12 @@ export function OrderPage() {
     // `key={id}`: другая заявка — экран заново, иначе пилюля и этапы приняли бы её статус за смену и вспыхнули.
     <div key={id} className="qo-compact lg:flex lg:items-start lg:gap-6">
     <div className="flex min-w-0 flex-1 flex-col gap-4 pb-28">
-      {/* Шапка «Варианта Б»: крупная «Назад» к списку, номер, день и магазин, состояние. */}
+      {/* Шапка «Варианта Б»: крупная «Назад» к предыдущему шагу, номер, день и магазин, состояние. */}
       <div className="flex min-w-0 items-center gap-3.5 pt-1">
-        <Link
-          to="/orders"
-          aria-label={t('orders.toAll')}
-          className={BACK}
-        >
+        <button type="button" onClick={goBack} aria-label={t('common.back')} className={BACK}>
           <ChevronLeft aria-hidden="true" className="size-6" />
           <span aria-hidden="true" className="hidden lg:inline">{t('common.back')}</span>
-        </Link>
+        </button>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           <h1 className="m-0 truncate text-title font-extrabold leading-tight text-ink lg:text-display">
             {t('orders.v2.title', { number: order.orderNumber })}

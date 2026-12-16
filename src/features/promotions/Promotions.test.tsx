@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
-import { Link, Route, Routes, useLocation } from 'react-router-dom';
+import { Route, Routes, useLocation } from 'react-router-dom';
 import { PromotionsPage } from './PromotionsPage';
 import { CartSavings } from '../cart/CartSavings';
 import { renderScreen } from '../../test/render';
@@ -392,19 +392,17 @@ describe('акции и скидки на телефоне', () => {
     expect(screen.queryByText('Не складывается с оптовой — действует бо́льшая.')).not.toBeInTheDocument();
   });
 
-  it('«Назад» у имени раздела всегда ведёт на «Главную»', async () => {
+  it('«Назад» раздела, открытого по ссылке, ведёт на «Главную»', async () => {
     stubColumnWidth(390);
     stubFetch(rules());
     renderScreen(
       <Routes>
-        <Route path="/" element={<><h1>Заявки</h1><Link to="/promotions">К акциям</Link></>} />
         <Route path="/promotions" element={<PromotionsPage />} />
         <Route path="/home" element={<h1>Главная</h1>} />
       </Routes>,
+      { route: '/promotions' },
     );
 
-    // Пришли из «Заявок», но стрелка раздела — не «назад по истории», а на «Главную».
-    await userEvent.click(await screen.findByRole('link', { name: 'К акциям' }));
     await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
     expect(await screen.findByRole('heading', { name: 'Главная' })).toBeInTheDocument();
   });

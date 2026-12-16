@@ -34,7 +34,8 @@ type Side = 'bottom' | 'left' | 'right';
 /** Геометрия по стороне. Само движение подхватывается по `data-side`. */
 const SIDES: Record<Side, string> = {
   bottom: cn(
-    'inset-x-0 bottom-0 max-h-[85dvh]',
+    // Не ниже середины экрана: короткое окно внизу терялось (владелец, 2026-12-16).
+    'inset-x-0 bottom-0 max-h-[85dvh] min-h-[50dvh] lg:min-h-0',
     'rounded-t-[var(--radius-gallery)] border-t',
     'px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-3',
     // Во всю ширину — только на телефоне: на мониторе лист шириной в экран

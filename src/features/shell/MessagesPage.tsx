@@ -3,6 +3,7 @@ import { Link } from 'react-router-dom';
 import { useGetPortalNotifications, useGetPortalUnreadSummary } from '../../api/generated';
 import { Bell, ChevronRight, MessageCircleQuestion, Star } from '../../ui/icons';
 import { cn } from '../../ui/cn';
+import { BackTitle } from '../../ui/BackTitle';
 import { useCurrentShop, useShops } from './Shops';
 import { messageCounts } from './messageCounts';
 
@@ -53,10 +54,7 @@ export function MessagesPage() {
   };
   return (
     <div className="flex flex-col gap-3 pb-20">
-      <div className="pt-1">
-        <h1 className="m-0 text-display font-extrabold leading-tight text-ink">{t('shell.tabs.messages')}</h1>
-        <p className="m-0 mt-1 text-body text-ink-muted">{t('messages.subtitle')}</p>
-      </div>
+      <BackTitle title={t('shell.tabs.messages')} subtitle={t('messages.subtitle')} />
       {/* Монитор — столбец строк у левого края, 1024 (2026-12-13: 768 оставлял полэкрана пустым, плитки в ряд не подошли). */}
       <ul className="m-0 flex list-none flex-col gap-3 p-0 lg:max-w-5xl">
         {row('/questions', MessageCircleQuestion, t('shell.sections.questions'), counts.questions)}

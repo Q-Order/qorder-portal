@@ -1085,7 +1085,8 @@ describe('карточка товара', () => {
 
     // «Назад» — кружок на снимке, а не строчка над содержимым: большой палец
     // держит телефон за нижний край, а угол снимка он всё же достаёт.
-    expect(await screen.findByRole('button', { name: 'Назад' })).toBeInTheDocument();
+    // Вторая — строкой над карточкой, для монитора: стили показывают одну из двух.
+    expect(await screen.findAllByRole('button', { name: 'Назад' })).toHaveLength(2);
     // Сердечко на снимке и кнопка «В избранное» в панели покупки — как в макете.
     expect(screen.getAllByRole('button', { name: 'В избранное' })).toHaveLength(2);
   });
@@ -1100,7 +1101,7 @@ describe('карточка товара', () => {
       { route: '/catalog/item-1' },
     );
 
-    await userEvent.click(await screen.findByRole('button', { name: 'Назад' }));
+    await userEvent.click((await screen.findAllByRole('button', { name: 'Назад' }))[0]);
     expect(await screen.findByRole('heading', { name: 'Каталог' })).toBeInTheDocument();
   });
 

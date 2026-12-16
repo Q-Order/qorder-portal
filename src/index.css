@@ -1214,6 +1214,8 @@ select:not([multiple], [size], [class~='appearance-none']) {
       width: auto;
       min-width: 0;
       max-width: none;
+      /* Окна на телефоне — не ниже середины экрана: короткое внизу терялось (владелец, 2026-12-16). */
+      min-height: 50dvh;
       max-height: 85dvh;
       margin: 0;
       padding: 16px 16px calc(24px + env(safe-area-inset-bottom));

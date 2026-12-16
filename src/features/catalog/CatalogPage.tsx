@@ -42,7 +42,8 @@ import { CartAction, DealPrice, ItemBadges, ItemFacts, MARK_LOOK, dealOf, inMode
 import { useOrderMode } from '../cart/orderMode';
 import { isCounts, useShopChannel } from './OrderModeSwitch';
 import { ChosenChips, PhoneFilters, RubricPicture, SortButton, SortMenu } from './PhoneFilters';
-import { HOME } from '../../ui/sectionBack';
+import { useGoBack } from '../../ui/sectionBack';
+import { BackButton } from '../shell/SectionHead';
 import { SearchField } from '../shell/layouts/headerParts';
 import { PageHelp } from '../shell/HelpGuide';
 import { usePromotions } from '../promotions/usePromotions';
@@ -99,6 +100,7 @@ const GRID_COLUMNS: Record<number, string> = {
 export function CatalogPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goBack = useGoBack();
   /*
    * Где живёт поисковый запрос.
    *
@@ -449,8 +451,7 @@ export function CatalogPage() {
           <button
             type="button"
             aria-label={t('common.back')}
-            // Стрелка у имени раздела — всегда на «Главную» (решение владельца 2026-11-05).
-            onClick={() => navigate(HOME)}
+            onClick={goBack}
             className="flex size-9 shrink-0 cursor-pointer items-center justify-center rounded-[0.75rem] border-2 border-solid border-line bg-surface text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"
           >
             <ChevronLeft aria-hidden="true" className="size-5" />
@@ -604,6 +605,8 @@ export function CatalogPage() {
           «Оптом / В розницу» — в верхней панели; наличие и поля — в панели фильтров; быстрые отборы и рубрики — слева.
         */}
         <div className="flex flex-wrap items-center gap-2">
+          {/* До 1280 — без подписи: с ней названию не хватало места («Ката…»). */}
+          <BackButton className="mr-1.5 max-xl:w-11! max-xl:px-0! max-xl:[&>span]:hidden!" />
           {/* Нижний предел ширины: на kk кнопки длиннее, и без него заголовок сжимался до «К.», а не уступал им строку. */}
           <h1 className="mr-2 flex min-w-[14rem] flex-1 items-baseline gap-[0.3em] whitespace-nowrap text-display font-black tracking-[-0.02em] text-ink">
             {heading}

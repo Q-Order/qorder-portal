@@ -226,7 +226,7 @@ export function CartPanel({ active = true }: { active?: boolean }) {
           className={cn(
             // Телефон — нижний лист до 85% высоты с ручкой, как в макете
             // «Карточка товара (телефон)»: витрина остаётся видна над ним.
-            'qo-drawer fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] w-full flex-col outline-none rounded-t-[24px] border-t border-hairline bg-surface pt-3 shadow-float',
+            'qo-drawer fixed inset-x-0 bottom-0 z-50 flex max-h-[85dvh] min-h-[50dvh] w-full flex-col outline-none sm:min-h-0 rounded-t-[24px] border-t border-hairline bg-surface pt-3 shadow-float',
             // С `sm` — выдвижная панель справа во всю высоту.
             'sm:inset-y-3 sm:left-auto sm:right-3 sm:max-h-none sm:w-[28.75rem] sm:rounded-[var(--radius-gallery)] sm:border-t-0 sm:pt-0',
             expanded && 'inset-0 max-h-none rounded-none border-t-0 sm:inset-0 sm:w-full sm:rounded-none',

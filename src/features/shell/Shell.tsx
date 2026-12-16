@@ -64,7 +64,6 @@ import { Sheet } from '../../ui/Sheet';
 import { Skeleton } from '../../ui/Skeleton';
 import { closeSections, useSectionsOpen } from './sectionsDrawer';
 import { lazyPage, preloadWhenIdle } from '../../ui/lazyPage';
-import { useTrackTrail } from '../../ui/sectionBack';
 import { OpenShopsContext } from './openShops';
 import { InviteSupplierDialog } from '../referral/InviteSupplierDialog';
 
@@ -162,7 +161,6 @@ export function Shell() {
   const wide = useWideScreen();
   const location = useLocation();
   const navigation = useNavigationType();
-  useTrackTrail();
   const home = location.pathname === '/home';
   // Переход в раздел — с самого верха (решение владельца 2026-10-30): иначе новый раздел открывался
   // на высоте прошлого. Назад браузером (POP) не трогаем; смена фильтров в адресе — тот же раздел.

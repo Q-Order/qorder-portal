@@ -16,6 +16,7 @@ import { cn } from '../../ui/cn';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { dayMonth, money, shortDate } from '../../shared/format';
 import { Check, CheckCircle2, ChevronDown, ChevronLeft, ChevronRight, Clock, FileText, MessageCircle, PenLine, Store, User, Wallet, type IconComponent } from '../../ui/icons';
+import { useGoBack } from '../../ui/sectionBack';
 import { LOOKS, reasonOf } from '../notifications/NotificationsBell';
 import { ShopTile, useShops } from '../shell/Shops';
 import { SuppliersPage } from '../shell/SuppliersPage';
@@ -148,7 +149,7 @@ function HubBottom({ active, counts, go }: HubProps) {
           {count !== undefined && badge(count, t(`allShops.tabs.${key}`) + ': ' + count)}
         </button>
       ))}
-      <Link to="/profile" state={FROM_HUB} className={tab(false)}>
+      <Link to="/profile" className={tab(false)}>
         <User aria-hidden="true" className="size-6 text-platform" />
         {t('allShops.tabs.profile')}
       </Link>
@@ -197,7 +198,7 @@ function HubSide({ active, counts, go, shopCount, debts }: HubProps & { shopCoun
             <span className="min-w-0 flex-1 truncate">{t('allShops.backToShop', { name: current.name })}</span>
           </Link>
         )}
-        <Link to="/profile" state={FROM_HUB} className={item(false)}>
+        <Link to="/profile" className={item(false)}>
           <User aria-hidden="true" className="size-6 shrink-0 text-platform" />
           {t('allShops.tabs.profile')}
         </Link>
@@ -207,9 +208,6 @@ function HubSide({ active, counts, go, shopCount, debts }: HubProps & { shopCoun
 }
 
 /** Открыть дело: плашки гасятся в своём магазине, магазин выбирается, экран открывается. */
-/** Профиль, открытый отсюда, возвращает «Назад» в «Дела», а не на «Главную» магазина. */
-const FROM_HUB = { from: 'all-shops' };
-
 function useOpenInShop() {
   const { select } = useSupplier();
   const navigate = useNavigate();
@@ -253,15 +251,16 @@ function sumOf(items: { supplierId: string; amount?: number }[], shops: Shops): 
   return [...by].map(([currency, value]) => money(value, currency as PortalSupplierDto['currency'])).join(' + ');
 }
 
-/** Заголовок вложенного экрана: «Назад» — к сводке «Все магазины», а не на «Главную». */
+/** Заголовок вложенного экрана: «Назад» — к предыдущему шагу, без истории — к сводке «Все магазины». */
 function SubTitle({ title, subtitle }: { title: string; subtitle?: string }) {
   const { t } = useTranslation();
+  const goBack = useGoBack('/all-shops?view=tasks');
   return (
     <div className="flex items-center gap-3.5 pt-1">
-      <Link to="/all-shops?view=tasks" aria-label={t('common.back')} className={BACK}>
+      <button type="button" onClick={goBack} aria-label={t('common.back')} className={BACK}>
         <ChevronLeft aria-hidden="true" className="size-6" />
         <span aria-hidden="true" className="hidden lg:inline">{t('common.back')}</span>
-      </Link>
+      </button>
       <span className="flex min-w-0 flex-1 flex-col">
         <h1 className="m-0 text-title font-extrabold leading-tight text-ink lg:text-display">{title}</h1>
         {subtitle ? <span className="text-caption text-ink-muted">{subtitle}</span> : null}

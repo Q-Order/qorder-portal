@@ -2124,7 +2124,7 @@
       "s1": "Everything about the request: what you sent and what the seller offers.",
       "s2": "The seller suggested changes? Look and click “I agree”. Not suitable — “Cancel”.",
       "s3": "Need an invoice? Click “Download the invoice”.",
-      "s4": "Questions about a request are asked in the list: click “To all requests”, then the request and “Ask a question”.",
+      "s4": "Questions about a request are asked in the list: click “Requests” in the menu, then the request and “Ask a question”.",
       "f1": "Request",
       "f2": "I agree",
       "f3": "Invoice",
@@ -2139,7 +2139,7 @@
       "e3": "Accounting needs the invoice — click “Download the invoice” and send the file. Why: companies pay invoices from their bank account.",
       "d3": "Next: pay the invoice as agreed with the seller.",
       "r4": "The request list opens, and the request has an “Ask a question” button.",
-      "e4": "A question “Can I pick up on Saturday?” — click “To all requests”, open the request and “Ask a question”. Why: the question is tied to this request.",
+      "e4": "A question “Can I pick up on Saturday?” — click “Requests” in the menu, open the request and “Ask a question”. Why: the question is tied to this request.",
       "d4": "Next: the seller’s answer appears in the request.",
       "next": "Wait for “Ready for pickup” — then collect the order."
     },

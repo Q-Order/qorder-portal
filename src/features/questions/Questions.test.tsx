@@ -182,7 +182,7 @@ describe('вопросы продавцу', () => {
     expect(screen.getByTestId('message-m1')).toHaveTextContent('Цемент М400');
     expect(screen.getByRole('heading', { name: 'Цемент М400' })).toBeInTheDocument();
     expect(screen.getByText('ОБР-12')).toBeInTheDocument();
-    expect(screen.getByRole('link', { name: 'Назад' })).toHaveAttribute('href', '/questions');
+    expect(screen.getByRole('button', { name: 'Назад' })).toBeInTheDocument();
   });
 
   /** О чём спрашивали, узнаётся по снимку быстрее, чем по названию. */

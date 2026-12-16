@@ -4,6 +4,7 @@ import { useTranslation } from 'react-i18next';
 import { rules } from '../../api/rules.generated';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Check, ChevronRight, Phone, Send, Truck } from '../../ui/icons';
+import { useGoBack } from '../../ui/sectionBack';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { openCart } from './cartDrawer';
 import { LineThumb } from './LineThumb';
@@ -50,6 +51,7 @@ type Step = 1 | 2 | 3;
 export function CheckoutPage() {
   const { t } = useTranslation();
   const navigate = useNavigate();
+  const goBack = useGoBack('/catalog');
   const wide = useWideScreen();
   const checkout = useCheckout();
   const parts = useCartPart();
@@ -103,7 +105,7 @@ export function CheckoutPage() {
     ? <button type="button" aria-label={t('checkout.steps.back')} onClick={back_} className={BACK}>
         <ArrowLeft aria-hidden="true" className="size-5" />
       </button>
-    : <Link to="/catalog" aria-label={t('checkout.back')} className={BACK}><ArrowLeft aria-hidden="true" className="size-5" /></Link>;
+    : <button type="button" aria-label={t('common.back')} onClick={goBack} className={BACK}><ArrowLeft aria-hidden="true" className="size-5" /></button>;
 
   const delivery_ = <DeliveryBlock goodsTotal={goodsTotal} value={delivery} onChange={setDelivery} lines={loadersLines} />;
 

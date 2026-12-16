@@ -1,6 +1,6 @@
 import { useState, type ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
-import { Link, useLocation } from 'react-router-dom';
+import { Link } from 'react-router-dom';
 import { useQueryClient } from '@tanstack/react-query';
 import { useGetPortalProfile, useGetPortalSuppliers } from '../../api/generated';
 import { useAuth } from '../../auth/useAuth';
@@ -18,7 +18,7 @@ import { ALargeSmall, ChevronLeft, ChevronRight, Globe, LogOut, Moon, Plus, Shie
 import { useWideScreen } from '../../ui/useWideScreen';
 import { useLogoutConfirm } from '../shell/LogoutConfirm';
 import { BACK } from '../shell/SectionHead';
-import { HOME } from '../../ui/sectionBack';
+import { useGoBack } from '../../ui/sectionBack';
 import { useCurrentShop } from '../shell/Shops';
 import { InviteSupplierDialog } from '../referral/InviteSupplierDialog';
 import { InvitesPill } from '../shell/Invitations';
@@ -40,8 +40,7 @@ import { PhotoBlock } from './PhotoBlock';
 export function ProfilePage() {
   const { t } = useTranslation();
   const wide = useWideScreen();
-  const fromHub = (useLocation().state as { from?: string } | null)?.from === 'all-shops';
-  const back = fromHub ? '/all-shops' : HOME;
+  const goBack = useGoBack();
   const { phone } = useAuth();
   const profile = useGetPortalProfile();
   const name = profile.data?.status === 200 ? profile.data.data.customerName : undefined;
@@ -66,7 +65,7 @@ export function ProfilePage() {
   if (wide) {
     return (
       <div className="flex flex-col gap-4">
-        <BackTitle to={back} title={t('profile.pageTitle')} subtitle={[name, number].filter(Boolean).join(' · ') || undefined} />
+        <BackTitle title={t('profile.pageTitle')} subtitle={[name, number].filter(Boolean).join(' · ') || undefined} />
         <div className="grid grid-cols-[40rem_minmax(0,1fr)] items-start gap-5">
           <div className="flex flex-col gap-3.5">
             <PhotoBlock />
@@ -92,10 +91,9 @@ export function ProfilePage() {
   return (
     <div className="flex flex-col gap-2.5 pb-4">
       <div className="flex items-center gap-3.5 pt-1 pb-1">
-        {/* «Назад» на «Главную» магазина, а из «Все магазины» — обратно в «Дела» (просьба владельца 2026-11-07). */}
-        <Link to={back} aria-label={t('common.back')} className={BACK}>
+        <button type="button" onClick={goBack} aria-label={t('common.back')} className={BACK}>
           <ChevronLeft aria-hidden="true" className="size-6" />
-        </Link>
+        </button>
         <span className="flex min-w-0 flex-col">
           <h1 className="m-0 truncate text-title font-extrabold leading-tight text-ink">{name ?? t('profile.pageTitle')}</h1>
           {number ? <span className="text-body text-ink-muted">{number}</span> : null}

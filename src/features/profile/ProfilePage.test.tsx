@@ -40,17 +40,6 @@ describe('профиль по «Варианту Б»', () => {
     expect(await screen.findByText(/2 магазина/)).toBeInTheDocument();
   });
 
-  // «Назад» ведёт туда, откуда пришли: из «Все магазины» — в «Дела», из магазина — на «Главную».
-  it('«Назад» из «Все магазины» — в «Дела», иначе — на «Главную»', async () => {
-    stubFetch(profileRules([]));
-    const { unmount } = renderScreen(<ProfilePage />, { supplierId: 'supplier-1', route: { pathname: '/profile', state: { from: 'all-shops' } } });
-    expect(await screen.findByRole('link', { name: 'Назад' })).toHaveAttribute('href', '/all-shops');
-    unmount();
-
-    renderScreen(<ProfilePage />, { supplierId: 'supplier-1', route: '/profile' });
-    expect(await screen.findByRole('link', { name: 'Назад' })).toHaveAttribute('href', '/home');
-  });
-
   // Приглашение другого магазина видно у входа в «Мои магазины», не открывая окно.
   it('новое приглашение — плашкой у «Мои магазины»', async () => {
     stubFetch([

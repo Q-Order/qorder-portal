@@ -55,7 +55,8 @@ import { intlLocale } from '../../i18n';
 import { Button } from '../../ui/Button';
 import { Skeleton } from '../../ui/Skeleton';
 import { flyToCart } from '../../ui/flyToCart';
-import { useBackToSection } from '../../ui/sectionBack';
+import { useGoBack } from '../../ui/sectionBack';
+import { BackButton } from '../shell/SectionHead';
 import { cn } from '../../ui/cn';
 import { usePromotions } from '../promotions/usePromotions';
 
@@ -214,7 +215,8 @@ function ItemCard({ item }: { item: ShowcaseCardDto }) {
       */}
       {/* «Оптом / В розницу» — на уровне крошек, справа (просьба владельца 2026-11-20); на телефоне крошек нет — один переключатель. */}
       {/* На телефоне переключатель — в верхней полосе (2026-12-12), здесь он только с монитора. */}
-      <div className="flex items-center gap-4 max-md:hidden lg:-mb-5">
+      <div className="flex items-center gap-4 max-md:hidden lg:-mb-3">
+      <BackButton fallback="/catalog" />
       <nav aria-label={t('item.crumbs')} className="hidden min-w-0 flex-1 flex-wrap items-center gap-1.5 text-sm text-ink-muted md:flex">
         <Link to="/home" className="hover:text-ink">{t('home.title')}</Link>
         <span aria-hidden="true">›</span>
@@ -1851,14 +1853,14 @@ function SimilarCard({ entry: item }: { entry: ShowcaseItemDto }) {
 }
 
 /**
- * Возврат кружком поверх снимка — в раздел, из которого карточку открыли (каталог, избранное,
- * корзина, «Главная»), с тем же отбором и прокруткой; похожие товары по пути пропускаются.
+ * Возврат кружком поверх снимка — туда, откуда карточку открыли (каталог, избранное,
+ * корзина, «Главная», другой товар), с тем же отбором.
  * Открытая по присланному адресу карточка истории не имеет — тогда в каталог.
  */
 function BackCircle() {
   const { t } = useTranslation();
 
-  const back = useBackToSection();
+  const back = useGoBack('/catalog');
 
   return (
     <button
@@ -1870,7 +1872,7 @@ function BackCircle() {
         'bg-surface/85 text-ink backdrop-blur',
         'transition-all duration-300 active:scale-95',
         'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand',
-        // На мониторе путь обратно стоит строкой над карточкой.
+        // На мониторе «Назад» стоит строкой над карточкой, у крошек.
         'md:hidden',
       )}
     >
