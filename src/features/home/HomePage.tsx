@@ -8,12 +8,12 @@ import {
 } from '../../api/generated';
 import { dayMonth, money } from '../../shared/format';
 import { cn } from '../../ui/cn';
-import { ChevronDown, ChevronRight, Clock, LayoutGrid, LogOut, Package, PenLine, Store, Truck, User, Wallet, type IconComponent } from '../../ui/icons';
+import { ChevronDown, ChevronRight, Clock, LogOut, Package, PenLine, Store, Truck, User, Wallet, type IconComponent } from '../../ui/icons';
 import { answerText, kindOf } from '../orders/myOrdersModel';
 import { useLogoutConfirm } from '../shell/LogoutConfirm';
 import { openSections } from '../shell/sectionsDrawer';
 import { useMyPhoto } from '../profile/PhotoBlock';
-import { HomeShowcase, TileAsk, TileOrders, TileRepeat } from './homeIcons';
+import { HomeMore, HomeShowcase, TileAsk, TileOrders, TileRepeat } from './homeIcons';
 import { useAllShops } from '../allShops/useAllShops';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
 
@@ -86,7 +86,7 @@ export function HomePage() {
         Мелкие значки «Главной» — все 20 px: у Phosphor линия — доля рисунка (просьба владельца 2026-11-15).
       */}
       <div className="grid grid-cols-2 gap-2.5 lg:gap-4">
-        {/* «Все магазины» — значком магазина, а не сеткой: сетка — у «Все разделы» рядом.
+        {/* «Все магазины» — значком магазина; три полоски — у «Все разделы» рядом.
             Число дел на телефоне — в углу, как у «Мои заявки»: в строке оно переносило подпись на две строки. */}
         <Link to="/all-shops" className={cn('relative', NAV_CARD)}>
           <Store aria-hidden="true" className="size-5 shrink-0 text-shop-ink" />
@@ -98,7 +98,7 @@ export function HomePage() {
         </Link>
         {/* Не страница, а панель справа (просьба владельца 2026-12-13). */}
         <button type="button" onClick={openSections} aria-haspopup="dialog" className={cn(NAV_CARD, 'text-left')}>
-          <LayoutGrid aria-hidden="true" className="size-5 shrink-0 text-shop-ink" />
+          <HomeMore aria-hidden="true" className="size-5 shrink-0 text-shop-ink" />
           <b className="min-w-0 flex-1 text-body font-extrabold leading-tight lg:text-lead">{t('home.allSections')}</b>
           <ChevronRight aria-hidden="true" className="size-5 shrink-0 max-lg:hidden" />
         </button>
