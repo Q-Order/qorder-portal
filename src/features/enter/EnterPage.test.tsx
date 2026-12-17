@@ -17,6 +17,6 @@ describe('одноразовая ссылка входа /enter/{токен} (pi
 
     expect(screen.getByRole('status')).toBeInTheDocument();
     expect(signinRedirect).toHaveBeenCalledTimes(1);
-    expect(signinRedirect).toHaveBeenCalledWith(expect.objectContaining({ login_hint: 'once:abc123' }));
+    expect(signinRedirect).toHaveBeenCalledWith(expect.objectContaining({ login_hint: 'once:abc123', redirectMethod: 'replace' }));
   });
 });

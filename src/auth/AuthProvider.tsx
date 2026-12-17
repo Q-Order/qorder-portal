@@ -106,6 +106,8 @@ export function AuthProvider({ children }: AuthProviderProps) {
     startRedirect(async () =>
       userManager.signinRedirect({
         state: { returnTo },
+        // Заменой записи: иначе под открытой страницей оставалась она же до входа, и «Назад» показывал её ещё раз.
+        redirectMethod: 'replace',
         login_hint: await lastLogin(),
         // Форма входа — на языке кабинета, а не на языке телефона.
         ui_locales: currentLanguage(),

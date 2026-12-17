@@ -20,6 +20,8 @@ export function EnterPage() {
     setFailed(false);
     void getUserManager().signinRedirect({
       state: { returnTo: DEFAULT_RETURN_TO },
+      // Ссылка одноразовая: «Назад» не должен открывать её второй раз.
+      redirectMethod: 'replace',
       login_hint: `once:${token}`,
       ui_locales: currentLanguage(),
     }).catch(() => setFailed(true));

@@ -30,8 +30,15 @@ export function CallbackPage() {
         markSigninCompleted();
         navigate(returnTo || DEFAULT_RETURN_TO, { replace: true });
       })
-      .catch(() => setFailed(true));
-  }, [navigate]);
+      .catch(() => {
+        // «Назад» после входа паролем: форма входа осталась в истории и вернула сюда с уже использованным кодом.
+        // Это не сбой — отступаем ещё на шаг. Позади ничего нет (ссылка в новой вкладке) — входим заново.
+        const [visit] = (performance.getEntriesByType?.('navigation') ?? []) as PerformanceNavigationTiming[];
+        if (visit?.type !== 'back_forward') { setFailed(true); return; }
+        window.history.back();
+        window.setTimeout(login, 1000);
+      });
+  }, [navigate, login]);
 
   if (failed) {
     return (
