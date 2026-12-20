@@ -12,11 +12,10 @@ import { useWideScreen } from '../../ui/useWideScreen';
  * Прайс-лист файлом (R-08): открытый раздел или вся витрина, с ценами этого клиента на сегодня.
  * Его пересылают закупщику и печатают — поэтому PDF и Excel, а не экран.
  *
- * На мониторе — выпадающим меню «Прайс-лист ▾» (просьба владельца 2026-11-05): в нём пояснение,
- * за что указана цена (`note`), и две ссылки для скачивания со значками.
+ * На мониторе — выпадающим меню «Прайс-лист ▾» (просьба владельца 2026-11-05): две ссылки для скачивания со значками.
  * На телефоне (`compact`) — только значок рядом с кнопкой порядка, меню то же.
  */
-export function PriceListDownload({ categoryId, note, compact = false }: { categoryId?: string; note?: string; compact?: boolean }) {
+export function PriceListDownload({ categoryId, compact = false }: { categoryId?: string; compact?: boolean }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   const [busy, setBusy] = useState<DownloadPortalPriceListFormat | null>(null);
@@ -71,13 +70,11 @@ export function PriceListDownload({ categoryId, note, compact = false }: { categ
         <ChevronDown aria-hidden="true" className={cn('size-4 transition-transform duration-200', open && 'rotate-180')} />
       </button>
       )}
-      <PopMenu open={open} onOpenChange={setOpen} title={t('catalog.priceList.title')}
-        className={cn('absolute right-0 top-[calc(100%+0.5rem)] z-30 w-80 max-w-[calc(100vw-2rem)] origin-top-right',
+      <PopMenu open={open} onOpenChange={setOpen} title={t('catalog.priceList.button')}
+        className={cn('absolute right-0 top-[calc(100%+0.5rem)] z-30 w-max min-w-44 max-w-[calc(100vw-2rem)] origin-top-right',
           'animate-[qo-menu-in_160ms_cubic-bezier(0.22,0.61,0.36,1)]')}>
-        {/* В шторке название — её заголовок. */}
-        {wide ? <p className="m-0 px-1 text-body font-extrabold text-ink">{t('catalog.priceList.title')}</p> : null}
-        {note ? <p className="m-0 mt-1 px-1 text-caption leading-snug text-ink-muted">{note}</p> : null}
-        <div className="mt-2 flex flex-col gap-0.5">
+        {/* Только две ссылки, без заголовка и пояснений (просьба владельца 2026-12-19). */}
+        <div className="flex flex-col gap-0.5">
           {item('pdf', t('catalog.priceList.pdf'), 'PDF', 'bg-sale-soft text-sale-ink', 'bg-sale')}
           {item('xlsx', t('catalog.priceList.excel'), 'XLS', 'bg-ok-soft text-shop-ink', 'bg-shop')}
         </div>

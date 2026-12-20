@@ -81,6 +81,7 @@ const PromotionsPage = lazyPage(() => import('../promotions/PromotionsPage').the
 const MyOrdersPage = lazyPage(() => import('../orders/MyOrdersPage').then((module) => module.MyOrdersPage));
 const OrderPage = lazyPage(() => import('../orders/OrderPage').then((module) => module.OrderPage));
 const QuestionsPage = lazyPage(() => import('../questions/QuestionsPage').then((module) => module.QuestionsPage));
+const SupportPage = lazyPage(() => import('../support/SupportPage').then((module) => module.SupportPage));
 const MyReviewsPage = lazyPage(() => import('../reviews/MyReviewsPage').then((module) => module.MyReviewsPage));
 const MorePage = lazyPage(() => import('./MorePage').then((module) => module.MorePage));
 const SuppliersPage = lazyPage(() => import('./SuppliersPage').then((module) => module.SuppliersPage));
@@ -421,6 +422,8 @@ export function Shell() {
                 <Route path="/orders/:id" element={<RequireSupplier><OrderPage /></RequireSupplier>} />
                 <Route path="/templates" element={<RequireSupplier><TemplatesPage /></RequireSupplier>} />
                 <Route path="/questions" element={<RequireSupplier><QuestionsPage /></RequireSupplier>} />
+                <Route path="/support" element={<RequireSupplier><SupportPage /></RequireSupplier>} />
+                <Route path="/support/:ticketId" element={<RequireSupplier><SupportPage /></RequireSupplier>} />
                 <Route path="/questions/:threadId" element={<RequireSupplier><QuestionsPage /></RequireSupplier>} />
                 <Route path="/reviews" element={<RequireSupplier><MyReviewsPage /></RequireSupplier>} />
                 <Route path="/debt" element={<RequireSupplier><DebtPage /></RequireSupplier>} />

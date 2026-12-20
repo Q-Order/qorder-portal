@@ -2,12 +2,13 @@ import type { ReactNode } from 'react';
 import { useTranslation } from 'react-i18next';
 import { InvitesPill } from './Invitations';
 import { Link } from 'react-router-dom';
-import { useGetPortalDebt } from '../../api/generated';
+import { useGetPortalDebt, useGetPortalNotifications } from '../../api/generated';
+import { messageCounts } from './messageCounts';
 import { money } from '../../shared/format';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
 import { useLogoutConfirm } from './LogoutConfirm';
 import {
-  Bell, ChevronRight, CircleHelp, ClipboardList, Heart, LayoutTemplate, LogOut, MessageCircle, Plus, Star, Store, Tag,
+  Bell, ChevronRight, CircleHelp, ClipboardList, Heart, Info, LayoutTemplate, LogOut, MessageCircle, Plus, Star, Store, Tag,
   Truck, User, Wallet, type IconComponent,
 } from '../../ui/icons';
 import { BackTitle } from '../../ui/BackTitle';
@@ -80,6 +81,8 @@ export function MorePage({ others, onInvite, extras, inSheet = false }: {
   const shop = useCurrentShop();
   const currency = useSupplierCurrency();
   const { sections } = useMainSections(true);
+  const notifications = useGetPortalNotifications();
+  const supportAnswers = messageCounts(notifications.data?.status === 200 ? notifications.data.data : []).support;
   const promotionsOn = sections.some((section) => section.path === '/promotions');
   const debt = useGetPortalDebt();
   const owed = debt.data?.status === 200 && debt.data.data.orders.length > 0 ? debt.data.data.debt : undefined;
@@ -139,6 +142,12 @@ export function MorePage({ others, onInvite, extras, inSheet = false }: {
           </li>
         )}
         <Entry to="/delivery" icon={Truck} label={t('shell.sections.delivery')} hint={t('more.rows.delivery')} />
+      </Group>
+
+      {/* Техническая поддержка — своим разделом, не в «Сообщениях»: это не разговор с продавцом (владелец 2026-12-19). */}
+      <Group title={t('more.groups.help')}>
+        <Entry to="/support" icon={Info} label={t('support.title')} hint={t('more.rows.support')}
+          badge={supportAnswers > 0 ? <span role="img" aria-label={t('support.newAnswer')} className="size-3 rounded-full bg-sale" /> : undefined} />
       </Group>
 
       <Group title={t('more.groups.me')}>

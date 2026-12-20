@@ -83,7 +83,7 @@ export function OrderStatement() {
   return (
     <section aria-labelledby={`${formId}-title`} data-testid="order-statement"
       className="flex flex-col gap-3 rounded-[var(--radius-card)] bg-surface p-4">
-      <h2 id={`${formId}-title`} className="m-0 text-base font-bold text-ink">{t('orders.statement.title')}</h2>
+      <h2 id={`${formId}-title`} className="m-0 text-title font-bold text-ink">{t('orders.statement.title')}</h2>
       {fields}
     </section>
   );

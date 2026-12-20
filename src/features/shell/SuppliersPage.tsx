@@ -5,7 +5,8 @@ import { BackTitle } from '../../ui/BackTitle';
 import { InvitesSection } from './Invitations';
 import { cn } from '../../ui/cn';
 import { hoursNow } from './shopHours';
-import { ShopTile, useShops } from './Shops';
+import { ShopTile, shopNews, useShops } from './Shops';
+import { useShopSplit } from '../allShops/useAllShops';
 import { ShopActions } from './ShopActions';
 import { useShopMemory } from '../../supplier/shopMemory';
 
@@ -26,6 +27,7 @@ export function SuppliersPage({ onSwitch, onInvite, back = true }: {
 }) {
   const { t } = useTranslation();
   const { list, supplierId, unreadOf } = useShops();
+  const splitOf = useShopSplit();
   const [query, setQuery] = useState('');
   const [openOnly, setOpenOnly] = useState(false);
 
@@ -58,7 +60,7 @@ export function SuppliersPage({ onSwitch, onInvite, back = true }: {
 
   const card = ({ supplier, now }: (typeof rows)[number]) => {
     const current = supplier.supplierId === supplierId;
-    const unread = unreadOf(supplier.supplierId);
+    const news = shopNews(t, unreadOf(supplier.supplierId), splitOf(supplier.supplierId));
     const lines = supplier.cartLines ?? 0;
     const isPinned = pinned.includes(supplier.supplierId);
     return (
@@ -78,10 +80,10 @@ export function SuppliersPage({ onSwitch, onInvite, back = true }: {
             </b>
             {supplier.tagline ? <span className="truncate text-caption text-ink-muted">{supplier.tagline}</span> : null}
             {now ? <span className={cn('text-caption font-bold', now.open ? 'text-ok-ink' : 'text-hit-ink')}>{now.short}</span> : null}
-            {(current || unread > 0 || lines > 0) && (
+            {(current || news || lines > 0) && (
               <span className="mt-0.5 flex flex-wrap gap-1">
                 {current ? <span className={PILL + ' bg-ok-soft text-ok-ink'}>{t('shops.here')}</span> : null}
-                {unread > 0 ? <span className={PILL + ' bg-sale text-on-sale'}>{t('shops.news', { count: unread })}</span> : null}
+                {news ? <span className={PILL + ' bg-sale text-on-sale'}>{news}</span> : null}
                 {lines > 0 ? <span className={PILL + ' bg-hit-soft text-hit-ink'}>{t('shops.inCart', { count: lines })}</span> : null}
               </span>
             )}

@@ -93,7 +93,7 @@ export function Sheet({
         <div className="flex min-h-0 flex-1 flex-col overflow-y-auto px-4 pb-[calc(1rem+env(safe-area-inset-bottom))] pt-1">
           {/* × и в шторке: жест не всякий найдёт, а экранному диктору закрыть её больше нечем. */}
           <div className="mb-3 flex items-center justify-between gap-3">
-            <Dialog.Title className="text-base font-semibold text-ink">{title}</Dialog.Title>
+            <Dialog.Title className="text-title font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Close aria-label={t('sheet.close')}
               className="-mr-2 flex size-11 shrink-0 cursor-pointer items-center justify-center rounded-full border-0 bg-sunk text-ink-muted hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
               <X aria-hidden="true" className="size-5" />
@@ -121,7 +121,7 @@ export function Sheet({
         >
           {/* Сюда попадает только монитор (на телефоне любой лист — шторка выше): крестик — всегда. */}
           <div className="mb-3 flex items-start justify-between gap-3">
-            <Dialog.Title className="text-base font-semibold text-ink">{title}</Dialog.Title>
+            <Dialog.Title className="text-title font-semibold text-ink">{title}</Dialog.Title>
             <Dialog.Close
               aria-label={t('sheet.close')}
               className="-mr-2 -mt-2 flex size-10 shrink-0 items-center justify-center rounded-[var(--radius-control)] text-ink-muted hover:bg-sunk hover:text-ink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent"

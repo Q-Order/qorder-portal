@@ -152,16 +152,17 @@ export function MessageComposer({ threadId, card = false, itemName }: {
         />
         <PickedPhotos photos={photos} />
         {failed && <p role="alert" className="m-0 text-sm text-gone">{t('questions.messageFailed')}</p>}
-        <div className="flex flex-wrap items-center justify-between gap-2 max-lg:justify-end">
+        {/* Скрепка — рядом с «Отправить», одной строкой (на телефоне кнопка занимает остаток ряда). */}
+        <div className="flex items-center justify-end gap-2">
           {/* Про Enter — только там, где есть клавиатура. */}
-          <span className="text-xs text-ink-subtle max-lg:hidden">{t('questions.enterHint')}</span>
+          <span className="mr-auto text-xs text-ink-subtle max-lg:hidden">{t('questions.enterHint')}</span>
           <PhotoPicker photos={photos} />
           <button
             type="button"
             disabled={text.trim().length === 0 || pending}
             onClick={send}
             className={cn(
-              'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-0 bg-accent px-5 max-lg:w-full',
+              'inline-flex h-11 cursor-pointer items-center justify-center gap-2 rounded-[var(--radius-control)] border-0 bg-accent px-5 max-lg:h-12 max-lg:flex-1',
               'text-base font-bold text-on-accent transition-all duration-200 hover:bg-accent-hover active:scale-[0.98]',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-brand disabled:cursor-default disabled:opacity-40',
             )}

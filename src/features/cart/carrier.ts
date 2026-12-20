@@ -15,9 +15,14 @@ export function terminalAllowed(method: Method | undefined, carrier: Carrier | u
   return !!method?.intercity && !!carrier?.terminalAddress;
 }
 
-/** Клиент выбрал своего перевозчика («Другой…»); имя может быть ещё не вписано. */
+/** Перевозчика указывает клиент (настройка продавца): списка нет, клиент пишет сам, как и через кого получит товар. */
+export function clientNamesCarrier(method: Method | undefined): boolean {
+  return !!method?.allowOwnCarrier && !method.pickup && (method.carriers ?? []).length === 0;
+}
+
+/** Клиент выбрал своего перевозчика («Другой…») или пишет его сам; имя может быть ещё не вписано. */
 export function ownCarrierChosen(method: Method | undefined, value: SubmitOrderDelivery | undefined): boolean {
-  return !!method?.allowOwnCarrier && value?.ownCarrier !== undefined;
+  return clientNamesCarrier(method) || (!!method?.allowOwnCarrier && value?.ownCarrier !== undefined);
 }
 
 /**

@@ -290,6 +290,14 @@ describe('мои заявки', () => {
     expect(within(card('1045')).getByText('Барахолка «Кенжехан-2» · ряд 4 · 7:00–17:00')).toBeInTheDocument();
   });
 
+  it('выписанный счёт скачивается прямо из списка; пока не выписан — кнопки нет', async () => {
+    openOrders([{ ...accepted, invoiceAvailable: true }, atSupplier]);
+    await screen.findAllByTestId('order-row');
+
+    expect(within(card('1040')).getByRole('button', { name: /Скачать счёт/ })).toBeInTheDocument();
+    expect(within(card('1043')).queryByRole('button', { name: /Скачать счёт/ })).not.toBeInTheDocument();
+  });
+
   it('точка самовывоза видна, пока заявка у продавца, и не видна у закрытой', async () => {
     const point = { name: 'Магазин на Абая', address: 'пр. Абая, 10', workingHours: 'Пн–Пт' };
     openOrders([{ ...accepted, pickup: true, pickupPoint: point }, { ...closed, pickup: true, pickupPoint: point }]);

@@ -1,7 +1,7 @@
 import { useTranslation } from 'react-i18next';
 import type { DeliveryOptionsDto, SubmitOrderDelivery } from '../../api/generated';
 import { rules } from '../../api/rules.generated';
-import { chosenCarrier, ownCarrierChosen, terminalAllowed } from './carrier';
+import { chosenCarrier, clientNamesCarrier, ownCarrierChosen, terminalAllowed } from './carrier';
 
 /** Значение списка «Другой перевозчик». */
 const OWN = '__own__';
@@ -20,6 +20,18 @@ export function CarrierChoice({ method, value, onChange, fieldClass }: {
 }) {
   const { t } = useTranslation();
   const carriers = method.carriers ?? [];
+  if (clientNamesCarrier(method)) {
+    // Своих перевозчиков у продавца нет — клиент пишет сам, как и через кого получит товар.
+    return (
+      <label data-testid="client-carrier" className="flex min-w-0 flex-col gap-1">
+        <span className="text-xs text-ink-subtle">{t('checkout.delivery.clientCarrier')}</span>
+        <textarea rows={3} value={value.ownCarrier ?? ''} maxLength={rules.SubmitOrderDelivery.ownCarrier.maxLength}
+          className={fieldClass} placeholder={t('checkout.delivery.clientCarrierPlaceholder')}
+          onChange={(event) => onChange({ ...value, carrierId: undefined, deliverTo: undefined, ownCarrier: event.currentTarget.value })} />
+        <span className="text-xs text-ink-subtle">{t('checkout.delivery.ownCarrierPays')}</span>
+      </label>
+    );
+  }
   if (carriers.length === 0) return null;
   const carrier = chosenCarrier(method, value);
   const own = ownCarrierChosen(method, value);

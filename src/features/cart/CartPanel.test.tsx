@@ -41,7 +41,7 @@ describe('корзина на телефоне — нижний лист', () =>
     const handle = within(sheet).getByTestId('sheet-handle');
     expect(handle).toHaveAccessibleName('Потяните или нажмите, чтобы изменить высоту');
     const title = within(sheet).getByRole('heading', { name: 'Корзина' });
-    expect(title).toHaveClass('text-base', 'sm:text-display');
+    expect(title).toHaveClass('text-title');
     expect(await within(sheet).findByText('Цемент М400')).toBeInTheDocument();
     // «Во весь экран» на телефоне — верхняя высота шторки.
     expect(within(sheet).queryByRole('button', { name: 'Развернуть на весь экран' })).not.toBeInTheDocument();

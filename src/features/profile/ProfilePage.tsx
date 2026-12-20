@@ -14,7 +14,7 @@ import { Switch } from '../../ui/Switch';
 import { BackTitle } from '../../ui/BackTitle';
 import { cn } from '../../ui/cn';
 import { SlidePill } from '../../ui/SlidePill';
-import { ALargeSmall, ChevronLeft, ChevronRight, Globe, LogOut, Moon, Plus, ShieldCheck, Store } from '../../ui/icons';
+import { ALargeSmall, ChevronLeft, ChevronRight, Globe, Info, LogOut, Moon, Plus, ShieldCheck, Store } from '../../ui/icons';
 import { useWideScreen } from '../../ui/useWideScreen';
 import { useLogoutConfirm } from '../shell/LogoutConfirm';
 import { BACK } from '../shell/SectionHead';
@@ -171,6 +171,10 @@ function ShopsCard() {
       <div className="overflow-hidden rounded-[var(--radius-card)] border-2 border-solid border-hairline bg-surface">
         <Link to="/shops" className={ROW}>
           <RowBody icon={<Store className="size-6" />} label={t('more.myShops')} hint={hint || undefined} note={<InvitesPill />} />
+        </Link>
+        {/* Техническая поддержка — и из профиля (владелец 2026-12-19), не только из «Ещё». */}
+        <Link to="/support" className={cn(ROW, 'border-0 border-t-2 border-solid border-hairline')}>
+          <RowBody icon={<Info className="size-6" />} label={t('support.title')} hint={t('more.rows.support')} />
         </Link>
         {staff ? null : (
           <button type="button" onClick={() => setInviting(true)} className={cn(ROW, 'border-0 border-t-2 border-solid border-hairline')}>

@@ -2,6 +2,7 @@ import { useGetPortalCatalogCounts, useGetPortalPromotions } from '../../api/gen
 import { useOrderMode } from '../cart/orderMode';
 import type { SaleMode } from '../cart/ModeSwitch';
 import { isCounts } from '../catalog/OrderModeSwitch';
+import { useSupplier } from '../../supplier/useSupplier';
 
 /**
  * Чьи акции видит клиент: у опта и розницы свои распродажа, скидка за объём и на первую заявку
@@ -11,7 +12,8 @@ import { isCounts } from '../catalog/OrderModeSwitch';
 export function usePromoMode(enabled = true): SaleMode {
   const [orderMode] = useOrderMode();
   // Тот же ключ, что у переключателя способа (`useShopChannel`), — один запрос.
-  const counts = useGetPortalCatalogCounts({ presence: 'ALL' }, { query: { enabled } });
+  const { supplierId } = useSupplier();
+  const counts = useGetPortalCatalogCounts({ presence: 'ALL' }, { query: { enabled: enabled && supplierId !== null } });
   const shop = counts.data?.status === 200 && isCounts(counts.data.data) ? counts.data.data : undefined;
   if (!shop) return orderMode;
   const wholesale = (shop.wholesale ?? 0) + (shop.both ?? 0);

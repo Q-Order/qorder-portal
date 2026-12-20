@@ -132,6 +132,20 @@ describe('уведомления кабинета', () => {
     await waitFor(() => expect(calls.some((call) => call.url.includes('/notifications/read-all'))).toBe(true));
   });
 
+  it('экран «Уведомлений»: ответ на вопрос не показывает и «прочитать всё» его не гасит', async () => {
+    const QUESTION = { id: 'q1', kind: 'QUESTION_ANSWERED', draftId: 'd9', createdAt: '2026-11-03T10:00:00Z' };
+    const { calls } = stubFetch([
+      get('/api/portal/notifications', [RENEGOTIATION, QUESTION]),
+      method('POST', `/api/portal/notifications/${RENEGOTIATION.id}/read`, undefined, 204),
+    ]);
+
+    renderScreen(<NotificationsPage />);
+    await userEvent.click(await screen.findByRole('button', { name: 'Отметить все прочитанными' }));
+
+    await waitFor(() => expect(calls.some((call) => call.url.includes(`/notifications/${RENEGOTIATION.id}/read`))).toBe(true));
+    expect(calls.some((call) => call.url.includes('/notifications/q1/read') || call.url.includes('/read-all'))).toBe(false);
+  });
+
   it('раздел «Уведомления»: новые, прочитанные и архив', async () => {
     const { calls } = stubFetch([
       get('/api/portal/notifications/history', [ANSWERED]),

@@ -45,7 +45,8 @@ interface DeliveryBlockProps {
 
 /** Есть ли у способа второй экран — грузчики или перевозчик. */
 export function hasDeliveryExtras(method: DeliveryOptionsDto['methods'][number] | undefined): boolean {
-  return !!method && !method.pickup && (!!method.loaders || (method.carriers ?? []).length > 0);
+  return !!method && !method.pickup && (!!method.loaders || (method.carriers ?? []).length > 0
+    || !!method.allowOwnCarrier || (method.transportModes ?? []).length > 0);
 }
 
 /** Привезут или заберёт сам — первое решение, а не один из способов в списке. */
@@ -184,6 +185,7 @@ export function DeliveryBlock({ goodsTotal, value, onChange, lines = [], part = 
     if (way !== 'DELIVERY' || !hasDeliveryExtras(method)) return null;
     return (
       <Card className="flex flex-col gap-4 p-4" data-testid="delivery-extras">
+        {method && <TransportModeChoice method={method} value={value} onChange={onChange} />}
         {method && <CarrierChoice method={method} value={value} onChange={onChange} fieldClass={FIELD} />}
         {method?.loaders && (
           <LoadersChoice loaders={method.loaders} value={value} lines={lines} askFloor={!method.requiresFloor} onChange={onChange} />
@@ -266,7 +268,10 @@ export function DeliveryBlock({ goodsTotal, value, onChange, lines = [], part = 
           )}
 
           {extras && way === 'DELIVERY' && method && (
-            <CarrierChoice method={method} value={value} onChange={onChange} fieldClass={FIELD} />
+            <>
+              <TransportModeChoice method={method} value={value} onChange={onChange} />
+              <CarrierChoice method={method} value={value} onChange={onChange} fieldClass={FIELD} />
+            </>
           )}
 
           {way === 'PICKUP' && options.pickupPoints.length > 0 && (
@@ -570,6 +575,26 @@ function Choice({
       />
       <span>{children}</span>
     </label>
+  );
+}
+
+/** Способ доставки — Авиа, ЖД, Казпочта, Фура, Такси: из отмеченных продавцом у способа. */
+function TransportModeChoice({ method, value, onChange }: {
+  method: DeliveryOptionsDto['methods'][number];
+  value: SubmitOrderDelivery;
+  onChange: (next: SubmitOrderDelivery) => void;
+}) {
+  const { t } = useTranslation();
+  const modes = method.transportModes ?? [];
+  if (modes.length === 0) return null;
+  return (
+    <ChipChoice
+      legend={t('checkout.delivery.transportMode')}
+      name="transport-mode"
+      value={value.transportMode}
+      options={modes.map((mode) => ({ value: mode, label: t(`checkout.delivery.mode.${mode}`) }))}
+      onChange={(mode) => onChange({ ...value, transportMode: mode as SubmitOrderDelivery['transportMode'] })}
+    />
   );
 }
 

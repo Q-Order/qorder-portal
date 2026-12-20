@@ -228,7 +228,7 @@ function Steps({ current, wide = false }: { current: Step; wide?: boolean }) {
             className={cn(
               'flex h-10 items-center justify-center gap-1 rounded-xl text-caption font-extrabold leading-tight',
               // Телефон: три шага делят ширину поровну и не вылезают за экран (на 390 точках «Отправить» обрезался).
-              wide ? 'whitespace-nowrap px-3' : 'min-w-0 flex-1 px-1 text-center text-2xs',
+              wide ? 'whitespace-nowrap px-3' : 'min-w-0 flex-1 px-1 text-center',
               done ? 'bg-shop text-on-shop' : n === current ? 'bg-hit-soft text-hit-ink' : 'bg-sunk text-ink-faint',
             )}>
             {/* Без номеров шагов (просьба владельца 2026-12-11): пройденный — галочка, остальные — только слово. */}

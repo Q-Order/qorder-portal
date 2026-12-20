@@ -5,7 +5,7 @@ import { LoadFailed } from '../../ui/LoadFailed';
 import type { TFunction } from 'i18next';
 import { Link } from 'react-router-dom';
 import { Bell, Check, FileText, MessageCircle, PenLine, ShoppingCart, Sparkles, Tag, Truck, type IconComponent } from '../../ui/icons';
-import { useQueryClient, type QueryClient } from '@tanstack/react-query';
+import { useMutation, useQueryClient, type QueryClient } from '@tanstack/react-query';
 import { PUSH_RECEIVED_EVENT } from '../../shared/webview/bridge';
 import {
   getGetPortalNotificationsQueryKey,
@@ -15,6 +15,7 @@ import {
   useGetPortalNotifications,
   useGetPortalReadNotifications,
   useReadAllPortalNotifications,
+  readPortalNotification,
   useReadPortalNotification,
   type PortalNotificationDto,
 } from '../../api/generated';
@@ -22,6 +23,7 @@ import { Sheet } from '../../ui/Sheet';
 import { cn } from '../../ui/cn';
 import { SlidePill } from '../../ui/SlidePill';
 import { shortDate } from '../../shared/format';
+import { hasOwnSection } from '../shell/messageCounts';
 
 /**
  * Поводы, о которых кабинет сообщает клиенту.
@@ -42,6 +44,7 @@ const KNOWN_REASONS = [
   'QUESTION_ANSWERED',
   'ORDER_ANSWERED',
   'REVIEW_ANSWERED',
+  'SUPPORT_ANSWERED',
   'TRANSPORT_RECEIPT_SENT',
   'TRANSPORT_PAYMENT_REJECTED',
   'INVOICE_SENT',
@@ -109,6 +112,8 @@ export function destinationOf(kind: string, draftId: string): string {
   if (kind === 'BACK_IN_STOCK') return `/catalog/${draftId}`;
   // Ответ продавца — в свою ветку (draftId — id ветки); без него — к списку вопросов.
   if (kind === 'QUESTION_ANSWERED') return draftId ? `/questions/${draftId}` : '/questions';
+  // Ответ поддержки Q-Order — в переписку обращения (draftId — id обращения).
+  if (kind === 'SUPPORT_ANSWERED') return draftId ? `/support/${draftId}` : '/support';
   // Ответ на отзыв — в «Мои отзывы»: открыв их, клиент его и прочитал.
   if (kind === 'REVIEW_ANSWERED') return '/reviews';
   // Новый менеджер ведёт те же заказы — к ним.
@@ -227,12 +232,22 @@ function refreshNotifications(queryClient: QueryClient) {
 }
 
 /** «Отметить все прочитанными» — над списком непрочитанного (окно колокольчика и вкладка «Новые»). */
-function ReadAllButton() {
+/**
+ * «Отметить все прочитанными». С `ids` — только эти: экран «Уведомлений» не показывает ответы на вопросы,
+ * отзывы и поддержку, и гасить их невидимо нельзя — у них свои разделы со своими числами.
+ */
+function ReadAllButton({ ids }: { ids?: string[] }) {
   const { t } = useTranslation();
   const queryClient = useQueryClient();
   const readAll = useReadAllPortalNotifications({ mutation: { onSuccess: () => refreshNotifications(queryClient) } });
+  // ponytail: по запросу на уведомление — сервер не умеет «прочитать эти»; при сотнях — метод на список id.
+  const readSome = useMutation({
+    mutationFn: (list: string[]) => Promise.all(list.map((id) => readPortalNotification(id))),
+    onSettled: () => refreshNotifications(queryClient),
+  });
+  const pending = readAll.isPending || readSome.isPending;
   return (
-    <button type="button" disabled={readAll.isPending} onClick={() => readAll.mutate()}
+    <button type="button" disabled={pending} onClick={() => (ids ? readSome.mutate(ids) : readAll.mutate())}
       className="inline-flex min-h-9 items-center gap-1.5 self-end rounded-[var(--radius-control)] px-2 text-caption font-semibold text-accent-ink hover:bg-accent-soft disabled:opacity-60 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
       <Check aria-hidden="true" className="size-4" />
       {t('notifications.readAll')}
@@ -251,7 +266,9 @@ export function NotificationsPage() {
   const [box, setBox] = useState<Box>('new');
   const unread = useGetPortalNotifications();
   const history = useGetPortalReadNotifications({ archived: box === 'archive' }, { query: { enabled: box !== 'new' } });
-  const fresh = unread.data?.status === 200 ? unread.data.data : [];
+  // Ответы на вопросы, отзывы и поддержку живут в своих разделах «Сообщений» — здесь их не повторяем.
+  const all = unread.data?.status === 200 ? unread.data.data : [];
+  const fresh = all.filter((notification) => !hasOwnSection(notification));
   const list = box === 'new' ? fresh : history.data?.status === 200 ? history.data.data : [];
   const loading = box !== 'new' && history.isPending;
   // Сбой — не «пусто»: иначе ошибка сервера читалась бы как «Архив пуст».
@@ -281,7 +298,7 @@ export function NotificationsPage() {
         <p className="rounded-[var(--radius-card)] border-2 border-line bg-surface p-4 text-ink-muted">{t(`notifications.emptyBox.${box}`)}</p>
       ) : (
         <div className="flex flex-col gap-1">
-          {box === 'new' && <ReadAllButton />}
+          {box === 'new' && <ReadAllButton ids={fresh.length < all.length ? fresh.map((notification) => notification.id) : undefined} />}
           <ul className="flex flex-col divide-y-2 divide-hairline rounded-[var(--radius-card)] border-2 border-line bg-surface px-2">
             {list.map((notification) => (
               <li key={notification.id}><NotificationRow notification={notification} unread={box === 'new'} onFollowed={() => undefined} /></li>

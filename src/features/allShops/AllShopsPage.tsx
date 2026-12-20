@@ -63,7 +63,12 @@ export function AllShopsPage({ onSwitch }: { onSwitch: (supplierId: string) => v
     }
   }
 
-  const counts = { tasks: overview?.open.length ?? 0, messages: overview?.messages.length ?? 0 };
+  // Значок — число сообщений, а не магазинов с ними: «Дела» + «Сообщения» = «N новых уведомлений» у магазинов
+  // (кроме дел из графика долга — у них плашки нет).
+  const counts = {
+    tasks: overview?.open.length ?? 0,
+    messages: overview?.messages.reduce((sum, message) => sum + message.items.length, 0) ?? 0,
+  };
   const active = view === 'messages' ? 'messages' : view === 'shops' ? 'shops' : view === 'debts' ? 'debts' : 'tasks';
   return wide ? (
     <div className="flex min-h-screen bg-canvas">

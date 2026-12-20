@@ -73,6 +73,9 @@ export const rules = {
   SetAccountAccessRequest: {
 
   },
+  SupportStatusRequest: {
+    status: { required: true, pattern: /^(?:NEW|ACCEPTED|IN_PROGRESS|WAITING_AUTHOR|RESOLVED|RELEASED|DECLINED|CLOSED)$/ },
+  },
   UpdatePlatformSettingsRequest: {
     name: { required: true, maxLength: 255 },
     binIin: { required: false, pattern: /^(?:|\d{12})$/ },
@@ -93,10 +96,6 @@ export const rules = {
     code: { required: true, pattern: /^(?:^[A-Z0-9_]{2,20}$)$/, minLength: 1, example: "HALYK" },
     name: { required: true, maxLength: 60, example: "Halyk" },
   },
-  UpdateFeedbackRequest: {
-    status: { required: true, pattern: /^(?:NEW|ACCEPTED|IN_PROGRESS|RELEASED|DECLINED)$/ },
-    answer: { required: false, maxLength: 1000 },
-  },
   SavePlatformExpenseRequest: {
     name: { required: true, maxLength: 200, example: "Cloudflare Pro" },
     provider: { required: true, maxLength: 200, example: "Cloudflare" },
@@ -110,6 +109,7 @@ export const rules = {
     paidOn: { required: true },
     currency: { required: true, pattern: /^(?:[A-Z]{3})$/, example: "KZT" },
     note: { required: false, maxLength: 1000 },
+    dueDate: { required: false, example: "2026-12-25" },
   },
   SetExpenseArchivedRequest: {
 
@@ -430,6 +430,7 @@ export const rules = {
   },
   DeliveryModeRequest: {
     mode: { required: true },
+    carrierSource: { required: false },
   },
   DeliveryLoaders: {
     mode: { required: true },
@@ -463,6 +464,8 @@ export const rules = {
   },
   SetCustomerManagerRequest: {
     managerId: { required: false },
+    reason: { required: true },
+    note: { required: false, maxLength: 500 },
   },
   SaveCustomerPriceTermRequest: {
     scope: { required: true },
@@ -563,6 +566,9 @@ export const rules = {
     article: { required: false, maxLength: 64, example: "LOW-CIT" },
     ageRule: { required: false },
   },
+  WholesalePack: {
+    unitId: { required: true },
+  },
   WholesaleTier: {
 
   },
@@ -621,6 +627,15 @@ export const rules = {
     name: { required: true, minLength: 1, example: "Айгуль Сериковна" },
     email: { required: true, minLength: 1, format: "email", example: "aigul@example.kz" },
   },
+  PlatformSupportTicketRequest: {
+    tenantId: { required: true },
+    kind: { required: true, pattern: /^(?:COMPLAINT|BUG|IDEA|WISH|OTHER)$/ },
+    text: { required: true, maxLength: 2000 },
+    feature: { required: false, maxLength: 32 },
+  },
+  SupportMessageRequest: {
+    text: { required: false, maxLength: 2000 },
+  },
   PublishNewsRequest: {
     title: { required: true, maxLength: 200, example: "Остаток можно править прямо в строке каталога" },
     body: { required: false, maxLength: 2000 },
@@ -636,8 +651,9 @@ export const rules = {
     currency: { required: false, pattern: /^(?:[A-Z]{3})$/, example: "KZT" },
     note: { required: false, maxLength: 1000 },
   },
-  SendFeedbackRequest: {
-    text: { required: true, maxLength: 2000, example: "Хочу видеть остаток по размерам сразу в списке" },
+  CreateSupportTicketRequest: {
+    kind: { required: true, pattern: /^(?:COMPLAINT|BUG|IDEA|WISH|OTHER)$/ },
+    text: { required: true, maxLength: 2000, example: "Не сохраняется цена позиции" },
     feature: { required: false, maxLength: 32, example: "catalog" },
   },
   AddChannelRequest: {
@@ -761,6 +777,13 @@ export const rules = {
   SaveTemplateRequest: {
     name: { required: true, maxLength: 255, example: "Еженедельный завоз" },
   },
+  PortalSupportTicketRequest: {
+    kind: { required: true, pattern: /^(?:COMPLAINT|BUG|IDEA|WISH|OTHER)$/ },
+    text: { required: true, maxLength: 2000, example: "Не открывается корзина" },
+  },
+  PortalSupportMessageRequest: {
+    text: { required: false, maxLength: 2000 },
+  },
   CreateReferralRequest: {
     referrerName: { required: false, maxLength: 120, example: "ТОО \"Кафе Сауле\"" },
     label: { required: false, maxLength: 60, example: "Поставщик хлеба" },
@@ -785,6 +808,7 @@ export const rules = {
     carrierId: { required: false },
     deliverTo: { required: false },
     ownCarrier: { required: false, maxLength: 255, example: "inDriver" },
+    transportMode: { required: false },
   },
   SubmitOrderRequest: {
     note: { required: false, maxLength: 1000, example: "позвоните за час" },
@@ -908,12 +932,16 @@ export const rules = {
   },
   HandoverRequest: {
     fromId: { required: true },
+    reason: { required: true },
+    note: { required: false, maxLength: 500 },
   },
   CreateManagerDraftRequest: {
     phone: { required: false, pattern: /^(?:7\d{10})$/, example: "77010000312" },
     name: { required: false, maxLength: 255, example: "Ерлан" },
     shop: { required: false, maxLength: 255, example: "Магазин «Береке»" },
     pickupPointId: { required: false },
+    bin: { required: false, pattern: /^(?:^\d{12}$)$/, example: "920140012345" },
+    address: { required: false, maxLength: 512, example: "ул. Гагарина, 120" },
   },
   PaymentRejectRequest: {
     reason: { required: true, maxLength: 512, example: "Платёж не найден" },
@@ -937,6 +965,9 @@ export const rules = {
   AnswerQuestionRequest: {
     text: { required: true, maxLength: 2000 },
   },
+  ExcludeContactRequest: {
+    kind: { required: true },
+  },
   CustomerDecisionRequest: {
     decision: { required: true, example: "ACCEPT" },
   },
@@ -954,6 +985,12 @@ export const rules = {
   },
   AnswerInquiryRequest: {
     text: { required: true, maxLength: 2000, example: "Есть на складе, отгрузим завтра до обеда" },
+  },
+  RepeatOrderRequest: {
+    customerId: { required: true },
+  },
+  CustomerCheckRequest: {
+    phone: { required: true, pattern: /^(?:7\d{10})$/, minLength: 1, example: "77010000312" },
   },
   DeliveryZoneRequest: {
     name: { required: true, maxLength: 255, example: "Ближняя" },
@@ -993,6 +1030,9 @@ export const rules = {
   CreateCustomerTasksRequest: {
 
   },
+  RestoreContactRequest: {
+
+  },
   PlaceSectionsRequest: {
 
   },
@@ -1005,6 +1045,7 @@ export const rules = {
     modelCode: { required: false, maxLength: 40, example: "61251-75" },
     unit: { required: false, maxLength: 32, example: "шт" },
     sizes: { required: true, maxLength: 200, example: "46-56" },
+    saleMode: { required: false },
   },
   AddItemMediaRequest: {
     kind: { required: true },

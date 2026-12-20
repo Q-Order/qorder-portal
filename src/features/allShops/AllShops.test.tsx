@@ -17,6 +17,7 @@ function overview() {
     { supplierId: 's-leto', notifications: [
       { id: 'n-answer', draftId: 'thread-1', kind: 'QUESTION_ANSWERED', createdAt: '2026-11-07T08:55:00Z' },
       { id: 'n-accepted', draftId: 'd-38', kind: 'ACCEPTED', createdAt: '2026-11-07T09:40:00Z' },
+      { id: 'n-reorder', draftId: 'd-30', kind: 'REORDER_DUE', createdAt: '2026-11-07T07:00:00Z', detail: '14' },
     ] },
     { supplierId: 's-jeans', notifications: [], debt: { debt: 90000, overdue: 12000, pending: 0 } },
     { supplierId: 's-bahyt', notifications: [
@@ -49,6 +50,8 @@ describe('«Все магазины»', () => {
     const menu = screen.getByRole('navigation', { name: 'Все магазины — меню' });
     expect(within(menu).getByRole('button', { name: /^Дела/ })).toHaveAttribute('aria-current', 'page');
     expect(within(menu).getByRole('img', { name: 'Дела: 3' })).toBeInTheDocument();
+    // Сообщений два — в одном магазине: значок считает сообщения, а не магазины.
+    expect(within(menu).getByRole('img', { name: 'Сообщения: 2' })).toBeInTheDocument();
     expect(within(menu).getByRole('link', { name: 'Профиль' })).toHaveAttribute('href', '/profile');
     expect(screen.getByText(/Просрочен платёж/)).toBeInTheDocument();
     expect(screen.getByText(/Счёт к оплате/)).toBeInTheDocument();

@@ -69,7 +69,7 @@ const button = cva(
         ghost: 'text-ink-muted hover:bg-ink/5',
       },
       size: {
-        md: 'h-11 rounded-[var(--radius-control)] px-5 text-body font-bold',
+        md: 'h-11 rounded-[var(--radius-control)] px-4 text-body font-bold',
         lg: 'h-12 rounded-[var(--radius-tile)] px-5 text-lead font-extrabold',
         /*
          * Размер для действия, которое ищут глазами, а не читают: «В корзину»

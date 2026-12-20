@@ -102,7 +102,7 @@ export function ReviewsBlock({
   return (
     <section ref={section} id="reviews" aria-labelledby="h-reviews" className="flex scroll-mt-32 flex-col gap-4">
       <div className="flex flex-col gap-1 lg:flex-row lg:items-baseline lg:justify-between lg:gap-4">
-        <h2 id="h-reviews" className="text-2xl font-extrabold tracking-[-0.02em] text-ink lg:text-display lg:font-black">{t('reviews.v2.title')}</h2>
+        <h2 id="h-reviews" className="text-xl font-extrabold tracking-[-0.02em] text-ink lg:text-display lg:font-black">{t('reviews.v2.title')}</h2>
         {/*
           Сотрудник магазина в своей витрине отзывов не пишет — сервер не даёт
           ему формы и отвечает отказом. Без пояснения пустое место под сводкой

@@ -1122,11 +1122,20 @@ function PiecePurchase({ item, mode }: { item: ShowcaseCardDto; mode?: SaleMode 
   const pieces = toPieces(item, amount);
   const split = wholesale ? splitOf(wholesale, pieces) : undefined;
   // Сумма — тем же разбиением, что посчитает корзина: упаковки по ступени, остаток в розницу.
-  const sum = split?.tier
-    ? split.packs * split.tier.price + (only ? 0 : split.rest * item.price)
+  const sum = split?.tier || split?.bigger.length
+    ? split.biggerCost + split.packs * (split.tier?.price ?? 0) + (only ? 0 : split.rest * item.price)
     : item.price * amount;
   // В упаковке одна единица (линейка, пресс продаются сами собой) — «1 линейка = 1 линейка × цена» ничего не объясняет.
-  const breakdown = split && split.packs > 0 && wholesale && wholesale.packQty !== 1 ? (
+  const breakdown = split && split.bigger.length > 0 && wholesale ? (
+    // «1 пресс × 255 000 + 2 линейки × 27 000»: каждый вид по своей цене.
+    <p data-testid="wholesale-split" className="text-caption font-semibold text-ink-muted">
+      {[
+        ...split.bigger.map((part) => `${quantityWithUnit(part.packs, part.unit)} × ${money(part.price, currency)}`),
+        ...(split.packs > 0 && split.tier ? [`${quantityWithUnit(split.packs, wholesale.unit)} × ${money(split.tier.price, currency)}`] : []),
+        ...(split.rest > 0 && !only ? [`${quantityWithUnit(split.rest, wholesale.pieceUnit)} × ${money(item.price, currency)}`] : []),
+      ].join(' + ')}
+    </p>
+  ) : split && split.packs > 0 && wholesale && wholesale.packQty !== 1 ? (
     <p data-testid="wholesale-split" className="text-caption font-semibold text-ink-muted">
       {t('item.wholesale.split', {
         pieces: quantityWithUnit(pieces, wholesale.pieceUnit),
@@ -1298,6 +1307,25 @@ function WholesaleTerms({ item, wholesale, pieces, packs, mode, onPick }: {
             </li>
           );
         })}
+        {/* Другие виды (пресс, ящик): цена своя, корзина кладёт их первыми сама (2026-12-19). */}
+        {(wholesale.more ?? []).map((pack) => (
+          <li key={pack.unit} data-testid="wholesale-pack">
+            <button type="button" onClick={() => onPick(pack.tiers[0].from * pack.packQty)}
+              className="flex w-full items-center gap-3 rounded-[var(--radius-control)] bg-surface px-3 py-2.5 text-left shadow-[0_0_0_1px_var(--color-hairline)] transition-colors duration-200 hover:bg-accent-soft/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+              <span className="flex shrink-0 flex-col">
+                <span className="whitespace-nowrap text-body font-bold text-ink">{quantityWithUnit(1, pack.unit)}</span>
+                <span className="text-caption text-ink-muted">{quantityWithUnit(pack.packQty, wholesale.pieceUnit)}</span>
+              </span>
+              <span className="flex min-w-0 flex-1 flex-col items-end text-right tabular-nums">
+                <span className="flex flex-wrap items-baseline justify-end gap-x-1.5">
+                  <span className="text-lead font-extrabold text-ink">{money(Math.round(pack.tiers[0].price / pack.packQty), currency)}</span>
+                  <span className="whitespace-nowrap text-caption text-ink-muted">{t('catalog.priceNote.perUnit', { unit: unitPer(wholesale.pieceUnit) })}</span>
+                </span>
+                <span className="whitespace-nowrap text-caption text-ink-muted">{t('item.wholesale.packPrice', { price: money(pack.tiers[0].price, currency), unit: unitPer(pack.unit) })}</span>
+              </span>
+            </button>
+          </li>
+        ))}
       </ul>
       {next ? (
         <p data-testid="wholesale-next" className="flex items-center gap-2 text-caption font-semibold text-accent-ink">
@@ -1525,7 +1553,7 @@ function SpecPanel({
                   <span aria-hidden="true" className={cn('size-2.5 rounded-full', SHARE_COLORS[index % SHARE_COLORS.length])} />
                   {part.name}
                 </span>
-                <b className="text-display font-extrabold tabular-nums text-ink">{part.percent}%</b>
+                <b className="text-xl font-extrabold tabular-nums text-ink lg:text-display">{part.percent}%</b>
               </li>
             ))}
           </ul>
@@ -1813,7 +1841,7 @@ function SimilarCard({ entry: item }: { entry: ShowcaseItemDto }) {
           <span className="line-clamp-2 min-h-10 text-body font-semibold leading-snug text-ink">{entry.name}</span>
           <RatingBadge rating={entry.rating} reviewCount={entry.reviewCount} />
           <span className="flex flex-wrap items-baseline gap-2">
-            <span className={cn('text-lg font-extrabold tabular-nums lg:text-title', 'text-ok-ink')}>
+            <span className={cn('text-lg font-extrabold tabular-nums', 'text-ok-ink')}>
               {money(entry.price, currency)}
             </span>
             {entry.oldPrice != null && <s className="text-caption tabular-nums text-ink-faint">{money(entry.oldPrice, currency)}</s>}

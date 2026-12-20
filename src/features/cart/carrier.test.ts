@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { chosenCarrier, ownCarrierChosen, paysCarrierDirectly, terminalAllowed } from './carrier';
+import { chosenCarrier, clientNamesCarrier, ownCarrierChosen, paysCarrierDirectly, terminalAllowed } from './carrier';
 
 const cdek = { id: 'c1', name: 'СДЭК', terminalAddress: 'Астана, терминал' };
 const baiterek = { id: 'c2', name: 'Байтерек' };
@@ -13,6 +13,15 @@ describe('перевозчик на оформлении', () => {
     expect(chosenCarrier(method({}), {})).toEqual(cdek);
     expect(chosenCarrier(method({ carriers: [cdek, baiterek] }), {})).toBeUndefined();
     expect(chosenCarrier(method({ carriers: [cdek, baiterek] }), { carrierId: 'c2' })).toEqual(baiterek);
+  });
+
+  it('перевозчика указывает клиент: списка нет, тариф продавца не действует', () => {
+    const byClient = method({ carriers: [], allowOwnCarrier: true, transportPayee: 'DIRECT' });
+    expect(clientNamesCarrier(byClient)).toBe(true);
+    expect(ownCarrierChosen(byClient, {})).toBe(true);
+    expect(paysCarrierDirectly(byClient, {})).toBe(true);
+    expect(clientNamesCarrier(method({ allowOwnCarrier: true }))).toBe(false);
+    expect(clientNamesCarrier(method({ carriers: [] }))).toBe(false);
   });
 
   it('«до терминала» — только межгород и перевозчик с терминалом', () => {

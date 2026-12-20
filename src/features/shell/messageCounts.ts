@@ -1,28 +1,36 @@
 import type { PortalNotificationDto } from '../../api/generated';
 
-/** Непрочитанное по разделам «Сообщений»: заявки, вопросы продавцу, мои отзывы. */
+/**
+ * Непрочитанное по строкам «Сообщений» (решение владельца 2026-12-19): каждое уведомление считается
+ * ровно в одной строке, и число на вкладке — их сумма, без «невидимых» слагаемых.
+ */
 export interface MessageCounts {
-  orders: number;
   questions: number;
   reviews: number;
+  /** Всё остальное: заявки, долг, акции, «пора повторить». */
+  notifications: number;
+  /** Ответы поддержки Q-Order: к разговору с продавцом не относятся и в `total` не входят. */
+  support: number;
   total: number;
 }
 
-/**
- * Раздел уведомления — по его поводу: ответ на вопрос живёт в «Вопросах», ответ на отзыв —
- * в «Моих отзывах», всё остальное о заявке — в «Моих заявках». Уведомления без заявки
- * (долг, новинки, акции) к разговору с продавцом не относятся и здесь не считаются.
- */
+/** Есть ли у уведомления своя строка «Сообщений» — тогда в «Уведомлениях» оно не считается. */
+export function hasOwnSection(notification: PortalNotificationDto): boolean {
+  return notification.kind === 'QUESTION_ANSWERED' || notification.kind === 'REVIEW_ANSWERED'
+    || notification.kind === 'SUPPORT_ANSWERED';
+}
+
 export function messageCounts(notifications: PortalNotificationDto[]): MessageCounts {
-  let orders = 0;
   let questions = 0;
   let reviews = 0;
+  let support = 0;
   for (const notification of notifications) {
     if (notification.kind === 'QUESTION_ANSWERED') questions += 1;
     else if (notification.kind === 'REVIEW_ANSWERED') reviews += 1;
-    else if (notification.draftId) orders += 1;
+    else if (notification.kind === 'SUPPORT_ANSWERED') support += 1;
   }
-  return { orders, questions, reviews, total: orders + questions + reviews };
+  const rest = notifications.length - questions - reviews - support;
+  return { questions, reviews, notifications: rest, support, total: questions + reviews + rest };
 }
 
 /** Уведомления о самой заявке — те, что гасит её открытие. */

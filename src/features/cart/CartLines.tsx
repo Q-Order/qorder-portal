@@ -487,9 +487,11 @@ function amountLine(line: CartLineDto, editable: boolean, currency: Currency | u
 function splitText(line: CartLineDto, split: CartSplitDto, currency: Currency | undefined, t: TFunction): string {
   // Опт по модели: «упаковка» в одну штуку — не упаковка; говорим прямо, что цена оптовая за всю модель.
   if (line.modelKey) return t('cart.wholesale.modelPrice', { price: money(split.packPrice, currency), unit: unitPer(line.unit) });
-  const packs = `${quantityWithUnit(split.packs, split.packUnit)} (${t('cart.wholesale.pack', {
-    amount: quantityWithUnit(split.packQty, line.unit),
-  })}) × ${money(split.packPrice, currency)}`;
+  // Несколько видов (пресс, ящик) — каждый своим слагаемым: «1 пресс (60 шт) × 255 000 + 2 линейки …».
+  const packs = [{ packs: split.packs, packUnit: split.packUnit, packQty: split.packQty, packPrice: split.packPrice }, ...(split.more ?? [])]
+    .map((part) => `${quantityWithUnit(part.packs, part.packUnit)} (${t('cart.wholesale.pack', {
+      amount: quantityWithUnit(part.packQty, line.unit),
+    })}) × ${money(part.packPrice, currency)}`).join(' + ');
   return split.rest > 0
     ? `${packs} + ${quantityWithUnit(split.rest, line.unit)} × ${money(line.price, currency)}`
     : packs;

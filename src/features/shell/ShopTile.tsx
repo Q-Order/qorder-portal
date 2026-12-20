@@ -46,32 +46,37 @@ export function ShopTile({
   className?: string;
 }) {
   const [failedUrl, setFailedUrl] = useState<string | null>(null);
+  const [loadedUrl, setLoadedUrl] = useState<string | null>(null);
+  const color = supplier.brandColor && HEX.test(supplier.brandColor) ? supplier.brandColor : undefined;
+  const letter = initials ? shopInitials(supplier.name) : shopLetter(supplier.name);
+  // Надпись — по цвету этого магазина: `on-brand` посчитан для открытого магазина,
+  // и на чужом цвете буква сливалась (белая на жёлтом — 1,6:1).
+  const brand = color ? { backgroundColor: color, color: readableOn(color) } : undefined;
+  const tile = 'flex shrink-0 items-center justify-center rounded-[10px] bg-banner font-extrabold text-on-brand';
+
   if (supplier.logoUrl && supplier.logoUrl !== failedUrl) {
+    const loaded = loadedUrl === supplier.logoUrl;
+    // Пока логотип грузится — буква магазина, а не пустой белый квадрат (2026-12-19).
     // Подложка логотипа белая и ночью: логотипы рисуют под светлый фон, и прозрачный
     // логотип с тёмными буквами на тёмной карточке пропадал.
     return (
-      <img loading="lazy" decoding="async"
-        src={supplier.logoUrl}
-        alt={alt}
-        onError={() => setFailedUrl(supplier.logoUrl ?? null)}
-        className={cn('shrink-0 rounded-[10px] border border-hairline bg-white object-contain', className)}
-      />
+      <span style={loaded ? undefined : brand} className={cn('relative overflow-hidden', tile, className)}>
+        {loaded ? null : <span aria-hidden="true">{letter}</span>}
+        <img loading="lazy" decoding="async"
+          src={supplier.logoUrl}
+          alt={alt}
+          onLoad={() => setLoadedUrl(supplier.logoUrl ?? null)}
+          onError={() => setFailedUrl(supplier.logoUrl ?? null)}
+          className={cn('absolute inset-0 size-full rounded-[inherit] border border-hairline bg-white object-contain',
+            loaded ? 'opacity-100' : 'opacity-0')}
+        />
+      </span>
     );
   }
 
-  const color = supplier.brandColor && HEX.test(supplier.brandColor) ? supplier.brandColor : undefined;
   return (
-    <span
-      aria-hidden="true"
-      // Надпись — по цвету этого магазина: `on-brand` посчитан для открытого магазина,
-      // и на чужом цвете буква сливалась (белая на жёлтом — 1,6:1).
-      style={color ? { backgroundColor: color, color: readableOn(color) } : undefined}
-      className={cn(
-        'flex shrink-0 items-center justify-center rounded-[10px] bg-banner font-extrabold text-on-brand',
-        className,
-      )}
-    >
-      {initials ? shopInitials(supplier.name) : shopLetter(supplier.name)}
+    <span aria-hidden="true" style={brand} className={cn(tile, className)}>
+      {letter}
     </span>
   );
 }

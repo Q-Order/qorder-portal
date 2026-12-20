@@ -339,7 +339,7 @@ export function HelpGuide({ className }: { className?: string }) {
                   )}>
                     <step.icon className="size-5" aria-hidden="true" />
                   </span>
-                  <span className={cn('text-2xs leading-tight', index === active ? 'font-bold text-ink' : 'text-ink-muted')}>
+                  <span className={cn('text-caption leading-tight', index === active ? 'font-bold text-ink' : 'text-ink-muted')}>
                     {index + 1}. {t(`guide.${screen}.${step.flow}`)}
                   </span>
                 </button>

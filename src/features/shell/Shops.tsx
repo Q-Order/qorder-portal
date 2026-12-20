@@ -2,6 +2,8 @@ import { ScanQrButton } from '../scanQr/ScanQrButton';
 import { CHIP_ROW } from '../../ui/chipRow';
 import { useMemo, useState } from 'react';
 import { useTranslation } from 'react-i18next';
+import type { TFunction } from 'i18next';
+import { useShopSplit, type ShopSplit } from '../allShops/useAllShops';
 import * as Dialog from '@radix-ui/react-dialog';
 import { ChevronRight, Clock, Search, Star, X, Plus } from '../../ui/icons';
 import { useWideScreen } from '../../ui/useWideScreen';
@@ -36,6 +38,26 @@ export function useShops() {
   const current = list.find((supplier) => supplier.supplierId === supplierId);
   const unreadOf = (id: string) => rows.find((row) => row.supplierId === id)?.unread ?? 0;
   return { list, current, supplierId, unreadOf };
+}
+
+/**
+ * Что нового у магазина одной строкой: «4 дела и 5 сообщений»; нечего — null.
+ * Пока разбивки нет (сводка не пришла) — общим числом непрочитанного.
+ */
+export function shopNews(t: TFunction, unread: number, split: ShopSplit | undefined): string | null {
+  if (!split) return unread > 0 ? t('shops.news', { count: unread }) : null;
+  const parts = [
+    split.tasks > 0 ? t('shops.tasks', { count: split.tasks }) : null,
+    split.messages > 0 ? t('shops.messages', { count: split.messages }) : null,
+  ].filter((part): part is string => part !== null);
+  if (parts.length === 2) return t('shops.newsAnd', { a: parts[0], b: parts[1] });
+  // Сводка о магазине молчит, а непрочитанное есть — общим числом, чтобы новое не пропало.
+  return parts[0] ?? (unread > 0 ? t('shops.news', { count: unread }) : null);
+}
+
+/** Есть ли у магазина что-то новое — для отбора «С новым». */
+export function hasNews(unread: number, split: ShopSplit | undefined): boolean {
+  return unread > 0 || (!!split && split.tasks + split.messages > 0);
 }
 
 /**
@@ -82,6 +104,7 @@ export function ShopsDialog({
 }) {
   const { t } = useTranslation();
   const { list, supplierId, unreadOf } = useShops();
+  const splitOf = useShopSplit(open);
   const { pinned } = useShopMemory();
   const [query, setQuery] = useState('');
   // «Все» — по умолчанию: фильтр по виду товаров не выбран, пока клиент
@@ -122,7 +145,7 @@ export function ShopsDialog({
     .filter((supplier): supplier is PortalSupplierDto => !!supplier && !supplier.hidden);
   const busyRows = filtered
     .filter((supplier) => !supplier.hidden && !pinned.includes(supplier.supplierId)
-      && (unreadOf(supplier.supplierId) > 0 || (supplier.cartLines ?? 0) > 0))
+      && (hasNews(unreadOf(supplier.supplierId), splitOf(supplier.supplierId)) || (supplier.cartLines ?? 0) > 0))
     .sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name), 'ru'));
   const hiddenRows = filtered.filter((supplier) => supplier.hidden)
     .sort((a, b) => sortKey(a.name).localeCompare(sortKey(b.name), 'ru'));
@@ -150,7 +173,7 @@ export function ShopsDialog({
   const row = (supplier: PortalSupplierDto) => {
     const current = supplier.supplierId === supplierId;
     const pin = pinned.includes(supplier.supplierId);
-    const unread = unreadOf(supplier.supplierId);
+    const news = shopNews(t, unreadOf(supplier.supplierId), splitOf(supplier.supplierId));
     return (
       <div
         key={supplier.supplierId}
@@ -173,9 +196,9 @@ export function ShopsDialog({
           <span className="flex min-w-0 flex-1 flex-col gap-0.5">
             <span className="truncate text-base font-bold text-ink">{supplier.name}</span>
             {/* Подпись продавца — та же, что в колонке: чем магазин торгует. */}
-            {(unread > 0 || supplier.tagline) && (
+            {(news || supplier.tagline) && (
               <span className="truncate text-caption text-ink-muted">
-                {unread > 0 ? t('shops.news', { count: unread }) : supplier.tagline}
+                {news ?? supplier.tagline}
               </span>
             )}
           </span>
@@ -211,7 +234,7 @@ export function ShopsDialog({
           >
             <div className="flex items-start justify-between gap-3">
               <div className="flex min-w-0 flex-1 flex-col gap-1">
-                <Dialog.Title className={wide ? 'text-display font-extrabold tracking-[-0.02em] text-ink' : 'text-base font-semibold text-ink'}>
+                <Dialog.Title className={'text-title font-semibold text-ink'}>
                   {t('shops.title')}
                 </Dialog.Title>
                 <p id="shops-dialog-note" className={wide ? 'text-body text-ink-muted' : 'text-caption text-ink-muted'}>

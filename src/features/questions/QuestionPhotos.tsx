@@ -10,10 +10,14 @@ const MAX_PHOTOS = 3;
 type Picked = { key: string; preview: string; id?: string; failed?: boolean };
 
 /**
- * Фото к вопросу: выбранный снимок сразу уходит на сервер, к сообщению прикладывается его id.
+ * Фото к вопросу (и снимок к обращению в поддержку — своя ручка `upload`): выбранный снимок сразу уходит
+ * на сервер, к сообщению прикладывается его id.
  * Превью — из файла в браузере: у загруженного ещё нет адреса, ветки пока нет.
  */
-export function useQuestionPhotos() {
+/** Загрузка снимка: ответ 201 с `id` — снимок принят. */
+type Upload = (body: { file: Blob }) => Promise<{ status: number; data: unknown }>;
+
+export function useQuestionPhotos(upload: Upload = uploadPortalQuestionAttachment) {
   const [picked, setPicked] = useState<Picked[]>([]);
   const add = async (files: FileList | null) => {
     const room = MAX_PHOTOS - picked.length;
@@ -21,8 +25,8 @@ export function useQuestionPhotos() {
       const key = crypto.randomUUID();
       setPicked((now) => [...now, { key, preview: URL.createObjectURL(file) }]);
       try {
-        const response = await uploadPortalQuestionAttachment({ file: await compressImage(file) });
-        const id = response.status === 201 ? response.data.id : undefined;
+        const response = await upload({ file: await compressImage(file) });
+        const id = response.status === 201 ? (response.data as { id?: string }).id : undefined;
         setPicked((now) => now.map((one) => (one.key === key ? { ...one, id, failed: !id } : one)));
       } catch {
         setPicked((now) => now.map((one) => (one.key === key ? { ...one, failed: true } : one)));

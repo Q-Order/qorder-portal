@@ -33,6 +33,7 @@ import { OrderDelivery } from './OrderDelivery';
 import { MapViewButton } from '../maps/MapViewButton';
 import { pointOf } from '../maps/mapProvider';
 import { OrderTotals } from './OrderTotals';
+import { InvoiceButton } from './InvoiceButton';
 import { RateOrder } from './RateOrder';
 import { ReportProblem } from './ReportProblem';
 import { LineThumb, LinkedLineThumb } from '../cart/LineThumb';
@@ -187,14 +188,14 @@ function PickLines({ order, unread }: { order: PortalOrderDto; unread?: Unread }
       <LineThumb seed={first?.itemId ?? first?.name ?? order.id} src={first?.imageUrl} className="size-14 rounded-[0.875rem]" />
       <span className="flex min-w-0 flex-1 flex-col items-start">
         <span className="flex max-w-full items-center gap-2 text-body font-extrabold text-ink">
-          {/* Номер — целиком, по нему заявку ищут; тесно — сокращается дата («Заявка №2026-00002 · 14 но…»). */}
-          <span className="flex min-w-0">
-            <span className="shrink-0">{t('orders.v2.title', { number: order.orderNumber })}</span>
-            <span className="truncate">&nbsp;· {orderDay(order.createdAt)}</span>
-          </span>
+          <span className="min-w-0 truncate">{t('orders.v2.title', { number: order.orderNumber })}</span>
           {unread ? <span role="img" aria-label={t('orders.v2.new')} className="size-2.5 shrink-0 rounded-full bg-sale" /> : null}
         </span>
-        <Pill kind={kind} memo={`pill:${order.id}`} />
+        {/* Дата — второй строкой рядом с состоянием, целиком: в строке с номером на телефоне она обрезалась до «13 …» (2026-12-19). */}
+        <span className="flex flex-wrap items-center gap-x-2 gap-y-1">
+          <Pill kind={kind} memo={`pill:${order.id}`} />
+          <span data-testid="order-day" className="whitespace-nowrap text-sm text-ink-muted">{orderDay(order.createdAt)}</span>
+        </span>
       </span>
       <b className="whitespace-nowrap text-body font-extrabold tabular-nums text-ink">{money(totalOf(order), order.currency)}</b>
     </>
@@ -227,7 +228,7 @@ export function OrderPane({ order }: { order: PortalOrderDto }) {
         </div>
         <span className="flex shrink-0 flex-col items-end">
           <span className="whitespace-nowrap text-2xl font-black tabular-nums text-ink">{money(totalOf(order), order.currency)}</span>
-          <span className="text-2xs text-ink-subtle">{t('orders.v2.payOnPickup')}</span>
+          <span className="text-caption text-ink-subtle">{t('orders.v2.payOnPickup')}</span>
         </span>
       </div>
       <OrderDetails order={order} kind={kind} variant={variantKey(order, kind)} />
@@ -236,7 +237,7 @@ export function OrderPane({ order }: { order: PortalOrderDto }) {
 }
 
 function Label({ children }: { children: ReactNode }) {
-  return <span className="text-2xs font-bold uppercase tracking-[0.06em] text-ink-subtle">{children}</span>;
+  return <span className="text-caption font-bold uppercase tracking-[0.06em] text-ink-subtle">{children}</span>;
 }
 
 function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: OrderKind; variant: string }) {
@@ -366,6 +367,7 @@ function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: O
         {asking ? <AskForm key={asking.quote ?? ''} order={order} quote={asking.quote} onDone={() => setAsking(false)} /> : null}
 
         <div className="flex flex-wrap gap-2">
+          <InvoiceButton order={order} className={SECONDARY} />
           {kind === 'done' ? <RateItems order={order} /> : null}
           {kind === 'done' ? <RateOrder order={order} /> : null}
           {kind === 'done' ? <ReportProblem order={order} /> : null}

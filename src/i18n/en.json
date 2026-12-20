@@ -162,7 +162,6 @@
     "empty": "None so far: the account is opened by a supplier — ask them for an invitation link.",
     "selected": "Selected",
     "switch": "Go to",
-    "unread": "Unread: {{count}}",
     "looking": "Checking who you work with…",
     "failed": "Couldn't find out who you work with. Please reload the page.",
     "logout": "Sign out",
@@ -298,7 +297,8 @@
       "MANAGER_CHANGED_named": "Your new manager is {{name}}",
       "PRICE_NAMED": "The seller named the cost — confirm the amount",
       "ORDER_GOODS_SHIPPED": "Your goods left another warehouse",
-      "ORDER_GOODS_ARRIVED": "Your goods arrived at the pickup warehouse"
+      "ORDER_GOODS_ARRIVED": "Your goods arrived at the pickup warehouse",
+      "SUPPORT_ANSWERED": "Q-Order support answered your request"
     },
     "readAll": "Mark all as read",
     "markRead": "Mark as read",
@@ -531,7 +531,17 @@
       "ownCarrier": "Other — I will suggest my own",
       "ownCarrierName": "Your carrier",
       "ownCarrierPlaceholder": "E.g. Yandex Taxi, inDriver",
-      "ownCarrierPays": "You pay your carrier for transport yourself — it is not part of the order total."
+      "ownCarrierPays": "You pay your carrier for transport yourself — it is not part of the order total.",
+      "transportMode": "Delivery type",
+      "mode": {
+        "AIR": "Air",
+        "RAIL": "Rail",
+        "KAZPOST": "Kazpost",
+        "TRUCK": "Truck",
+        "TAXI": "Taxi"
+      },
+      "clientCarrier": "How and through whom you want to receive the goods",
+      "clientCarrierPlaceholder": "E.g.: Kazpost to branch No. 5, recipient Ivan Ivanov"
     },
     "error": {
       "title": "Request not sent",
@@ -694,8 +704,6 @@
       "yes": "Yes",
       "no": "No"
     },
-    "lead": "Next to each price it says what it is for: per piece, per sack, per box.",
-    "leadVat": "prices exclude VAT, {{rate}}% VAT is added at checkout; next to each one — per piece, sack or box",
     "nothingTitle": "Nothing found",
     "showAll": "Show all products",
     "resetSection": "Reset section",
@@ -749,7 +757,6 @@
     },
     "quickOrder": "Quick order",
     "priceList": {
-      "title": "Price list with your prices",
       "preparing": "Preparing…",
       "failed": "Could not download the price list. Try again.",
       "button": "Price list",
@@ -810,7 +817,6 @@
         "WHOLESALE": "Wholesale only"
       }
     },
-    "leadVatIncluded": "prices include {{rate}}% VAT; next to each one — per piece, sack or box",
     "restock": {
       "notify": "Notify me when available",
       "waiting": "We'll let you know"
@@ -1233,7 +1239,6 @@
       "deliveryPrice": "Delivery: {{name}}, {{price}}"
     },
     "transfers": {
-      "title": "Coming from another warehouse",
       "preparing": "preparing to ship from {{from}}, {{wait}}",
       "shipped": "left {{from}} for {{to}} on {{date}}, {{wait}}",
       "arrived": "arrived in {{to}} on {{date}}",
@@ -1573,6 +1578,11 @@
     "open": "Open catalogue",
     "news_one": "{{count}} new notification",
     "news_other": "{{count}} new notifications",
+    "newsAnd": "{{a}} and {{b}}",
+    "tasks_one": "{{count}} task",
+    "tasks_other": "{{count}} tasks",
+    "messages_one": "{{count}} message",
+    "messages_other": "{{count}} messages",
     "inCart_one": "{{count}} in basket",
     "inCart_other": "{{count}} in basket",
     "all": "All my shops · {{count}}",
@@ -2543,11 +2553,13 @@
       "suppliers": "Suppliers",
       "settings": "Settings",
       "shops": "Shops",
-      "me": "My details"
+      "me": "My details",
+      "help": "Help"
     },
     "inviteSupplier": "Invite a supplier",
     "shop": "Shop “{{name}}”",
     "rows": {
+      "support": "if something in the app does not work",
       "orders": "all your requests",
       "templates": "repeat a purchase",
       "favorites": "what you liked",
@@ -2930,5 +2942,43 @@
   },
   "phonePicker": {
     "country": "Country"
+  },
+  "support": {
+    "title": "Technical support",
+    "subtitle": "If something in the app does not work",
+    "toSeller": "A question about goods, price or delivery",
+    "toSellerNote": "That is for the seller — in “Questions”, they will answer faster",
+    "appProblem": "A problem with the app",
+    "appProblemNote": "A bug, an inconvenience, an idea — write to us, the Q-Order team. The seller does not see this request.",
+    "kindLabel": "What happened",
+    "kind": {
+      "COMPLAINT": "complaint",
+      "BUG": "bug",
+      "IDEA": "suggestion",
+      "WISH": "wish",
+      "OTHER": "other reason"
+    },
+    "text": "Describe it",
+    "send": "Send",
+    "sent": "Thank you! We have your request — the answer will come here and to notifications.",
+    "failed": "Not sent. Please try again.",
+    "mine": "My requests",
+    "newAnswer": "new answer",
+    "status": {
+      "NEW": "new",
+      "ACCEPTED": "accepted",
+      "IN_PROGRESS": "in progress",
+      "WAITING_AUTHOR": "waiting for your answer",
+      "RESOLVED": "resolved",
+      "RELEASED": "done",
+      "DECLINED": "declined",
+      "CLOSED": "closed"
+    },
+    "conversation": "Conversation",
+    "closedHint": "The request is closed. If the question remains, write a new one.",
+    "reply": "Your answer",
+    "us": "Q-Order support",
+    "you": "You",
+    "screenshotsExpired": "Screenshot deleted after the retention period"
   }
 }

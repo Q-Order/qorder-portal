@@ -6,7 +6,8 @@ import { useGetPortalSuppliers, useGetPortalUnreadSummary, type PortalSupplierDt
 import { useSupplier } from '../../supplier/useSupplier';
 import { useLogoutConfirm } from '../shell/LogoutConfirm';
 import { entryChooseUrl } from '../../auth/oidcConfig';
-import { ShopTile } from '../shell/Shops';
+import { ShopTile, hasNews, shopNews } from '../shell/Shops';
+import { useShopSplit } from '../allShops/useAllShops';
 import { InvitesSection, usePendingInvitations } from '../shell/Invitations';
 import { SectionHead } from '../shell/SectionHead';
 import { hoursNow } from '../shell/shopHours';
@@ -31,13 +32,14 @@ export function SupplierPicker() {
   const summary = useGetPortalUnreadSummary();
   const unreadOf = (id: string) => (summary.data?.status === 200 ? summary.data.data : [])
     .find((row) => row.supplierId === id)?.unread ?? 0;
+  const splitOf = useShopSplit();
 
   const [query, setQuery] = useState('');
   const [filter, setFilter] = useState<SupplierFilter>('all');
   const needle = query.trim().toLocaleLowerCase();
   const passes = (supplier: PortalSupplierDto, key: SupplierFilter) => {
     if (key === 'open') return hoursNow(supplier.hours, t)?.open === true;
-    if (key === 'news') return unreadOf(supplier.supplierId) > 0;
+    if (key === 'news') return hasNews(unreadOf(supplier.supplierId), splitOf(supplier.supplierId));
     if (key === 'cart') return (supplier.cartLines ?? 0) > 0;
     return true;
   };
@@ -88,7 +90,7 @@ export function SupplierPicker() {
       <div className="grid grid-cols-[minmax(0,1fr)] gap-3 lg:grid-cols-[repeat(2,minmax(0,1fr))] lg:gap-4">
         {shown.map((supplier) => (
           <SupplierCard key={supplier.supplierId} supplier={supplier} current={supplier.supplierId === supplierId}
-            unread={unreadOf(supplier.supplierId)} onSelect={() => select(supplier.supplierId)} />
+            news={shopNews(t, unreadOf(supplier.supplierId), splitOf(supplier.supplierId))} onSelect={() => select(supplier.supplierId)} />
         ))}
       </div>
 
@@ -107,10 +109,11 @@ const SUPPLIER_FILTERS = ['all', 'open', 'news', 'cart'] as const;
 type SupplierFilter = (typeof SUPPLIER_FILTERS)[number];
 
 /** Карточка поставщика: кто, чем торгует, открыт ли, где — и что ждёт клиента у него. */
-function SupplierCard({ supplier, current, unread, onSelect }: {
+function SupplierCard({ supplier, current, news, onSelect }: {
   supplier: PortalSupplierDto;
   current: boolean;
-  unread: number;
+  /** Что нового одной строкой — уведомления и платёж к сроку; нечего — null. */
+  news: string | null;
   onSelect: () => void;
 }) {
   const { t } = useTranslation();
@@ -140,13 +143,13 @@ function SupplierCard({ supplier, current, unread, onSelect }: {
           <span className="truncate">{supplier.address}</span>
         </span>
       )}
-      {(unread > 0 || cart > 0) && (
+      {(news || cart > 0) && (
         <div className="flex flex-wrap gap-1.5">
           {/* Ноль не рисуется — пустая пилюля читается как неполадка. */}
-          {unread > 0 && (
-            <span role="img" aria-label={t('profile.unread', { count: unread })}
+          {news && (
+            <span
               className="inline-flex h-6 items-center rounded-[var(--radius-pill)] bg-sale-soft px-2.5 text-xs font-bold text-sale-ink">
-              {t('shops.news', { count: unread })}
+              {news}
             </span>
           )}
           {cart > 0 && (

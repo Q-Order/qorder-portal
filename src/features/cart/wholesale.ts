@@ -30,8 +30,19 @@ export function tierFor<T extends { from: number }>(tiers: T[], packs: number): 
  * даже когда розница со своей распродажей дешевле (решение владельца 2026-11-13).
  */
 export function splitOf(wholesale: ShowcaseWholesaleDto, pieces: number) {
-  const whole = Math.floor(pieces / wholesale.packQty);
+  // Другие виды (пресс, ящик) — первыми, от крупного: так делит и сервер (2026-12-19).
+  const bigger: { unit: string; packs: number; price: number }[] = [];
+  let left = pieces;
+  for (const pack of [...(wholesale.more ?? [])].sort((a, b) => b.packQty - a.packQty)) {
+    const count = Math.floor(left / pack.packQty);
+    const at = tierFor(pack.tiers, count);
+    if (!at) continue;
+    bigger.push({ unit: pack.unit, packs: count, price: at.price });
+    left -= count * pack.packQty;
+  }
+  const whole = Math.floor(left / wholesale.packQty);
   const tier = tierFor(wholesale.tiers, whole);
   const packs = tier ? whole : 0;
-  return { packs, tier, rest: pieces - packs * wholesale.packQty };
+  const biggerCost = bigger.reduce((sum, part) => sum + part.packs * part.price, 0);
+  return { packs, tier, rest: left - packs * wholesale.packQty, bigger, biggerCost };
 }

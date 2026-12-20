@@ -138,7 +138,7 @@ function AwaitingRow({
   return (
     <div className="flex flex-col gap-2.5">
       <div className="flex items-center gap-3">
-        <LineThumb seed={item.itemId} className="size-14 shrink-0" />
+        <LineThumb seed={item.itemId} src={item.photoUrl} className="size-14 shrink-0" />
         <span className="flex min-w-0 flex-col gap-0.5">
           <Link
             to={`/catalog/${item.itemId}`}
@@ -231,7 +231,7 @@ function MyReviewRow({ review }: { review: ItemReviewDto }) {
   return (
     <Card className="flex flex-col gap-2 p-3.5">
       <div className="flex gap-3">
-        <LineThumb seed={review.itemId} className="size-14 shrink-0" />
+        <LineThumb seed={review.itemId} src={review.itemPhotoUrl} className="size-14 shrink-0" />
         <span className="flex min-w-0 flex-1 flex-col gap-0.5">
           {review.itemName ? (
             <Link

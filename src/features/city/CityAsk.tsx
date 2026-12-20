@@ -39,7 +39,7 @@ export function CityAsk() {
 
   const body = (
     <>
-      <Dialog.Title className="m-0 text-base font-semibold text-ink">{t('city.title')}</Dialog.Title>
+      <Dialog.Title className="m-0 text-title font-semibold text-ink">{t('city.title')}</Dialog.Title>
 
       <div className="mt-4">
         {suggested && !picking ? (

@@ -102,7 +102,7 @@ export function LanguageAsk({ onAnswered }: { onAnswered?: () => void } = {}) {
             «на каком языке вам удобно» на непонятном языке и есть та самая
             беда, ради которой окно заведено.
           */}
-          <Dialog.Title className="text-base font-semibold text-ink">
+          <Dialog.Title className="text-title font-semibold text-ink">
             {t('language.ask.title')}
           </Dialog.Title>
 

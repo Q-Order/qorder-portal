@@ -1214,23 +1214,6 @@ describe('витрина по макету: порядок, числа, метк
     expect(screen.getByLabelText('Количество для быстрого ввода')).toHaveValue(1);
   });
 
-  /** Ставка НДС в пояснении к прайс-листу — из товаров, и только когда она у всех одна. */
-  it('пояснение к прайс-листу называет общую ставку НДС, а при разных — нет', async () => {
-    stubWideScreen();
-    stubFetch(catalogRules([CEMENT, SAND]));
-    const first = renderScreen(<CatalogPage />);
-    expect(await screen.findByText('цены без НДС, НДС 12% прибавится при оформлении; рядом указано — за штуку, мешок или ящик'))
-      .toBeInTheDocument();
-    first.unmount();
-    vi.unstubAllGlobals();
-
-    stubWideScreen();
-    stubFetch(catalogRules([CEMENT, { ...SAND, vatRate: 0 }]));
-    renderScreen(<CatalogPage />);
-    expect(await screen.findByText('Рядом с ценой написано, за что она: за штуку, мешок, ящик.'))
-      .toBeInTheDocument();
-  });
-
   it('ответ «нет» ничего не кладёт', async () => {
     const beer = {
       ...CEMENT, id: 'item-7', name: 'Пиво светлое',

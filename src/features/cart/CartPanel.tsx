@@ -56,7 +56,7 @@ export function CartPanel({ active = true }: { active?: boolean }) {
     <>
     <div className="flex items-center justify-between gap-3 px-4 pb-3 sm:items-start sm:px-5 sm:pb-4 sm:pt-6">
       <div className="flex min-w-0 flex-col gap-1">
-        <Dialog.Title className="text-base font-semibold text-ink sm:text-display sm:font-extrabold sm:tracking-[-0.01em]">
+        <Dialog.Title className="text-title font-semibold text-ink">
           {t('cart.panelTitle')}
         </Dialog.Title>
         <span className="truncate text-caption text-ink-muted sm:text-sm">

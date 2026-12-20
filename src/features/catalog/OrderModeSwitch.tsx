@@ -5,6 +5,7 @@ import { useOrderMode } from '../cart/orderMode';
 import type { SaleMode } from '../cart/ModeSwitch';
 import { cn } from '../../ui/cn';
 import { SlidePill } from '../../ui/SlidePill';
+import { useSupplier } from '../../supplier/useSupplier';
 
 /**
  * Как магазин продаёт и что выбрал клиент: «Оптом / В розницу» — жёсткий переключатель «Варианта Б»
@@ -13,7 +14,9 @@ import { SlidePill } from '../../ui/SlidePill';
  */
 export function useShopChannel() {
   const [orderMode, setOrderMode] = useOrderMode();
-  const shopCounts = useGetPortalCatalogCounts({ presence: 'ALL' });
+  // До выбора магазина спрашивать не у кого: без X-Supplier-Id сервер ответит 403 (полоса телефона есть всегда).
+  const { supplierId } = useSupplier();
+  const shopCounts = useGetPortalCatalogCounts({ presence: 'ALL' }, { query: { enabled: supplierId !== null } });
   const shop = shopCounts.data?.status === 200 && isCounts(shopCounts.data.data) ? shopCounts.data.data : undefined;
   const wholesaleModels = (shop?.wholesale ?? 0) + (shop?.both ?? 0);
   const retailModels = (shop?.retail ?? 0) + (shop?.both ?? 0);

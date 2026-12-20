@@ -39,8 +39,8 @@ describe('выбор поставщика', () => {
 
     renderScreen(<SupplierPicker />, { supplierId: 'supplier-1' });
 
-    expect(await screen.findByLabelText('Непрочитанных: 3')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Непрочитанных: 0')).not.toBeInTheDocument();
+    expect(await screen.findByText('3 новых уведомления')).toBeInTheDocument();
+    expect(screen.queryByText(/^0 нов/)).not.toBeInTheDocument();
   });
 
   // Сюда принудительно попадает тот, у кого доступ отозвали: счётчики работают без выбора.
@@ -49,6 +49,6 @@ describe('выбор поставщика', () => {
 
     renderScreen(<SupplierPicker />, { supplierId: null });
 
-    expect(await screen.findByLabelText('Непрочитанных: 1')).toBeInTheDocument();
+    expect(await screen.findByText('1 новое уведомление')).toBeInTheDocument();
   });
 });

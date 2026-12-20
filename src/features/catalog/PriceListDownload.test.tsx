@@ -22,11 +22,10 @@ beforeEach(async () => {
 describe('прайс-лист файлом', () => {
   it('Excel открытого раздела — файлом, PDF — тем же разделом', async () => {
     download.mockResolvedValue({ status: 200, data: new Blob(['x']), headers: new Headers() });
-    render(<PriceListDownload categoryId="cat-1" note="Рядом с ценой написано, за что она" />);
+    render(<PriceListDownload categoryId="cat-1" />);
 
-    // Выпадающим меню: пояснение и две ссылки со значками (просьба владельца 2026-11-05).
+    // Выпадающим меню: только две ссылки со значками (просьба владельца 2026-12-19).
     await userEvent.click(screen.getByRole('button', { name: /Прайс-лист/ }));
-    expect(screen.getByRole('menu')).toHaveTextContent('Рядом с ценой написано, за что она');
     await userEvent.click(screen.getByRole('menuitem', { name: 'Скачать Excel' }));
     expect(download).toHaveBeenCalledWith({ categoryId: 'cat-1', format: 'xlsx' });
     expect(saveFile).toHaveBeenCalledWith(expect.any(Blob), 'price.xlsx');

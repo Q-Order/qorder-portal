@@ -28,7 +28,7 @@ import { useTileVariant } from './TileVariants';
 import { StockNote } from './StockNote';
 import { CartBar } from '../cart/CartBar';
 import { BannerCarousel } from '../banners/BannerCarousel';
-import { decimal, money } from '../../shared/format';
+import { money } from '../../shared/format';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
 import { quantityWithUnit } from '../../shared/units';
 import { Button } from '../../ui/Button';
@@ -270,11 +270,6 @@ export function CatalogPage() {
   // «Сбросить раздел». Без них кнопка ничего бы не меняла.
   const filtered = anyMark || categoryId !== undefined || fields.length > 0;
 
-  // НДС под товарами не пишется (решение владельца 2026-12-15) — он в корзине и итогах; здесь — пояснение к прайс-листу.
-  // Ставка — из самих товаров и только когда она у всех
-  // одна: назвать одну ставку при разных значило бы соврать о части цен.
-  const rates = new Set(items.map((item) => item.vatRate));
-  const vatRate = items.length > 0 && rates.size === 1 ? items[0].vatRate : undefined;
 
   /**
    * «Сбросить раздел»: снять рубрику и отборы, но оставить набранный
@@ -472,8 +467,7 @@ export function CatalogPage() {
           {/* Порядок — только значком со стрелками (решение владельца 2026-11-05); варианты — окном снизу. */}
           <SortButton value={sortShown} onChange={setSort}
             options={[...PHONE_SORTS, ...(dealCount > 0 ? ['DISCOUNT' as const] : [])]} />
-          <PriceListDownload compact categoryId={categoryId}
-            note={vatRate !== undefined ? t(items[0].vatIncluded ? 'catalog.leadVatIncluded' : 'catalog.leadVat', { rate: decimal(vatRate) }) : t('catalog.lead')} />
+          <PriceListDownload compact categoryId={categoryId} />
         </div>
         </div>
         {/* Филиал («Филиалы») — строкой под поиском. Город отсюда убран (просьба владельца 2026-12-11):
@@ -648,8 +642,7 @@ export function CatalogPage() {
           <BranchNote />
           {/* Прайс-лист — в строке поиска, справа (просьба владельца 2026-11-05). */}
           <div className="shrink-0">
-            <PriceListDownload categoryId={categoryId}
-              note={vatRate !== undefined ? t(items[0].vatIncluded ? 'catalog.leadVatIncluded' : 'catalog.leadVat', { rate: decimal(vatRate) }) : t('catalog.lead')} />
+            <PriceListDownload categoryId={categoryId} />
           </div>
         </div>
         {/* Выбранное — своей строкой под поиском: рядом с ним чипы сжимали поле. */}
@@ -755,11 +748,11 @@ export function ItemTile({
               {/* «за кг» — справа от цены (у скидки — справа от новой). У скидки опта
                   подпись розницы — внутри DealPrice, при зачёркнутой цене. */}
               {dealOf(priced) ? (
-                <DealPrice item={priced} size="text-title lg:text-lg"
+                <DealPrice item={priced} size="text-lg"
                   note={<span className="text-xs font-semibold text-ink-muted">{perUnitNote(priced, t)}</span>} />
               ) : (
                 <span className="flex flex-wrap items-baseline gap-x-1.5">
-                  <span className={cn('whitespace-nowrap text-title font-extrabold tabular-nums lg:text-lg', packPriceClass(view))}>
+                  <span className={cn('whitespace-nowrap text-lg font-extrabold tabular-nums', packPriceClass(view))}>
                     {money(priced.price, currency)}
                   </span>
                   <span className="text-xs font-semibold text-ink-muted">{perUnitNote(priced, t)}</span>

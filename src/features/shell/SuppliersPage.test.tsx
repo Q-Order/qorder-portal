@@ -37,4 +37,25 @@ describe('страница поставщиков', () => {
     expect(screen.getByText('Эко Пак')).toBeInTheDocument();
     expect(screen.queryByText('Стройторг')).not.toBeInTheDocument();
   });
+
+  // Новое у магазина — теми же числами, что вкладки «Дела» и «Сообщения»; платёж к сроку — тоже дело.
+  it('у магазина — «N дел и M сообщений», как на «Всех магазинах»', async () => {
+    const note = (id: string, kind: string) => ({ id, kind, title: kind, createdAt: '2026-12-12T10:00:00Z' });
+    stubFetch([
+      get('/api/portal/notifications/overview', [
+        { supplierId: 's-1', notifications: [note('n1', 'RENEGOTIATION'), note('n2', 'RENEGOTIATION'), note('n3', 'REORDER_DUE'), note('n4', 'DEBT_PAYMENT_RECEIVED')],
+          debt: { debt: 5000, overdue: 2000, pending: 0 } },
+        { supplierId: 's-2', notifications: [], debt: { debt: 5000, overdue: 1000, pending: 0 } },
+      ]),
+      get('/api/portal/notifications/summary', [{ supplierId: 's-1', unread: 4 }, { supplierId: 's-2', unread: 0 }]),
+      get('/api/portal/suppliers', [
+        { supplierId: 's-1', name: 'Стройторг', hours: ALWAYS },
+        { supplierId: 's-2', name: 'Эко Пак', hours: ALWAYS },
+      ]),
+    ]);
+    renderScreen(<SuppliersPage onSwitch={() => {}} />);
+
+    expect(await screen.findByText('3 дела и 2 сообщения')).toBeInTheDocument();
+    expect(screen.getByText('1 дело')).toBeInTheDocument();
+  });
 });

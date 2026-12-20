@@ -342,6 +342,7 @@ export const PermissionDtoSection = {
   DELIVERY_RUNS: 'DELIVERY_RUNS',
   PURCHASE_PRICES: 'PURCHASE_PRICES',
   ALL_CONVERSATIONS: 'ALL_CONVERSATIONS',
+  CREDIT_APPROVAL: 'CREDIT_APPROVAL',
 } as const;
 
 /**
@@ -561,7 +562,6 @@ export const SetTenantFeaturesRequestOpenedItem = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -584,7 +584,6 @@ export const SetTenantFeaturesRequestClosedItem = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -623,7 +622,6 @@ export const TenantFeatureChangeFeature = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -663,7 +661,6 @@ export const TenantFeaturesDtoByTariffItem = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -686,7 +683,6 @@ export const TenantFeaturesDtoOpenedItem = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -709,7 +705,6 @@ export const TenantFeaturesDtoClosedItem = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -732,7 +727,6 @@ export const TenantFeaturesDtoHiddenItem = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -771,6 +765,123 @@ export interface SetTenantAiLimitRequest {
 export interface SetAccountAccessRequest {
   /** Может ли человек войти */
   enabled: boolean;
+}
+
+/**
+ * Ошибка, жалоба, другая причина: NEW, IN_PROGRESS, WAITING_AUTHOR, RESOLVED, CLOSED. Рекомендация, пожелание: NEW, ACCEPTED, IN_PROGRESS, WAITING_AUTHOR, RELEASED, DECLINED
+ * @pattern NEW|ACCEPTED|IN_PROGRESS|WAITING_AUTHOR|RESOLVED|RELEASED|DECLINED|CLOSED
+ */
+export type SupportStatusRequestStatus = typeof SupportStatusRequestStatus[keyof typeof SupportStatusRequestStatus];
+
+
+export const SupportStatusRequestStatus = {
+  NEW: 'NEW',
+  ACCEPTED: 'ACCEPTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  WAITING_AUTHOR: 'WAITING_AUTHOR',
+  RESOLVED: 'RESOLVED',
+  RELEASED: 'RELEASED',
+  DECLINED: 'DECLINED',
+  CLOSED: 'CLOSED',
+} as const;
+
+/**
+ * Состояние обращения
+ */
+export interface SupportStatusRequest {
+  /**
+     * Ошибка, жалоба, другая причина: NEW, IN_PROGRESS, WAITING_AUTHOR, RESOLVED, CLOSED. Рекомендация, пожелание: NEW, ACCEPTED, IN_PROGRESS, WAITING_AUTHOR, RELEASED, DECLINED
+     * @pattern NEW|ACCEPTED|IN_PROGRESS|WAITING_AUTHOR|RESOLVED|RELEASED|DECLINED|CLOSED
+     */
+  status: SupportStatusRequestStatus;
+}
+
+/**
+ * Сообщение по обращению
+ */
+export interface SupportMessageDto {
+  id: string;
+  /** Пишет платформа */
+  fromPlatform: boolean;
+  authorName?: string;
+  text?: string;
+  /** Скриншоты; байты — `…/support/{id}/files/{fileId}`. Пусто — нет или удалены по сроку */
+  fileIds?: string[];
+  createdAt: string;
+}
+
+export type SupportTicketDtoSource = typeof SupportTicketDtoSource[keyof typeof SupportTicketDtoSource];
+
+
+export const SupportTicketDtoSource = {
+  STAFF: 'STAFF',
+  CUSTOMER: 'CUSTOMER',
+  PLATFORM: 'PLATFORM',
+} as const;
+
+export type SupportTicketDtoKind = typeof SupportTicketDtoKind[keyof typeof SupportTicketDtoKind];
+
+
+export const SupportTicketDtoKind = {
+  COMPLAINT: 'COMPLAINT',
+  BUG: 'BUG',
+  IDEA: 'IDEA',
+  WISH: 'WISH',
+  OTHER: 'OTHER',
+} as const;
+
+export type SupportTicketDtoStatus = typeof SupportTicketDtoStatus[keyof typeof SupportTicketDtoStatus];
+
+
+export const SupportTicketDtoStatus = {
+  NEW: 'NEW',
+  ACCEPTED: 'ACCEPTED',
+  IN_PROGRESS: 'IN_PROGRESS',
+  WAITING_AUTHOR: 'WAITING_AUTHOR',
+  RESOLVED: 'RESOLVED',
+  RELEASED: 'RELEASED',
+  DECLINED: 'DECLINED',
+  CLOSED: 'CLOSED',
+} as const;
+
+/**
+ * Где написано
+ */
+export type SupportTicketDtoContext = {[key: string]: string};
+
+/**
+ * Обращение в поддержку
+ */
+export interface SupportTicketDto {
+  id: string;
+  /** Номер для людей */
+  number: number;
+  tenantId: string;
+  /** Магазин — для платформы */
+  tenantName?: string;
+  /** Тариф магазина — для платформы */
+  tariff?: string;
+  source: SupportTicketDtoSource;
+  kind: SupportTicketDtoKind;
+  status: SupportTicketDtoStatus;
+  /** Раздел рабочего места (ключ меню) */
+  feature?: string;
+  authorName?: string;
+  /** Текст обращения */
+  text: string;
+  /** Где написано */
+  context?: SupportTicketDtoContext;
+  /** Срок первого ответа платформы */
+  dueAt: string;
+  firstAnswerAt?: string;
+  closedAt?: string;
+  createdAt: string;
+  /** У автора: есть непрочитанный ответ платформы */
+  unread: boolean;
+  /** Последнее слово за автором — ждёт ответа платформы */
+  awaitingPlatform: boolean;
+  /** Переписка; в списке не приходит */
+  messages?: SupportMessageDto[];
 }
 
 export interface UpdatePlatformSettingsRequest {
@@ -947,65 +1058,6 @@ export interface PaymentBankDto {
 }
 
 /**
- * @pattern NEW|ACCEPTED|IN_PROGRESS|RELEASED|DECLINED
- */
-export type UpdateFeedbackRequestStatus = typeof UpdateFeedbackRequestStatus[keyof typeof UpdateFeedbackRequestStatus];
-
-
-export const UpdateFeedbackRequestStatus = {
-  NEW: 'NEW',
-  ACCEPTED: 'ACCEPTED',
-  IN_PROGRESS: 'IN_PROGRESS',
-  RELEASED: 'RELEASED',
-  DECLINED: 'DECLINED',
-} as const;
-
-/**
- * Статус просьбы и ответ
- */
-export interface UpdateFeedbackRequest {
-  /** @pattern NEW|ACCEPTED|IN_PROGRESS|RELEASED|DECLINED */
-  status: UpdateFeedbackRequestStatus;
-  /**
-     * Ответ автору
-     * @minLength 0
-     * @maxLength 1000
-     */
-  answer?: string;
-}
-
-export type FeedbackDtoStatus = typeof FeedbackDtoStatus[keyof typeof FeedbackDtoStatus];
-
-
-export const FeedbackDtoStatus = {
-  NEW: 'NEW',
-  ACCEPTED: 'ACCEPTED',
-  IN_PROGRESS: 'IN_PROGRESS',
-  RELEASED: 'RELEASED',
-  DECLINED: 'DECLINED',
-} as const;
-
-/**
- * Просьба о доработке
- */
-export interface FeedbackDto {
-  id: string;
-  tenantId: string;
-  /** Магазин — для платформы */
-  tenantName?: string;
-  authorName?: string;
-  /** Раздел рабочего места (ключ меню) */
-  feature?: string;
-  text: string;
-  status: FeedbackDtoStatus;
-  /** Ответ платформы */
-  answer?: string;
-  /** Запись «Что нового», которой просьба выложена */
-  newsId?: string;
-  createdAt: string;
-}
-
-/**
  * Периодичность оплаты: MONTH — каждый месяц, YEAR — раз в год
  */
 export type SavePlatformExpenseRequestPeriod = typeof SavePlatformExpenseRequestPeriod[keyof typeof SavePlatformExpenseRequestPeriod];
@@ -1119,6 +1171,8 @@ export interface MarkExpensePaidRequest {
      * @maximum 36
      */
   periods?: number;
+  /** Первый день оплаченного периода; пусто — дата следующей оплаты. При правке оплаты не учитывается */
+  dueDate?: string;
 }
 
 /**
@@ -1404,6 +1458,12 @@ export interface GeneralSettingsDto {
 export interface CreditPolicyDto {
   /** Клиент может оформить оптовую заявку в долг. Выключено — в кабинете клиента нет ни выбора «в долг», ни упоминаний о нём; уже выданные долги видны до погашения */
   enabled: boolean;
+  /**
+     * Через сколько дней после выдачи долг просрочен, если у клиента нет своей отсрочки. В запросе пусто — прежнее значение
+     * @minimum 0
+     * @maximum 365
+     */
+  graceDays?: number;
 }
 
 /**
@@ -2116,6 +2176,8 @@ export interface CellItemDto {
   perBox?: number;
   /** Название оптовой единицы */
   boxUnit?: string;
+  /** Товар убран в архив каталога, а остаток остался */
+  archived?: boolean;
 }
 
 /**
@@ -2987,6 +3049,7 @@ export const PushPreferencesDtoMutedItem = {
   QUESTION_ANSWERED: 'QUESTION_ANSWERED',
   ORDER_ANSWERED: 'ORDER_ANSWERED',
   REVIEW_ANSWERED: 'REVIEW_ANSWERED',
+  SUPPORT_ANSWERED: 'SUPPORT_ANSWERED',
   CUSTOMER_MESSAGE: 'CUSTOMER_MESSAGE',
   TRANSPORT_RECEIPT_SENT: 'TRANSPORT_RECEIPT_SENT',
   TRANSPORT_PAYMENT_REJECTED: 'TRANSPORT_PAYMENT_REJECTED',
@@ -3025,6 +3088,9 @@ export const PushPreferencesDtoMutedItem = {
   MANAGER_CHANGED: 'MANAGER_CHANGED',
   PORTAL_INVITATION: 'PORTAL_INVITATION',
   CUSTOMER_JOINED: 'CUSTOMER_JOINED',
+  CUSTOMER_SERVED_BY_COLLEAGUE: 'CUSTOMER_SERVED_BY_COLLEAGUE',
+  CREDIT_OVERRIDE_ALLOWED: 'CREDIT_OVERRIDE_ALLOWED',
+  CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
 } as const;
 
 /**
@@ -4470,6 +4536,18 @@ export interface Tier {
 }
 
 /**
+ * Другой вид оптовой упаковки на витрине
+ */
+export interface ShowcaseWholesalePack {
+  /** Единица */
+  unit: string;
+  /** Штук в одной упаковке */
+  packQty: number;
+  /** Ступени цены за эту упаковку */
+  tiers: Tier[];
+}
+
+/**
  * Опт позиции на витрине: единица, вложение и ступени цены
  */
 export interface ShowcaseWholesaleDto {
@@ -4487,6 +4565,8 @@ export interface ShowcaseWholesaleDto {
   linePieces?: number;
   /** Цена штуки в линейке первой ступени — её показывают крупно (решение владельца 2026-11-14); пусто — опт не линейками */
   piecePrice?: number;
+  /** Другие виды упаковки со своей ценой (пресс, ящик); корзина делит количество сама — сперва крупные */
+  more: ShowcaseWholesalePack[];
 }
 
 /**
@@ -5351,6 +5431,22 @@ export const CartLineDtoStock = {
 } as const;
 
 /**
+ * Другой вид упаковки в строке корзины
+ */
+export interface CartSplitPart {
+  /** Целых упаковок этого вида */
+  packs: number;
+  /** Единица */
+  packUnit: string;
+  /** Штук в одной упаковке */
+  packQty: number;
+  /** Цена одной упаковки — со скидкой распродажи на опт */
+  packPrice: number;
+  /** Цена без скидки; пусто — скидки нет */
+  packListPrice?: number;
+}
+
+/**
  * Разбиение строки: упаковки по цене ступени и остаток в розницу
  */
 export interface CartSplitDto {
@@ -5368,6 +5464,8 @@ export interface CartSplitDto {
   packPriceAtAdding?: number;
   /** Розничный остаток в штуках — по цене строки */
   rest: number;
+  /** Другие виды упаковки в строке (пресс, ящик) — каждый по своей цене; пусто — только этот */
+  more: CartSplitPart[];
 }
 
 /**
@@ -6079,6 +6177,46 @@ export interface CatalogCandidate {
   properties?: PropertyCheckDto[];
 }
 
+/**
+ * Что мешает; пусто — можно
+ */
+export type DraftCreditDtoBlock = typeof DraftCreditDtoBlock[keyof typeof DraftCreditDtoBlock];
+
+
+export const DraftCreditDtoBlock = {
+  OVERDUE: 'OVERDUE',
+  LIMIT: 'LIMIT',
+} as const;
+
+/**
+ * Последняя просьба разрешить; пусто — не просили
+ */
+export type DraftCreditDtoAsk = typeof DraftCreditDtoAsk[keyof typeof DraftCreditDtoAsk];
+
+
+export const DraftCreditDtoAsk = {
+  ASKED: 'ASKED',
+  ALLOWED: 'ALLOWED',
+  DECLINED: 'DECLINED',
+} as const;
+
+/**
+ * Можно ли отдать заявку в долг и что ответили на просьбу разрешить
+ */
+export interface DraftCreditDto {
+  /** Что мешает; пусто — можно */
+  block?: DraftCreditDtoBlock;
+  /** До какой суммы можно; пусто — лимита нет */
+  upTo?: number;
+  /** Последняя просьба разрешить; пусто — не просили */
+  ask?: DraftCreditDtoAsk;
+  askedAt?: string;
+  /** Кто просит */
+  askedById?: string;
+  /** Имя того, кто просит */
+  askedByName?: string;
+}
+
 export type DraftDeliveryDtoStatus = typeof DraftDeliveryDtoStatus[keyof typeof DraftDeliveryDtoStatus];
 
 
@@ -6135,6 +6273,20 @@ export const DraftDeliveryDtoLoadersVatMode = {
   INCLUDED: 'INCLUDED',
 } as const;
 
+/**
+ * Вид доставки, выбранный клиентом (AIR, RAIL, KAZPOST, TRUCK, TAXI); пусто — не спрашивался
+ */
+export type DraftDeliveryDtoTransportMode = typeof DraftDeliveryDtoTransportMode[keyof typeof DraftDeliveryDtoTransportMode];
+
+
+export const DraftDeliveryDtoTransportMode = {
+  AIR: 'AIR',
+  RAIL: 'RAIL',
+  KAZPOST: 'KAZPOST',
+  TRUCK: 'TRUCK',
+  TAXI: 'TAXI',
+} as const;
+
 export interface DraftDeliveryDto {
   status?: DraftDeliveryDtoStatus;
   methodId?: string;
@@ -6172,6 +6324,8 @@ export interface DraftDeliveryDto {
   deliveryVatMode?: DraftDeliveryDtoDeliveryVatMode;
   /** Режим НДС грузчиков: выбранный в заявке, иначе как у способа */
   loadersVatMode?: DraftDeliveryDtoLoadersVatMode;
+  /** Вид доставки, выбранный клиентом (AIR, RAIL, KAZPOST, TRUCK, TAXI); пусто — не спрашивался */
+  transportMode?: DraftDeliveryDtoTransportMode;
 }
 
 export type DraftDetailDtoStatus = typeof DraftDetailDtoStatus[keyof typeof DraftDetailDtoStatus];
@@ -6462,6 +6616,8 @@ export interface DraftLineDto {
   lineKey?: string;
   /** Сколько линеек взял клиент; пусто — строка не из линейки */
   lineCount?: number;
+  /** Цвет и размер позиции, которыми она отличается от других вариантов модели с тем же названием: «Чёрный · 54». Пусто — вариантов нет */
+  variant?: string;
 }
 
 /**
@@ -6600,7 +6756,7 @@ export interface DraftDetailDto {
   payableTotal?: number;
   /** На сколько выдача этой заявки в долг превысит лимит клиента — до выдачи. Пусто — лимита нет, он не превышен или заказ уже заведён */
   creditExcess?: number;
-  /** На сколько дней самый старый неоплаченный долг клиента под реализацию вышел за отсрочку. Пусто — отсрочки нет или долг не просрочен */
+  /** На сколько дней самый старый неоплаченный долг клиента под реализацию вышел за отсрочку. Пусто — долг не просрочен или клиент чужой */
   overdueDays?: number;
   /** НДС товаров: INCLUDED — цены строк уже с НДС («в т.ч.»), ON_TOP — сверху. У заказа — режим, с которым клиент подтверждал; у заявки — текущий продавца. Пусто — продавец не плательщик НДС */
   goodsVatMode?: DraftDetailDtoGoodsVatMode;
@@ -6610,6 +6766,12 @@ export interface DraftDetailDto {
   saleMode?: DraftDetailDtoSaleMode;
   /** Филиал заявки (режим «Филиалы»): по нему цены строк и склад резерва. Пусто — магазин без филиалов или заявка без филиала */
   branchName?: string;
+  /** Можно ли отдать заявку в долг. Пусто — клиента нет или товар уже выдан */
+  credit?: DraftCreditDto;
+  /** Клиент рядом и согласен — заказ можно оформить сразу. Верно и без ответа склада, если остатка в каталоге хватает на весь состав */
+  inPersonReady: boolean;
+  /** До какого момента ИИ ждёт, пока клиент допишет, — потом соберёт заявку из всех сообщений. Есть только у арендатора с ИИ; уже прошедший момент ничего не значит */
+  collectingUntil?: string;
 }
 
 /**
@@ -6806,11 +6968,24 @@ export const DeliveryModeRequestMode = {
 } as const;
 
 /**
+ * Кто указывает перевозчика: SELLER — продавец из справочника, CLIENT — клиент сам пишет в заявке. Пусто — не менять
+ */
+export type DeliveryModeRequestCarrierSource = typeof DeliveryModeRequestCarrierSource[keyof typeof DeliveryModeRequestCarrierSource];
+
+
+export const DeliveryModeRequestCarrierSource = {
+  SELLER: 'SELLER',
+  CLIENT: 'CLIENT',
+} as const;
+
+/**
  * Переключение режима доставки арендатора
  */
 export interface DeliveryModeRequest {
   /** Возит ли арендатор товар вообще */
   mode: DeliveryModeRequestMode;
+  /** Кто указывает перевозчика: SELLER — продавец из справочника, CLIENT — клиент сам пишет в заявке. Пусто — не менять */
+  carrierSource?: DeliveryModeRequestCarrierSource;
 }
 
 /**
@@ -6825,11 +7000,24 @@ export const DeliveryModeResponseMode = {
 } as const;
 
 /**
+ * Кто указывает перевозчика: SELLER — продавец из справочника, CLIENT — клиент сам пишет в заявке
+ */
+export type DeliveryModeResponseCarrierSource = typeof DeliveryModeResponseCarrierSource[keyof typeof DeliveryModeResponseCarrierSource];
+
+
+export const DeliveryModeResponseCarrierSource = {
+  SELLER: 'SELLER',
+  CLIENT: 'CLIENT',
+} as const;
+
+/**
  * Действующий режим доставки арендатора
  */
 export interface DeliveryModeResponse {
   /** Возит ли арендатор товар вообще */
   mode: DeliveryModeResponseMode;
+  /** Кто указывает перевозчика: SELLER — продавец из справочника, CLIENT — клиент сам пишет в заявке */
+  carrierSource: DeliveryModeResponseCarrierSource;
 }
 
 /**
@@ -6988,6 +7176,17 @@ export const DeliveryTransportPayee = {
   DIRECT: 'DIRECT',
 } as const;
 
+export type DeliveryTransportModesItem = typeof DeliveryTransportModesItem[keyof typeof DeliveryTransportModesItem];
+
+
+export const DeliveryTransportModesItem = {
+  AIR: 'AIR',
+  RAIL: 'RAIL',
+  KAZPOST: 'KAZPOST',
+  TRUCK: 'TRUCK',
+  TAXI: 'TAXI',
+} as const;
+
 /**
  * Кто возит способом доставки
  */
@@ -7000,6 +7199,8 @@ export interface DeliveryTransport {
   payee?: DeliveryTransportPayee;
   /** Клиент может вписать своего перевозчика (такси и т. п.) — перевозку он оплачивает ему сам, в итог она не входит; при OWN false */
   allowOwnCarrier?: boolean;
+  /** Виды доставки, из которых выбирает клиент (Авиа, ЖД, Казпочта, Фура, Такси); пусто — вид не спрашивается. Не зависят от того, кто возит */
+  modes?: DeliveryTransportModesItem[];
 }
 
 /**
@@ -7257,11 +7458,34 @@ export interface DebtReminderPolicyDto {
 }
 
 /**
+ * Почему
+ */
+export type SetCustomerManagerRequestReason = typeof SetCustomerManagerRequestReason[keyof typeof SetCustomerManagerRequestReason];
+
+
+export const SetCustomerManagerRequestReason = {
+  SICK: 'SICK',
+  LEFT: 'LEFT',
+  FORCE_MAJEURE: 'FORCE_MAJEURE',
+  HELPER: 'HELPER',
+  BUSY: 'BUSY',
+  OTHER: 'OTHER',
+} as const;
+
+/**
  * Продавец клиента: кому сразу уходят его новые заявки
  */
 export interface SetCustomerManagerRequest {
   /** Сотрудник с правом на очередь заявок. Пусто — открепить */
   managerId?: string;
+  /** Почему */
+  reason: SetCustomerManagerRequestReason;
+  /**
+     * Что случилось; обязательно при FORCE_MAJEURE и OTHER
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
 }
 
 /**
@@ -7395,7 +7619,7 @@ export interface SaveCustomerCreditRequest {
      */
   limitAmount?: number;
   /**
-     * Через сколько дней после выдачи неоплаченный долг считается просроченным. Пусто — без срока
+     * Через сколько дней после выдачи неоплаченный долг считается просроченным. Пусто — по общей отсрочке магазина
      * @minimum 0
      */
   graceDays?: number;
@@ -7407,8 +7631,10 @@ export interface SaveCustomerCreditRequest {
 export interface CustomerCreditDto {
   /** Лимит долга; пусто — без ограничения */
   limitAmount?: number;
-  /** Отсрочка в днях; пусто — без срока */
+  /** Своя отсрочка в днях; пусто — действует общая */
   graceDays?: number;
+  /** Общая отсрочка магазина — для клиента без своей */
+  shopGraceDays: number;
   /** Долг под реализацию сейчас — тем же расчётом, что раздел «Долги» */
   debt: number;
 }
@@ -8198,6 +8424,18 @@ export interface WholesaleTier {
 }
 
 /**
+ * Вид оптовой упаковки: единица, вложение и ступени цены
+ */
+export interface WholesalePack {
+  /** Единица из справочника продавца («пресс», «ящик») */
+  unitId: string;
+  /** Сколько розничных единиц в одной упаковке */
+  packQty: number;
+  /** Ступени цены за одну упаковку, по возрастанию «от» */
+  tiers: WholesaleTier[];
+}
+
+/**
  * Опт товара
  */
 export interface ItemWholesale {
@@ -8211,6 +8449,8 @@ export interface ItemWholesale {
   tiers?: WholesaleTier[];
   /** Штук этого размера в одной линейке опта одежды; в запросе пусто — не менять */
   lineQty?: number;
+  /** Другие виды оптовой упаковки со своими ценами (пресс, ящик); в запросе пусто — не менять */
+  more?: WholesalePack[];
 }
 
 /**
@@ -9206,6 +9446,57 @@ export interface CreateTenantAccountRequest {
 }
 
 /**
+ * @pattern COMPLAINT|BUG|IDEA|WISH|OTHER
+ */
+export type PlatformSupportTicketRequestKind = typeof PlatformSupportTicketRequestKind[keyof typeof PlatformSupportTicketRequestKind];
+
+
+export const PlatformSupportTicketRequestKind = {
+  COMPLAINT: 'COMPLAINT',
+  BUG: 'BUG',
+  IDEA: 'IDEA',
+  WISH: 'WISH',
+  OTHER: 'OTHER',
+} as const;
+
+/**
+ * Обращение от имени арендатора
+ */
+export interface PlatformSupportTicketRequest {
+  tenantId: string;
+  /** @pattern COMPLAINT|BUG|IDEA|WISH|OTHER */
+  kind: PlatformSupportTicketRequestKind;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  text: string;
+  /**
+     * Раздел рабочего места (ключ меню)
+     * @minLength 0
+     * @maxLength 32
+     */
+  feature?: string;
+}
+
+/**
+ * Сообщение по обращению
+ */
+export interface SupportMessageRequest {
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  text?: string;
+  /**
+     * Скриншоты (id из загрузки), до трёх; у платформы не принимаются
+     * @minItems 0
+     * @maxItems 3
+     */
+  fileIds?: string[];
+}
+
+/**
  * Раздел, который изменился: у пункта меню появится точка
  */
 export type PublishNewsRequestFeature = typeof PublishNewsRequestFeature[keyof typeof PublishNewsRequestFeature];
@@ -9223,7 +9514,6 @@ export const PublishNewsRequestFeature = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -9350,20 +9640,58 @@ export interface AddPastExpensePaymentRequest {
 }
 
 /**
- * Просьба о доработке
+ * Тип: жалоба, ошибка, рекомендация, пожелание, другая причина
+ * @pattern COMPLAINT|BUG|IDEA|WISH|OTHER
  */
-export interface SendFeedbackRequest {
+export type CreateSupportTicketRequestKind = typeof CreateSupportTicketRequestKind[keyof typeof CreateSupportTicketRequestKind];
+
+
+export const CreateSupportTicketRequestKind = {
+  COMPLAINT: 'COMPLAINT',
+  BUG: 'BUG',
+  IDEA: 'IDEA',
+  WISH: 'WISH',
+  OTHER: 'OTHER',
+} as const;
+
+/**
+ * Где написано: страница, версия, браузер, экран; значения до 300 знаков
+ */
+export type CreateSupportTicketRequestContext = {[key: string]: string};
+
+/**
+ * Обращение в поддержку
+ */
+export interface CreateSupportTicketRequest {
+  /**
+     * Тип: жалоба, ошибка, рекомендация, пожелание, другая причина
+     * @pattern COMPLAINT|BUG|IDEA|WISH|OTHER
+     */
+  kind: CreateSupportTicketRequestKind;
   /**
      * @minLength 0
      * @maxLength 2000
      */
   text: string;
   /**
-     * Раздел, про который просьба (ключ меню)
+     * Раздел рабочего места (ключ меню)
      * @minLength 0
      * @maxLength 32
      */
   feature?: string;
+  /** Где написано: страница, версия, браузер, экран; значения до 300 знаков */
+  context?: CreateSupportTicketRequestContext;
+  /**
+     * Скриншоты (id из загрузки), до трёх
+     * @minItems 0
+     * @maxItems 3
+     */
+  fileIds?: string[];
+}
+
+export interface StoredFileDto {
+  id?: string;
+  url?: string;
 }
 
 export interface AddChannelRequest {
@@ -9394,6 +9722,10 @@ export interface ChannelDto {
   purpose: string;
   /** Заявок из этого номера с начала сегодняшнего дня по часам продавца */
   todayRequests: number;
+}
+
+export interface ChannelPairingCodeDto {
+  code?: string;
 }
 
 /**
@@ -9643,6 +9975,16 @@ export interface LotDto {
   expiresAt?: string;
   quantity: number;
   status: LotDtoStatus;
+  /** Поставщик партии; пусто — партия без поставщика (по сроку годности) */
+  supplierId?: string;
+  /** Название поставщика */
+  supplierName?: string;
+  /** Закупочная цена единицы; только с правом «Закупочные цены» */
+  unitCost?: number;
+  /** Последний приход в партию */
+  receivedAt?: string;
+  /** Характеристики партии от поставщика словами; только в карточке товара */
+  attributes?: string;
 }
 
 export interface WarehouseBalanceDto {
@@ -10118,6 +10460,8 @@ export interface ItemReviewDto {
   size?: string;
   /** Фото в отзыве в порядке загрузки, не больше трёх. Пустой список — фото нет */
   photos: ReviewPhotoDto[];
+  /** Главное фото позиции — для списка «Мои отзывы». Пусто, если фото нет или позиция снята с продажи */
+  itemPhotoUrl?: string;
 }
 
 /**
@@ -10321,6 +10665,67 @@ export interface SaveTemplateRequest {
      * @maxLength 255
      */
   name: string;
+}
+
+/**
+ * Тип: жалоба, ошибка, рекомендация, пожелание, другая причина
+ * @pattern COMPLAINT|BUG|IDEA|WISH|OTHER
+ */
+export type PortalSupportTicketRequestKind = typeof PortalSupportTicketRequestKind[keyof typeof PortalSupportTicketRequestKind];
+
+
+export const PortalSupportTicketRequestKind = {
+  COMPLAINT: 'COMPLAINT',
+  BUG: 'BUG',
+  IDEA: 'IDEA',
+  WISH: 'WISH',
+  OTHER: 'OTHER',
+} as const;
+
+/**
+ * Где написано: страница, браузер, экран; значения до 300 знаков
+ */
+export type PortalSupportTicketRequestContext = {[key: string]: string};
+
+/**
+ * Обращение клиента кабинета в поддержку платформы
+ */
+export interface PortalSupportTicketRequest {
+  /**
+     * Тип: жалоба, ошибка, рекомендация, пожелание, другая причина
+     * @pattern COMPLAINT|BUG|IDEA|WISH|OTHER
+     */
+  kind: PortalSupportTicketRequestKind;
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  text: string;
+  /** Где написано: страница, браузер, экран; значения до 300 знаков */
+  context?: PortalSupportTicketRequestContext;
+  /**
+     * Снимки экрана (id из загрузки), до трёх
+     * @minItems 0
+     * @maxItems 3
+     */
+  fileIds?: string[];
+}
+
+/**
+ * Ответ клиента по обращению в поддержку
+ */
+export interface PortalSupportMessageRequest {
+  /**
+     * @minLength 0
+     * @maxLength 2000
+     */
+  text?: string;
+  /**
+     * Снимки экрана (id из загрузки), до трёх
+     * @minItems 0
+     * @maxItems 3
+     */
+  fileIds?: string[];
 }
 
 /**
@@ -10544,6 +10949,20 @@ export const SubmitOrderDeliveryDeliverTo = {
 } as const;
 
 /**
+ * Вид доставки, выбранный клиентом из видов способа
+ */
+export type SubmitOrderDeliveryTransportMode = typeof SubmitOrderDeliveryTransportMode[keyof typeof SubmitOrderDeliveryTransportMode];
+
+
+export const SubmitOrderDeliveryTransportMode = {
+  AIR: 'AIR',
+  RAIL: 'RAIL',
+  KAZPOST: 'KAZPOST',
+  TRUCK: 'TRUCK',
+  TAXI: 'TAXI',
+} as const;
+
+/**
  * Выбор клиента по доставке
  */
 export interface SubmitOrderDelivery {
@@ -10610,6 +11029,8 @@ export interface SubmitOrderDelivery {
      * @maxLength 255
      */
   ownCarrier?: string;
+  /** Вид доставки, выбранный клиентом из видов способа */
+  transportMode?: SubmitOrderDeliveryTransportMode;
 }
 
 /**
@@ -11742,16 +12163,45 @@ export interface InvitationDto {
 }
 
 /**
+ * Почему
+ */
+export type HandoverRequestReason = typeof HandoverRequestReason[keyof typeof HandoverRequestReason];
+
+
+export const HandoverRequestReason = {
+  SICK: 'SICK',
+  LEFT: 'LEFT',
+  FORCE_MAJEURE: 'FORCE_MAJEURE',
+  HELPER: 'HELPER',
+  BUSY: 'BUSY',
+  OTHER: 'OTHER',
+} as const;
+
+/**
  * Передача клиентов и заявок насовсем
  */
 export interface HandoverRequest {
-  /** Кто уходит */
+  /** От кого: уходящий или сам владелец */
   fromId: string;
   /**
      * Кому: клиенты делятся между ними поровну
      * @minItems 1
      */
   toIds: string[];
+  /**
+     * Только этих клиентов; пусто — всех
+     * @minItems 0
+     * @maxItems 1000
+     */
+  customerIds?: string[];
+  /** Почему */
+  reason: HandoverRequestReason;
+  /**
+     * Что случилось; обязательно при FORCE_MAJEURE и OTHER
+     * @minLength 0
+     * @maxLength 500
+     */
+  note?: string;
 }
 
 /**
@@ -11868,6 +12318,17 @@ export interface CreateManagerDraftRequest {
   takeAway?: boolean;
   /** Точка самовывоза — магазин, где стоит покупатель; пусто или чужая — подставится единственная точка, при нескольких выберет менеджер */
   pickupPointId?: string;
+  /**
+     * БИН или ИИН клиента: нужен для счёта и чтобы в 1С не появился двойник. Уже записанный не меняется
+     * @pattern ^\d{12}$
+     */
+  bin?: string;
+  /**
+     * Куда везти товар; способ доставки менеджер выберет в заявке
+     * @minLength 0
+     * @maxLength 512
+     */
+  address?: string;
 }
 
 /**
@@ -12149,6 +12610,50 @@ export interface AnswerQuestionRequest {
   text: string;
 }
 
+export type ExcludeContactRequestKind = typeof ExcludeContactRequestKind[keyof typeof ExcludeContactRequestKind];
+
+
+export const ExcludeContactRequestKind = {
+  NOT_REQUEST: 'NOT_REQUEST',
+  NOT_CLIENT: 'NOT_CLIENT',
+} as const;
+
+/**
+ * Куда убрать заявку: «Не заявки» или «Не клиенты»
+ */
+export interface ExcludeContactRequest {
+  kind: ExcludeContactRequestKind;
+}
+
+export type ContactExclusionDtoKind = typeof ContactExclusionDtoKind[keyof typeof ContactExclusionDtoKind];
+
+
+export const ContactExclusionDtoKind = {
+  NOT_REQUEST: 'NOT_REQUEST',
+  NOT_CLIENT: 'NOT_CLIENT',
+} as const;
+
+/**
+ * Исключённая переписка или контакт
+ */
+export interface ContactExclusionDto {
+  id: string;
+  kind: ContactExclusionDtoKind;
+  /** Заявка, с которой исключили: по ней открывается переписка */
+  draftId?: string;
+  /** Номер заявки */
+  orderNumber?: string;
+  customerName?: string;
+  customerPhone?: string;
+  excludedAt: string;
+  /** Кто исключил */
+  excludedByName?: string;
+  /** До когда не заводятся новые заявки; только у «Не заявки» */
+  until?: string;
+  /** Заявку можно вернуть в общий список */
+  draftRestorable: boolean;
+}
+
 /**
  * Решение по ответу клиента: принять, клиент отказался, вернуть на правку
  */
@@ -12215,6 +12720,62 @@ export interface AnswerInquiryRequest {
      * @maxItems 3
      */
   attachmentIds?: string[];
+}
+
+/**
+ * Чей прошлый заказ повторить
+ */
+export interface RepeatOrderRequest {
+  customerId: string;
+}
+
+/**
+ * Номер, с которого продавец начинает заявку
+ */
+export interface CustomerCheckRequest {
+  /**
+     * @minLength 1
+     * @pattern 7\d{10}
+     */
+  phone: string;
+}
+
+/**
+ * Что мешает; пусто — можно
+ */
+export type CreditRoomDtoBlock = typeof CreditRoomDtoBlock[keyof typeof CreditRoomDtoBlock];
+
+
+export const CreditRoomDtoBlock = {
+  OVERDUE: 'OVERDUE',
+  LIMIT: 'LIMIT',
+} as const;
+
+/**
+ * Можно ли клиенту в долг — без суммы его долга
+ */
+export interface CreditRoomDto {
+  /** Что мешает; пусто — можно */
+  block?: CreditRoomDtoBlock;
+  /** До какой суммы можно; пусто — лимита нет */
+  upTo?: number;
+}
+
+/**
+ * Клиент по номеру: знаком ли, чей и можно ли в долг
+ */
+export interface CustomerCheckDto {
+  /** Такой клиент уже есть */
+  known: boolean;
+  /** Пусто — клиента нет или он чужой */
+  customerId?: string;
+  name?: string;
+  /** Клиент коллеги: продажа будет ваша, клиент останется за ним */
+  colleague: boolean;
+  /** Чей клиент */
+  managerName?: string;
+  /** Пусто — клиента ещё нет */
+  credit?: CreditRoomDto;
 }
 
 /**
@@ -12292,32 +12853,6 @@ export interface DeliverStopRequest {
      * @maxLength 32
      */
   code: string;
-}
-
-export type DataRequestDtoStatus = typeof DataRequestDtoStatus[keyof typeof DataRequestDtoStatus];
-
-
-export const DataRequestDtoStatus = {
-  OPEN: 'OPEN',
-  DONE: 'DONE',
-  DISMISSED: 'DISMISSED',
-} as const;
-
-/**
- * Обращение клиента по персональным данным
- */
-export interface DataRequestDto {
-  id?: string;
-  conversationId?: string;
-  text?: string;
-  status?: DataRequestDtoStatus;
-  dueAt?: string;
-  handledBy?: string;
-  handledAt?: string;
-  createdAt?: string;
-  customerId?: string;
-  customerName?: string;
-  customerPhone?: string;
 }
 
 /**
@@ -12534,6 +13069,14 @@ export interface CreateCustomerTasksRequest {
 }
 
 /**
+ * Восстановление контакта
+ */
+export interface RestoreContactRequest {
+  /** Вернуть исключённую заявку в общий список */
+  withDraft?: boolean;
+}
+
+/**
  * Строки справочника, которые разложить в каталог
  */
 export interface PlaceSectionsRequest {
@@ -12592,6 +13135,18 @@ export interface CreateModelColour {
 }
 
 /**
+ * Как продаётся модель. WHOLESALE — только оптом: `price` — цена линейки (все размеры цвета по штуке), позиции получают опт единицей «линейка»; RETAIL — только в розницу; пусто или BOTH — как весь каталог
+ */
+export type CreateModelRequestSaleMode = typeof CreateModelRequestSaleMode[keyof typeof CreateModelRequestSaleMode];
+
+
+export const CreateModelRequestSaleMode = {
+  RETAIL: 'RETAIL',
+  WHOLESALE: 'WHOLESALE',
+  BOTH: 'BOTH',
+} as const;
+
+/**
  * Новая модель: цвета × ряд размеров одним запросом
  */
 export interface CreateModelRequest {
@@ -12639,6 +13194,20 @@ export interface CreateModelRequest {
      * @maxItems 30
      */
   colours: CreateModelColour[];
+  /** Как продаётся модель. WHOLESALE — только оптом: `price` — цена линейки (все размеры цвета по штуке), позиции получают опт единицей «линейка»; RETAIL — только в розницу; пусто или BOTH — как весь каталог */
+  saleMode?: CreateModelRequestSaleMode;
+  /**
+     * Только оптом: сколько линеек в прессе; пусто — пресса нет
+     * @minimum 2
+     * @maximum 999
+     */
+  pressLines?: number;
+  /**
+     * Только оптом: цена пресса целиком; пусто — пресса нет
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  pressPrice?: number;
 }
 
 /**
@@ -12935,6 +13504,8 @@ export const CellFixColumn = {
   WHOLESALE_PRICE: 'WHOLESALE_PRICE',
   WHOLESALE_UNIT: 'WHOLESALE_UNIT',
   WHOLESALE_PACK_QTY: 'WHOLESALE_PACK_QTY',
+  PURCHASE_PRICE: 'PURCHASE_PRICE',
+  SUPPLIER: 'SUPPLIER',
 } as const;
 
 /**
@@ -12987,6 +13558,18 @@ export interface CommitImportRequest {
   /** Раздел, выбранный перед загрузкой: в него ложатся строки без раздела, у которых раздела ещё нет (новые товары и товары «Без раздела»). Товар, уже лежащий в разделе, не переезжает. Пусто — как раньше, раздел только из файла */
   defaultCategoryId?: string;
 }
+
+/**
+ * Для каких продаж скачан шаблон, по которому заполнен файл: розница, опт или и то и другое. Пусто — шаблон без выбора или свой прайс. Такой файл не стирает у товара другой способ продажи, а добавляет свой
+ */
+export type ImportPreviewSaleMode = typeof ImportPreviewSaleMode[keyof typeof ImportPreviewSaleMode];
+
+
+export const ImportPreviewSaleMode = {
+  RETAIL: 'RETAIL',
+  WHOLESALE: 'WHOLESALE',
+  BOTH: 'BOTH',
+} as const;
 
 /**
  * Колонка файла: заголовок и пример значения из первой непустой строки данных
@@ -13059,6 +13642,10 @@ export interface ImportRow {
   wholesaleUnit?: string;
   /** Сколько розничных единиц в одной оптовой */
   wholesalePackQty?: number;
+  /** Закупочная цена из файла. Пусто — закупочная цена товара не меняется */
+  purchasePrice?: number;
+  /** Поставщик строки, как он назван в файле. Товар не меняет: по нему количество и закупочная цена ложатся в партию этого поставщика */
+  supplier?: string;
 }
 
 /**
@@ -13093,6 +13680,8 @@ export interface ImportPreview {
   restockRows: number;
   /** Первые непустые строки данных файла как есть, ячейка в ячейку с `columns`: по ним человек видит свой файл и проверяет, что куда загрузится */
   sampleRows: string[][];
+  /** Для каких продаж скачан шаблон, по которому заполнен файл: розница, опт или и то и другое. Пусто — шаблон без выбора или свой прайс. Такой файл не стирает у товара другой способ продажи, а добавляет свой */
+  saleMode?: ImportPreviewSaleMode;
 }
 
 /**
@@ -13129,6 +13718,8 @@ export interface ImportResultDto {
   stockIgnored: boolean;
   /** Штрихкоды из файла, которые не добавлены: они уже у других товаров */
   skippedBarcodes: SkippedBarcodeDto[];
+  /** Колонка закупочной цены пропущена: нет права «Закупочные цены» на запись */
+  costIgnored: boolean;
 }
 
 /**
@@ -13719,7 +14310,6 @@ export const MyStandingDtoHiddenFeaturesItem = {
   CABINET_DESIGN: 'CABINET_DESIGN',
   STAFF: 'STAFF',
   AUDIT: 'AUDIT',
-  DATA_REQUESTS: 'DATA_REQUESTS',
   WHATSAPP_PACKAGE: 'WHATSAPP_PACKAGE',
   EXCHANGE: 'EXCHANGE',
 } as const;
@@ -13774,6 +14364,7 @@ export const TenantCapabilitiesDtoPortalStockDisplay = {
 
 export interface TenantCapabilitiesDto {
   messengerIntake?: boolean;
+  aiParsing?: boolean;
   /** Отображение наличия в кабинете клиента */
   portalStockDisplay?: TenantCapabilitiesDtoPortalStockDisplay;
 }
@@ -13956,6 +14547,8 @@ export interface AttentionItemDto {
   unit?: string;
   /** Сколько лежит в «Не размещено» — только у «не на полке» */
   quantity?: number;
+  /** Товар убран в архив каталога, а остаток остался */
+  archived?: boolean;
 }
 
 export type ExpiryAttentionDtoStatus = typeof ExpiryAttentionDtoStatus[keyof typeof ExpiryAttentionDtoStatus];
@@ -14266,7 +14859,7 @@ export interface DirectionDto {
  * Дополнение к тарифу
  */
 export interface AddonDto {
-  /** WHATSAPP_AI — приём из WhatsApp и ИИ; EXTRA_SEAT — место сотрудника; AI_CALLS — +1 000 вызовов ИИ в сутки */
+  /** WHATSAPP_AI — обработка заявок ИИ; EXTRA_SEAT — место сотрудника; AI_CALLS — +1 000 вызовов ИИ в сутки */
   code: string;
   /** Цена в месяц за единицу, тенге */
   priceKzt: number;
@@ -14446,6 +15039,8 @@ export interface AwaitingReviewDto {
   itemName: string;
   /** Когда подана самая свежая принятая заявка с этой позицией */
   purchasedAt: string;
+  /** Главное фото позиции. Пусто, если фото нет */
+  photoUrl?: string;
 }
 
 /**
@@ -14547,6 +15142,7 @@ export const PortalNotificationDtoKind = {
   QUESTION_ANSWERED: 'QUESTION_ANSWERED',
   ORDER_ANSWERED: 'ORDER_ANSWERED',
   REVIEW_ANSWERED: 'REVIEW_ANSWERED',
+  SUPPORT_ANSWERED: 'SUPPORT_ANSWERED',
   CUSTOMER_MESSAGE: 'CUSTOMER_MESSAGE',
   TRANSPORT_RECEIPT_SENT: 'TRANSPORT_RECEIPT_SENT',
   TRANSPORT_PAYMENT_REJECTED: 'TRANSPORT_PAYMENT_REJECTED',
@@ -14585,6 +15181,9 @@ export const PortalNotificationDtoKind = {
   MANAGER_CHANGED: 'MANAGER_CHANGED',
   PORTAL_INVITATION: 'PORTAL_INVITATION',
   CUSTOMER_JOINED: 'CUSTOMER_JOINED',
+  CUSTOMER_SERVED_BY_COLLEAGUE: 'CUSTOMER_SERVED_BY_COLLEAGUE',
+  CREDIT_OVERRIDE_ALLOWED: 'CREDIT_OVERRIDE_ALLOWED',
+  CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
 } as const;
 
 /**
@@ -14915,6 +15514,17 @@ export const MethodLoadersVatMode = {
   INCLUDED: 'INCLUDED',
 } as const;
 
+export type MethodTransportModesItem = typeof MethodTransportModesItem[keyof typeof MethodTransportModesItem];
+
+
+export const MethodTransportModesItem = {
+  AIR: 'AIR',
+  RAIL: 'RAIL',
+  KAZPOST: 'KAZPOST',
+  TRUCK: 'TRUCK',
+  TAXI: 'TAXI',
+} as const;
+
 /**
  * Способ доставки
  */
@@ -14946,6 +15556,8 @@ export interface Method {
   loadersVatMode?: MethodLoadersVatMode;
   /** Клиент может вписать своего перевозчика — оплачивает ему сам, в итог не входит */
   allowOwnCarrier: boolean;
+  /** Виды доставки, из которых клиент выбирает один (Авиа, ЖД, Казпочта, Фура, Такси); пусто — вид не спрашивается */
+  transportModes: MethodTransportModesItem[];
 }
 
 /**
@@ -15442,6 +16054,7 @@ export const NotificationDtoKind = {
   QUESTION_ANSWERED: 'QUESTION_ANSWERED',
   ORDER_ANSWERED: 'ORDER_ANSWERED',
   REVIEW_ANSWERED: 'REVIEW_ANSWERED',
+  SUPPORT_ANSWERED: 'SUPPORT_ANSWERED',
   CUSTOMER_MESSAGE: 'CUSTOMER_MESSAGE',
   TRANSPORT_RECEIPT_SENT: 'TRANSPORT_RECEIPT_SENT',
   TRANSPORT_PAYMENT_REJECTED: 'TRANSPORT_PAYMENT_REJECTED',
@@ -15480,6 +16093,9 @@ export const NotificationDtoKind = {
   MANAGER_CHANGED: 'MANAGER_CHANGED',
   PORTAL_INVITATION: 'PORTAL_INVITATION',
   CUSTOMER_JOINED: 'CUSTOMER_JOINED',
+  CUSTOMER_SERVED_BY_COLLEAGUE: 'CUSTOMER_SERVED_BY_COLLEAGUE',
+  CREDIT_OVERRIDE_ALLOWED: 'CREDIT_OVERRIDE_ALLOWED',
+  CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
 } as const;
 
 /**
@@ -15495,6 +16111,12 @@ export interface NotificationDto {
   details?: string;
   /** Когда появилось */
   createdAt: string;
+  /** Клиент заявки-предмета — подпись плашки; пусто, если предмет не заявка */
+  customerName?: string;
+  /** Номер заявки-предмета — подпись плашки; пусто, если предмет не заявка */
+  orderNumber?: string;
+  /** Сколько поводов слито в плашку: у сообщений клиента по одной заявке — число сообщений */
+  repeats: number;
 }
 
 /**
@@ -15670,6 +16292,8 @@ export interface DraftSummaryDto {
   invoiced?: boolean;
   /** Деньги по заказу заявки пришли. Пусто — заказа нет (заявка ещё не принята или заказ отменён) */
   paid?: boolean;
+  /** До какого момента ИИ ждёт, пока клиент допишет, — потом соберёт заявку из всех сообщений. Есть только у арендатора с ИИ; уже прошедший момент ничего не значит */
+  collectingUntil?: string;
 }
 
 /**
@@ -15716,6 +16340,33 @@ export interface MessagePreviewDto {
   text: string;
   /** Сколько позиций уйдут с фото, если их приложить */
   photoCount: number;
+}
+
+/**
+ * Откуда цена; TERM — индивидуальная цена клиента
+ */
+export type DraftItemPriceDtoSource = typeof DraftItemPriceDtoSource[keyof typeof DraftItemPriceDtoSource];
+
+
+export const DraftItemPriceDtoSource = {
+  CATALOG: 'CATALOG',
+  SALE: 'SALE',
+  TERM: 'TERM',
+  MANUAL: 'MANUAL',
+} as const;
+
+/**
+ * Цена товара для клиента заявки
+ */
+export interface DraftItemPriceDto {
+  /** Позиция каталога */
+  itemId: string;
+  /** Цена за единицу для этого клиента */
+  price: number;
+  /** Откуда цена; TERM — индивидуальная цена клиента */
+  source: DraftItemPriceDtoSource;
+  /** Обычная цена каталога; пусто — в каталоге цены нет */
+  catalogPrice?: number;
 }
 
 /**
@@ -15842,6 +16493,10 @@ export interface CustomerDirectoryRowDto {
   managerName?: string;
   /** Откуда пришёл клиент (значок и отбор «Откуда») */
   origin: CustomerDirectoryRowDtoOrigin;
+  /** Можно ли в долг; только в отборе MINE */
+  credit?: CreditRoomDto;
+  /** Название магазина или организации клиента; только в отборе MINE */
+  company?: string;
 }
 
 /**
@@ -15957,6 +16612,22 @@ export interface InvitationLinkDto {
   expiresAt: string;
   /** Адрес, на который ушло письмо этой выдачи */
   sentTo?: string;
+}
+
+/**
+ * Страница результатов
+ */
+export interface PageResponseContactExclusionDto {
+  /** Номер страницы, с нуля */
+  page?: number;
+  /** Размер страницы */
+  size?: number;
+  /** Всего элементов */
+  totalElements?: number;
+  /** Элементы страницы */
+  items?: ContactExclusionDto[];
+  /** Есть записи сверх totalElements: число посчитано не до конца. Пусто — число точное */
+  hasMore?: boolean;
 }
 
 /**
@@ -16135,6 +16806,10 @@ export interface CatalogBoardSummary {
   incomplete: number;
   /** Нет в наличии: учёт остатка ведётся, а остаток 0 или меньше */
   outOfStock: number;
+  /** Продаются оптом (опт или «оба»; без своего режима — режим магазина): число вкладки «Оптом» */
+  wholesale: number;
+  /** Продаются в розницу (розница или «оба»): число вкладки «В розницу» */
+  retail: number;
 }
 
 /**
@@ -16391,6 +17066,7 @@ export const AuditEventDtoAction = {
   STAFF_PHOTO_CHANGED: 'STAFF_PHOTO_CHANGED',
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
+  CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -16414,6 +17090,10 @@ export const AuditEventDtoAction = {
   REFERRAL_VIEWED: 'REFERRAL_VIEWED',
   DRAFT_CONFIRMED_IN_PERSON: 'DRAFT_CONFIRMED_IN_PERSON',
   CREDIT_OVERRIDE_GRANTED: 'CREDIT_OVERRIDE_GRANTED',
+  CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
+  CUSTOMER_MANAGER_CHANGED: 'CUSTOMER_MANAGER_CHANGED',
+  CONTACT_EXCLUDED: 'CONTACT_EXCLUDED',
+  CONTACT_RESTORED: 'CONTACT_RESTORED',
 } as const;
 
 export interface AuditEventDto {
@@ -17535,6 +18215,10 @@ export interface ExchangeOrderDto {
   lines: ExchangeOrderLineDto[];
   /** Заказ отменён в Q-Order: документ этой ревизии в 1С снять (сторнировать или пометить на удаление); незаведённый — пропустить и подтвердить */
   cancelled: boolean;
+  /** Кто продал: имя сотрудника, который оформил заявку */
+  sellerName?: string;
+  /** Куда везти; пусто — самовывоз */
+  deliveryAddress?: string;
 }
 
 export type CommerceMlExchangeParams = {
@@ -17605,8 +18289,19 @@ export type IssueKeycloakLoginCodeParams = {
 phone: string;
 };
 
+export type GetPlatformSupportTicketsParams = {
+status?: string;
+kind?: string;
+source?: string;
+tenantId?: string;
+};
+
 export type ListPlatformExpensesParams = {
 archived?: boolean;
+};
+
+export type UploadSupportAttachmentBody = {
+  file: Blob | File;
 };
 
 export type GetBusinessDaysParams = {
@@ -17683,6 +18378,10 @@ export type PreviewPurchaseImportBody = {
 export type CommitPurchaseImportBody = {
   file: Blob | File;
   request?: InvoiceImportRequest;
+};
+
+export type UploadPortalSupportAttachmentBody = {
+  file: Blob | File;
 };
 
 export type AddPortalReviewPhotoBody = {
@@ -17972,15 +18671,12 @@ export const ListSections200Item = {
   DELIVERY_RUNS: 'DELIVERY_RUNS',
   PURCHASE_PRICES: 'PURCHASE_PRICES',
   ALL_CONVERSATIONS: 'ALL_CONVERSATIONS',
+  CREDIT_APPROVAL: 'CREDIT_APPROVAL',
 } as const;
 
 export type ListPlatformReferralsParams = {
 from: string;
 to: string;
-};
-
-export type GetPlatformFeedbackParams = {
-status?: string;
 };
 
 export type GetPlatformExpenseSummaryParams = {
@@ -18502,6 +19198,15 @@ export type GetFileParams = {
 w?: number;
 };
 
+export type GetDraftItemPricesParams = {
+/**
+ * Позиции каталога, до 50
+ * @minItems 0
+ * @maxItems 50
+ */
+itemIds: string[];
+};
+
 export type GetDraftCountersParams = {
 assignee?: GetDraftCountersAssignee;
 /**
@@ -18560,7 +19265,7 @@ export type ListCustomersParams = {
  */
 filter?: ListCustomersFilter;
 /**
- * Подстрока названия или цифры номера
+ * Подстрока названия или цифры номера; в MINE — ещё и магазин, с первой буквы
  */
 q?: string;
 /**
@@ -18575,6 +19280,10 @@ page?: number;
  * Размер страницы, не больше 100
  */
 size?: number;
+/**
+ * Чьих клиентов показать в отборе MINE; пусто — своих. Чужих — только владельцу
+ */
+managerId?: string;
 };
 
 export type ListCustomersFilter = typeof ListCustomersFilter[keyof typeof ListCustomersFilter];
@@ -18582,6 +19291,7 @@ export type ListCustomersFilter = typeof ListCustomersFilter[keyof typeof ListCu
 
 export const ListCustomersFilter = {
   ALL: 'ALL',
+  MINE: 'MINE',
   ACTIVE: 'ACTIVE',
   INVITED: 'INVITED',
   BLOCKED: 'BLOCKED',
@@ -18624,6 +19334,10 @@ export type CountCustomersParams = {
  * Посчитать ещё и эти отборы по делу
  */
 segments?: CountCustomersSegmentsItem[];
+/**
+ * Поиск, как в списке клиентов: название или цифры номера
+ */
+q?: string;
 };
 
 /**
@@ -18639,6 +19353,21 @@ export const CountCustomersSegmentsItem = {
 } as const;
 
 export type CountCustomers200 = {[key: string]: number};
+
+export type ListContactExclusionsParams = {
+kind: ListContactExclusionsKind;
+q?: string;
+page?: number;
+size?: number;
+};
+
+export type ListContactExclusionsKind = typeof ListContactExclusionsKind[keyof typeof ListContactExclusionsKind];
+
+
+export const ListContactExclusionsKind = {
+  NOT_REQUEST: 'NOT_REQUEST',
+  NOT_CLIENT: 'NOT_CLIENT',
+} as const;
 
 export type GetPurchasePricesParams = {
 /**
@@ -18670,7 +19399,20 @@ export type DownloadCatalogImportTemplateParams = {
  * Ветки, которые положить в файл; ветка с потомками кладёт свои конечные. Отсутствует — все конечные ветки
  */
 categoryIds?: string[];
+/**
+ * Как продавец будет продавать товары файла: RETAIL — только розничные колонки, WHOLESALE — только оптовые, BOTH — все. Отсутствует — прежний шаблон со столбцом «Как продаёте»
+ */
+saleMode?: DownloadCatalogImportTemplateSaleMode;
 };
+
+export type DownloadCatalogImportTemplateSaleMode = typeof DownloadCatalogImportTemplateSaleMode[keyof typeof DownloadCatalogImportTemplateSaleMode];
+
+
+export const DownloadCatalogImportTemplateSaleMode = {
+  RETAIL: 'RETAIL',
+  WHOLESALE: 'WHOLESALE',
+  BOTH: 'BOTH',
+} as const;
 
 export type GetCatalogBoardParams = {
 query?: string;
@@ -18697,6 +19439,10 @@ outOfStock?: boolean;
  * Сначала по разделу в порядке дерева, внутри — по `sort`: группа раздела не рвётся между страницами
  */
 bySection?: boolean;
+/**
+ * Вкладка «Оптом» (`WHOLESALE`) или «В розницу» (`RETAIL`): только позиции, которые продаются этим способом — свой режим позиции, без него режим магазина. Пусто или `BOTH` — все
+ */
+channel?: GetCatalogBoardChannel;
 page?: number;
 size?: number;
 };
@@ -18750,6 +19496,15 @@ export type GetCatalogBoardGroup = typeof GetCatalogBoardGroup[keyof typeof GetC
 export const GetCatalogBoardGroup = {
   NONE: 'NONE',
   MODEL: 'MODEL',
+} as const;
+
+export type GetCatalogBoardChannel = typeof GetCatalogBoardChannel[keyof typeof GetCatalogBoardChannel];
+
+
+export const GetCatalogBoardChannel = {
+  RETAIL: 'RETAIL',
+  WHOLESALE: 'WHOLESALE',
+  BOTH: 'BOTH',
 } as const;
 
 export type ListCatalogBarcodesParams = {
@@ -18838,6 +19593,7 @@ export const GetAuditEventsActionItem = {
   STAFF_PHOTO_CHANGED: 'STAFF_PHOTO_CHANGED',
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
+  CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -18861,6 +19617,10 @@ export const GetAuditEventsActionItem = {
   REFERRAL_VIEWED: 'REFERRAL_VIEWED',
   DRAFT_CONFIRMED_IN_PERSON: 'DRAFT_CONFIRMED_IN_PERSON',
   CREDIT_OVERRIDE_GRANTED: 'CREDIT_OVERRIDE_GRANTED',
+  CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
+  CUSTOMER_MANAGER_CHANGED: 'CUSTOMER_MANAGER_CHANGED',
+  CONTACT_EXCLUDED: 'CONTACT_EXCLUDED',
+  CONTACT_RESTORED: 'CONTACT_RESTORED',
 } as const;
 
 export type GetAuditSummaryParams = {
@@ -18915,6 +19675,7 @@ export const GetAuditSummaryActionItem = {
   STAFF_PHOTO_CHANGED: 'STAFF_PHOTO_CHANGED',
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
+  CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -18938,6 +19699,10 @@ export const GetAuditSummaryActionItem = {
   REFERRAL_VIEWED: 'REFERRAL_VIEWED',
   DRAFT_CONFIRMED_IN_PERSON: 'DRAFT_CONFIRMED_IN_PERSON',
   CREDIT_OVERRIDE_GRANTED: 'CREDIT_OVERRIDE_GRANTED',
+  CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
+  CUSTOMER_MANAGER_CHANGED: 'CUSTOMER_MANAGER_CHANGED',
+  CONTACT_EXCLUDED: 'CONTACT_EXCLUDED',
+  CONTACT_RESTORED: 'CONTACT_RESTORED',
 } as const;
 
 export type ExportAuditEventsParams = {
@@ -18996,6 +19761,7 @@ export const ExportAuditEventsActionItem = {
   STAFF_PHOTO_CHANGED: 'STAFF_PHOTO_CHANGED',
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
+  CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -19019,6 +19785,10 @@ export const ExportAuditEventsActionItem = {
   REFERRAL_VIEWED: 'REFERRAL_VIEWED',
   DRAFT_CONFIRMED_IN_PERSON: 'DRAFT_CONFIRMED_IN_PERSON',
   CREDIT_OVERRIDE_GRANTED: 'CREDIT_OVERRIDE_GRANTED',
+  CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
+  CUSTOMER_MANAGER_CHANGED: 'CUSTOMER_MANAGER_CHANGED',
+  CONTACT_EXCLUDED: 'CONTACT_EXCLUDED',
+  CONTACT_RESTORED: 'CONTACT_RESTORED',
 } as const;
 
 export type ExportAuditEventsFormat = typeof ExportAuditEventsFormat[keyof typeof ExportAuditEventsFormat];
@@ -23511,6 +24281,130 @@ export const useSetPlatformTenantAccountAccess = <TError = ErrorResponse,
       return useMutation(getSetPlatformTenantAccountAccessMutationOptions(options), queryClient);
     }
 
+export type setSupportTicketStatusResponse200 = {
+  data: SupportTicketDto
+  status: 200
+}
+
+export type setSupportTicketStatusResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setSupportTicketStatusResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setSupportTicketStatusResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setSupportTicketStatusResponseSuccess = (setSupportTicketStatusResponse200) & {
+  headers: Headers;
+};
+export type setSupportTicketStatusResponseError = (setSupportTicketStatusResponse400 | setSupportTicketStatusResponse404 | setSupportTicketStatusResponse500) & {
+  headers: Headers;
+};
+
+export type setSupportTicketStatusResponse = (setSupportTicketStatusResponseSuccess | setSupportTicketStatusResponseError)
+
+export const getSetSupportTicketStatusUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/support/${id}/status`
+}
+
+/**
+ * Ошибка, жалоба, другая причина: NEW, IN_PROGRESS, WAITING_AUTHOR, RESOLVED, CLOSED. Рекомендация, пожелание: NEW, ACCEPTED, IN_PROGRESS, WAITING_AUTHOR, RELEASED, DECLINED. RESOLVED, CLOSED, RELEASED, DECLINED ставят `closedAt` — через год обращение удаляется.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Ошибке `{"status":"RESOLVED"}` — 200, `closedAt` заполнено.
+ * 2. Негативный 400: ошибке RELEASED. 404: нет обращения.
+ * @summary Состояние обращения
+ */
+export const setSupportTicketStatus = async (id: string,
+    supportStatusRequest: SupportStatusRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setSupportTicketStatusResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setSupportTicketStatusResponse>(getSetSupportTicketStatusUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supportStatusRequest)
+  }
+);}
+
+
+
+
+
+export const getSetSupportTicketStatusMutationKey = () => ['setSupportTicketStatus'] as const;
+
+export const getSetSupportTicketStatusMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSupportTicketStatus>>, TError,SetSupportTicketStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setSupportTicketStatus>>, TError,SetSupportTicketStatusMutationVariables, TContext> => {
+
+const mutationKey = getSetSupportTicketStatusMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setSupportTicketStatus>>, SetSupportTicketStatusMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setSupportTicketStatus(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetSupportTicketStatusMutationResult = NonNullable<Awaited<ReturnType<typeof setSupportTicketStatus>>>
+    export type SetSupportTicketStatusMutationBody = SupportStatusRequest
+    export type SetSupportTicketStatusMutationError = ErrorResponse
+    export type SetSupportTicketStatusMutationVariables = {id: string;data: SupportStatusRequest}
+
+    /**
+ * @summary Состояние обращения
+ */
+export const useSetSupportTicketStatus = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSupportTicketStatus>>, TError,SetSupportTicketStatusMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setSupportTicketStatus>>,
+        TError,
+        SetSupportTicketStatusMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetSupportTicketStatusMutationOptions(options), queryClient);
+    }
+
 export type getPlatformSettingsResponse200 = {
   data: PlatformSettingsDto
   status: 200
@@ -24036,130 +24930,6 @@ export const useUpdatePlatformPaymentBank = <TError = ErrorResponse,
       return useMutation(getUpdatePlatformPaymentBankMutationOptions(options), queryClient);
     }
 
-export type decideFeedbackResponse200 = {
-  data: FeedbackDto
-  status: 200
-}
-
-export type decideFeedbackResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type decideFeedbackResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type decideFeedbackResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type decideFeedbackResponseSuccess = (decideFeedbackResponse200) & {
-  headers: Headers;
-};
-export type decideFeedbackResponseError = (decideFeedbackResponse400 | decideFeedbackResponse404 | decideFeedbackResponse500) & {
-  headers: Headers;
-};
-
-export type decideFeedbackResponse = (decideFeedbackResponseSuccess | decideFeedbackResponseError)
-
-export const getDecideFeedbackUrl = (id: string,) => {
-
-
-
-
-  return `/api/tenant/platform/feedback/${id}`
-}
-
-/**
- * Принята, в работе, сделано, отклонена — и ответ автору.
- *
- * **Как проверить вручную**
- *
- * 1. `{"status":"IN_PROGRESS","answer":"Сделаем на этой неделе"}` — 200; сотрудник видит статус.
- * 2. Негативный 404 `FEEDBACK_NOT_FOUND`: чужой идентификатор.
- * @summary Статус просьбы
- */
-export const decideFeedback = async (id: string,
-    updateFeedbackRequest: UpdateFeedbackRequest, options?: Parameters<typeof apiRequest>[1]): Promise<decideFeedbackResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<decideFeedbackResponse>(getDecideFeedbackUrl(id),
-  {
-    ...options,
-    method: 'PUT',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(updateFeedbackRequest)
-  }
-);}
-
-
-
-
-
-export const getDecideFeedbackMutationKey = () => ['decideFeedback'] as const;
-
-export const getDecideFeedbackMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideFeedback>>, TError,DecideFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof decideFeedback>>, TError,DecideFeedbackMutationVariables, TContext> => {
-
-const mutationKey = getDecideFeedbackMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideFeedback>>, DecideFeedbackMutationVariables> = (props) => {
-          const {id,data} = props ?? {};
-
-          return  decideFeedback(id,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type DecideFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof decideFeedback>>>
-    export type DecideFeedbackMutationBody = UpdateFeedbackRequest
-    export type DecideFeedbackMutationError = ErrorResponse
-    export type DecideFeedbackMutationVariables = {id: string;data: UpdateFeedbackRequest}
-
-    /**
- * @summary Статус просьбы
- */
-export const useDecideFeedback = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideFeedback>>, TError,DecideFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof decideFeedback>>,
-        TError,
-        DecideFeedbackMutationVariables,
-        TContext
-      > => {
-      return useMutation(getDecideFeedbackMutationOptions(options), queryClient);
-    }
-
 export type updatePlatformExpenseResponse200 = {
   data: PlatformExpenseDto
   status: 200
@@ -24681,11 +25451,11 @@ export const getSetPlatformAddonEnabledUrl = (code: string,) => {
 }
 
 /**
- * Выключенное не предлагается арендаторам и снимается со всех подписок; для `WHATSAPP_AI` у всех выключается приём из WhatsApp и закрывается раздел «WhatsApp» в кабинете. Включение снова предлагает дополнение — подключает его каждый арендатор сам.
+ * Выключенное не предлагается арендаторам и снимается со всех подписок; для `WHATSAPP_AI` у всех выключается обработка заявок ИИ (приём из WhatsApp остаётся). Включение снова предлагает дополнение — подключает его каждый арендатор сам.
  *
  * **Как проверить вручную**
  *
- * 1. `PUT /api/tenant/platform/addons/WHATSAPP_AI {"enabled":false}` — в `GET /api/public/tariffs` дополнения нет, у арендатора в `hiddenFeatures` появился `WHATSAPP_PACKAGE`.
+ * 1. `PUT /api/tenant/platform/addons/WHATSAPP_AI {"enabled":false}` — в `GET /api/public/tariffs` дополнения нет, у арендатора в `GET /api/tenant/capabilities` — `aiParsing: false`.
  * 2. `{"enabled":true}` — дополнение снова в списке.
  * 3. Негативный 400: неизвестный код.
  * @summary Включить или выключить дополнение для всех
@@ -39805,13 +40575,13 @@ export const getSetCustomerManagerUrl = (id: string,) => {
 }
 
 /**
- * Новые заявки и вопросы клиента сразу уходят этому продавцу, а не в общую очередь; уведомление о них — только ему. `managerId` пусто — открепить. Сам клиент закрепляется и без этого — за тем, кто первым взял его заявку. Только администратор.
+ * Новые заявки и вопросы клиента сразу уходят этому продавцу, а не в общую очередь; уведомление о них — только ему. `managerId` пусто — открепить. Сам клиент закрепляется и без этого — за тем, кто первым оформил или взял его заявку. Меняет только владелец и всегда с причиной; открытые заявки клиента уходят новому продавцу, прошлые продажи остаются у прежнего.
  *
  * **Как проверить вручную**
  *
- * 1. `PUT` с `managerId` менеджера — в списке клиентов у строки `managerId` и `managerName`.
+ * 1. `PUT` с `managerId` менеджера и `reason: LEFT` — в списке клиентов у строки `managerId` и `managerName`.
  * 2. Клиент отправляет заявку из кабинета — она сразу у этого менеджера.
- * 3. Менеджер без права на очередь — 400; не администратор — 403.
+ * 3. Менеджер без права на очередь или нет причины — 400; не владелец — 403.
  * @summary Закрепить клиента за продавцом
  */
 export const setCustomerManager = async (id: string,
@@ -41020,13 +41790,13 @@ export const getSaveCustomerCreditUrl = (customerId: string,) => {
 }
 
 /**
- * Выдача под реализацию, после которой долг превысит лимит, отклоняется, пока её не разрешит владелец. Оба поля пусты — ограничение снимается.
+ * Выдача под реализацию, после которой долг превысит лимит, отклоняется без разрешения. Меняет тот, у кого право «Разрешать выдачу в долг». Оба поля пусты — лимита нет, отсрочка общая.
  *
  * **Как проверить вручную**
  *
  * 1. `{"limitAmount":10000,"graceDays":30}` — 200, `GET` отдаёт их.
  * 2. `{}` — лимит снят.
- * 3. Негативный 400: `limitAmount` меньше нуля; 403 — без права «Клиенты» на правку.
+ * 3. Негативный 400: `limitAmount` меньше нуля; 403 — без права «Разрешать выдачу в долг».
  * @summary Задать лимит долга
  */
 export const saveCustomerCredit = async (customerId: string,
@@ -48375,7 +49145,7 @@ export const getListPlatformTenantsUrl = () => {
  *
  * **Как проверить вручную**
  *
- * 1. Войти сотрудником платформы (`superadmin` в realm `q-order-platform`), вызвать метод — придут все арендаторы с признаком подключённого пакета.
+ * 1. Войти сотрудником платформы (`superadmin` в realm `q-order-platform`), вызвать метод — придут все арендаторы с признаком подключённой обработки ИИ.
  * 2. Вызвать `getWhatsappPackage` с заголовком `X-QO-Tenant` чужого арендатора — придёт его состояние, а не своё.
  * 3. Негативный 400: тот же заголовок со значением «abc».
  * 4. Негативный 403: список под администратором арендатора.
@@ -48513,11 +49283,11 @@ export const getCreatePlatformTenantUrl = () => {
  *
  * Разделение не ради шагов: у базы и Keycloak нет общей транзакции, и одно действие на оба не смогло бы отработать отказ на середине. Этот запрос ходит только в базу, поэтому падать ему негде.
  *
- * Пакет приёма из мессенджера у нового арендатора выключен: он платный и включается заявкой.
+ * Обработка заявок ИИ у нового арендатора выключена: она платная и включается подпиской; приём из мессенджера открыт сразу.
  *
  * **Как проверить вручную**
  *
- * 1. Отправить `{"name": "ТОО Поставщик", "binIin": "210840005678"}` — придёт арендатор с состоянием `ACTIVE` и выключенным пакетом.
+ * 1. Отправить `{"name": "ТОО Поставщик", "binIin": "210840005678"}` — придёт арендатор с состоянием `ACTIVE` и выключенной обработкой ИИ.
  * 2. Вызвать список — новый арендатор в нём есть.
  * 3. Негативный 400: пустое название.
  * 4. Негативный 403: тот же запрос администратором арендатора.
@@ -49243,6 +50013,401 @@ export const useResetPlatformTenantAccountPassword = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getResetPlatformTenantAccountPasswordMutationOptions(options), queryClient);
+    }
+
+export type getPlatformSupportTicketsResponse200 = {
+  data: SupportTicketDto[]
+  status: 200
+}
+
+export type getPlatformSupportTicketsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformSupportTicketsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformSupportTicketsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformSupportTicketsResponseSuccess = (getPlatformSupportTicketsResponse200) & {
+  headers: Headers;
+};
+export type getPlatformSupportTicketsResponseError = (getPlatformSupportTicketsResponse400 | getPlatformSupportTicketsResponse404 | getPlatformSupportTicketsResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformSupportTicketsResponse = (getPlatformSupportTicketsResponseSuccess | getPlatformSupportTicketsResponseError)
+
+export const getGetPlatformSupportTicketsUrl = (params?: GetPlatformSupportTicketsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/tenant/platform/support?${stringifiedParams}` : `/api/tenant/platform/support`
+}
+
+/**
+ * Открытые — по сроку ответа, затем закрытые; до 200. Отбор по состоянию, типу, источнику, магазину.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сотрудником создать обращение — оно здесь с `tenantName`, `tariff`, `awaitingPlatform: true`.
+ * 2. Негативный 403: не платформа.
+ * @summary Обращения: список платформы
+ */
+export const getPlatformSupportTickets = async (params?: GetPlatformSupportTicketsParams, options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformSupportTicketsResponse> => {
+
+  return apiRequest<getPlatformSupportTicketsResponse>(getGetPlatformSupportTicketsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformSupportTicketsQueryKey = (params?: GetPlatformSupportTicketsParams,) => {
+    return [
+    `/api/tenant/platform/support`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetPlatformSupportTicketsQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError = ErrorResponse>(params?: GetPlatformSupportTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformSupportTicketsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformSupportTickets>>> = ({ signal }) => getPlatformSupportTickets(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformSupportTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformSupportTickets>>>
+export type GetPlatformSupportTicketsQueryError = ErrorResponse
+
+
+export function useGetPlatformSupportTickets<TData = Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError = ErrorResponse>(
+ params: undefined |  GetPlatformSupportTicketsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportTickets>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformSupportTickets<TData = Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError = ErrorResponse>(
+ params?: GetPlatformSupportTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportTickets>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformSupportTickets<TData = Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError = ErrorResponse>(
+ params?: GetPlatformSupportTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Обращения: список платформы
+ */
+
+export function useGetPlatformSupportTickets<TData = Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError = ErrorResponse>(
+ params?: GetPlatformSupportTicketsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformSupportTicketsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type recordSupportTicketResponse201 = {
+  data: SupportTicketDto
+  status: 201
+}
+
+export type recordSupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type recordSupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type recordSupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type recordSupportTicketResponseSuccess = (recordSupportTicketResponse201) & {
+  headers: Headers;
+};
+export type recordSupportTicketResponseError = (recordSupportTicketResponse400 | recordSupportTicketResponse404 | recordSupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type recordSupportTicketResponse = (recordSupportTicketResponseSuccess | recordSupportTicketResponseError)
+
+export const getRecordSupportTicketUrl = () => {
+
+
+
+
+  return `/api/tenant/platform/support`
+}
+
+/**
+ * Позвонили или написали в WhatsApp — платформа заводит обращение сама (`source: PLATFORM`).
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"tenantId":"…","kind":"COMPLAINT","text":"Не приходят push"}` — 201.
+ * 2. Негативный 404: нет магазина.
+ * @summary Записать обращение за магазин
+ */
+export const recordSupportTicket = async (platformSupportTicketRequest: PlatformSupportTicketRequest, options?: Parameters<typeof apiRequest>[1]): Promise<recordSupportTicketResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<recordSupportTicketResponse>(getRecordSupportTicketUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(platformSupportTicketRequest)
+  }
+);}
+
+
+
+
+
+export const getRecordSupportTicketMutationKey = () => ['recordSupportTicket'] as const;
+
+export const getRecordSupportTicketMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordSupportTicket>>, TError,RecordSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof recordSupportTicket>>, TError,RecordSupportTicketMutationVariables, TContext> => {
+
+const mutationKey = getRecordSupportTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof recordSupportTicket>>, RecordSupportTicketMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  recordSupportTicket(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RecordSupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof recordSupportTicket>>>
+    export type RecordSupportTicketMutationBody = PlatformSupportTicketRequest
+    export type RecordSupportTicketMutationError = ErrorResponse
+    export type RecordSupportTicketMutationVariables = {data: PlatformSupportTicketRequest}
+
+    /**
+ * @summary Записать обращение за магазин
+ */
+export const useRecordSupportTicket = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof recordSupportTicket>>, TError,RecordSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof recordSupportTicket>>,
+        TError,
+        RecordSupportTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRecordSupportTicketMutationOptions(options), queryClient);
+    }
+
+export type answerSupportTicketResponse200 = {
+  data: SupportTicketDto
+  status: 200
+}
+
+export type answerSupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type answerSupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type answerSupportTicketResponse409 = {
+  data: SupportTicketDto
+  status: 409
+}
+
+export type answerSupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type answerSupportTicketResponseSuccess = (answerSupportTicketResponse200) & {
+  headers: Headers;
+};
+export type answerSupportTicketResponseError = (answerSupportTicketResponse400 | answerSupportTicketResponse404 | answerSupportTicketResponse409 | answerSupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type answerSupportTicketResponse = (answerSupportTicketResponseSuccess | answerSupportTicketResponseError)
+
+export const getAnswerSupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/support/${id}/messages`
+}
+
+/**
+ * Текстом. Первый ответ запоминается (`firstAnswerAt`), новое обращение уходит в работу.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"text":"Пришлите время"}` — 200, `status: IN_PROGRESS`, у автора `unread: true`.
+ * 2. Негативный 409: закрыто. 400: пустой текст.
+ * @summary Ответить автору
+ */
+export const answerSupportTicket = async (id: string,
+    supportMessageRequest: SupportMessageRequest, options?: Parameters<typeof apiRequest>[1]): Promise<answerSupportTicketResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<answerSupportTicketResponse>(getAnswerSupportTicketUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supportMessageRequest)
+  }
+);}
+
+
+
+
+
+export const getAnswerSupportTicketMutationKey = () => ['answerSupportTicket'] as const;
+
+export const getAnswerSupportTicketMutationOptions = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerSupportTicket>>, TError,AnswerSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof answerSupportTicket>>, TError,AnswerSupportTicketMutationVariables, TContext> => {
+
+const mutationKey = getAnswerSupportTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof answerSupportTicket>>, AnswerSupportTicketMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  answerSupportTicket(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AnswerSupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof answerSupportTicket>>>
+    export type AnswerSupportTicketMutationBody = SupportMessageRequest
+    export type AnswerSupportTicketMutationError = ErrorResponse | SupportTicketDto
+    export type AnswerSupportTicketMutationVariables = {id: string;data: SupportMessageRequest}
+
+    /**
+ * @summary Ответить автору
+ */
+export const useAnswerSupportTicket = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof answerSupportTicket>>, TError,AnswerSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof answerSupportTicket>>,
+        TError,
+        AnswerSupportTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAnswerSupportTicketMutationOptions(options), queryClient);
     }
 
 export type listPlatformPaymentBanksResponse200 = {
@@ -50224,7 +51389,7 @@ export const getMarkPlatformExpensePaidUrl = (id: string,) => {
 }
 
 /**
- * Записывает, сколько фактически списал банк (после своей конвертации), и переносит дату следующей оплаты на `periods` месяцев или лет вперёд (по умолчанию на один). Напоминание придёт уже к новой дате.
+ * Записывает, сколько фактически списал банк (после своей конвертации), и переносит дату следующей оплаты за оплаченный срок: `periods` месяцев или лет (по умолчанию один) с `dueDate` (по умолчанию с даты следующей оплаты). Назад дата не возвращается. Напоминание придёт уже к новой дате.
  *
  * **Как проверить вручную**
  *
@@ -50354,7 +51519,7 @@ export const getAddPastPlatformExpensePaymentUrl = (id: string,) => {
 }
 
 /**
- * Запись за дату оплаты раньше следующей: оплачено (с датой, суммой и валютой списания) или пропущено. Дата следующей оплаты не меняется. Одна запись на период.
+ * Запись за дату оплаты раньше следующей: оплачено (с датой, суммой и валютой списания) или пропущено. Дата следующей оплаты сдвигается, только если оплаченный период её покрывает. Одна запись на период.
  *
  * **Как проверить вручную**
  *
@@ -50439,6 +51604,522 @@ export const useAddPastPlatformExpensePayment = <TError = ErrorResponse | Platfo
         TContext
       > => {
       return useMutation(getAddPastPlatformExpensePaymentMutationOptions(options), queryClient);
+    }
+
+export type getMySupportTicketsResponse200 = {
+  data: SupportTicketDto[]
+  status: 200
+}
+
+export type getMySupportTicketsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getMySupportTicketsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getMySupportTicketsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getMySupportTicketsResponseSuccess = (getMySupportTicketsResponse200) & {
+  headers: Headers;
+};
+export type getMySupportTicketsResponseError = (getMySupportTicketsResponse400 | getMySupportTicketsResponse404 | getMySupportTicketsResponse500) & {
+  headers: Headers;
+};
+
+export type getMySupportTicketsResponse = (getMySupportTicketsResponseSuccess | getMySupportTicketsResponseError)
+
+export const getGetMySupportTicketsUrl = () => {
+
+
+
+
+  return `/api/tenant/me/support`
+}
+
+/**
+ * Свои обращения сотрудника, новые сверху, без переписки; `unread` — есть непрочитанный ответ.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Создать обращение — оно в списке.
+ * 2. Коллега того же магазина его не видит.
+ * @summary Мои обращения
+ */
+export const getMySupportTickets = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getMySupportTicketsResponse> => {
+
+  return apiRequest<getMySupportTicketsResponse>(getGetMySupportTicketsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMySupportTicketsQueryKey = () => {
+    return [
+    `/api/tenant/me/support`
+    ] as const;
+    }
+
+
+export const getGetMySupportTicketsQueryOptions = <TData = Awaited<ReturnType<typeof getMySupportTickets>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMySupportTicketsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMySupportTickets>>> = ({ signal }) => getMySupportTickets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySupportTickets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMySupportTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof getMySupportTickets>>>
+export type GetMySupportTicketsQueryError = ErrorResponse
+
+
+export function useGetMySupportTickets<TData = Awaited<ReturnType<typeof getMySupportTickets>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTickets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySupportTickets>>,
+          TError,
+          Awaited<ReturnType<typeof getMySupportTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySupportTickets<TData = Awaited<ReturnType<typeof getMySupportTickets>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTickets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySupportTickets>>,
+          TError,
+          Awaited<ReturnType<typeof getMySupportTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySupportTickets<TData = Awaited<ReturnType<typeof getMySupportTickets>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Мои обращения
+ */
+
+export function useGetMySupportTickets<TData = Awaited<ReturnType<typeof getMySupportTickets>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMySupportTicketsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createSupportTicketResponse201 = {
+  data: SupportTicketDto
+  status: 201
+}
+
+export type createSupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createSupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createSupportTicketResponse429 = {
+  data: SupportTicketDto
+  status: 429
+}
+
+export type createSupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type createSupportTicketResponseSuccess = (createSupportTicketResponse201) & {
+  headers: Headers;
+};
+export type createSupportTicketResponseError = (createSupportTicketResponse400 | createSupportTicketResponse404 | createSupportTicketResponse429 | createSupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type createSupportTicketResponse = (createSupportTicketResponseSuccess | createSupportTicketResponseError)
+
+export const getCreateSupportTicketUrl = () => {
+
+
+
+
+  return `/api/tenant/me/support`
+}
+
+/**
+ * Обращение сотрудника арендатора: тип, текст, раздел, где написано, скриншоты. Срок первого ответа — по тарифу магазина. Не больше 10 обращений в сутки от одного сотрудника.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"kind":"BUG","text":"Не сохраняется цена"}` — 201, `status: NEW`, есть `number` и `dueAt`.
+ * 2. Негативный 400: неизвестный `kind` или пустой текст. 429: одиннадцатое за сутки.
+ * @summary Написать в поддержку
+ */
+export const createSupportTicket = async (createSupportTicketRequest: CreateSupportTicketRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createSupportTicketResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<createSupportTicketResponse>(getCreateSupportTicketUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(createSupportTicketRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateSupportTicketMutationKey = () => ['createSupportTicket'] as const;
+
+export const getCreateSupportTicketMutationOptions = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupportTicket>>, TError,CreateSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSupportTicket>>, TError,CreateSupportTicketMutationVariables, TContext> => {
+
+const mutationKey = getCreateSupportTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSupportTicket>>, CreateSupportTicketMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSupportTicket(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof createSupportTicket>>>
+    export type CreateSupportTicketMutationBody = CreateSupportTicketRequest
+    export type CreateSupportTicketMutationError = ErrorResponse | SupportTicketDto
+    export type CreateSupportTicketMutationVariables = {data: CreateSupportTicketRequest}
+
+    /**
+ * @summary Написать в поддержку
+ */
+export const useCreateSupportTicket = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSupportTicket>>, TError,CreateSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSupportTicket>>,
+        TError,
+        CreateSupportTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSupportTicketMutationOptions(options), queryClient);
+    }
+
+export type replyMySupportTicketResponse200 = {
+  data: SupportTicketDto
+  status: 200
+}
+
+export type replyMySupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type replyMySupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type replyMySupportTicketResponse409 = {
+  data: SupportTicketDto
+  status: 409
+}
+
+export type replyMySupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type replyMySupportTicketResponseSuccess = (replyMySupportTicketResponse200) & {
+  headers: Headers;
+};
+export type replyMySupportTicketResponseError = (replyMySupportTicketResponse400 | replyMySupportTicketResponse404 | replyMySupportTicketResponse409 | replyMySupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type replyMySupportTicketResponse = (replyMySupportTicketResponseSuccess | replyMySupportTicketResponseError)
+
+export const getReplyMySupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/me/support/${id}/messages`
+}
+
+/**
+ * Текст, скриншоты или то и другое. Решённое или ждущее ответа автора снова уходит в работу.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"text":"Вчера около 15:00"}` — 200, `awaitingPlatform: true`.
+ * 2. Негативный 409: обращение закрыто. 400: ни текста, ни скриншотов.
+ * @summary Ответить по своему обращению
+ */
+export const replyMySupportTicket = async (id: string,
+    supportMessageRequest: SupportMessageRequest, options?: Parameters<typeof apiRequest>[1]): Promise<replyMySupportTicketResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<replyMySupportTicketResponse>(getReplyMySupportTicketUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(supportMessageRequest)
+  }
+);}
+
+
+
+
+
+export const getReplyMySupportTicketMutationKey = () => ['replyMySupportTicket'] as const;
+
+export const getReplyMySupportTicketMutationOptions = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyMySupportTicket>>, TError,ReplyMySupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof replyMySupportTicket>>, TError,ReplyMySupportTicketMutationVariables, TContext> => {
+
+const mutationKey = getReplyMySupportTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replyMySupportTicket>>, ReplyMySupportTicketMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  replyMySupportTicket(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplyMySupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof replyMySupportTicket>>>
+    export type ReplyMySupportTicketMutationBody = SupportMessageRequest
+    export type ReplyMySupportTicketMutationError = ErrorResponse | SupportTicketDto
+    export type ReplyMySupportTicketMutationVariables = {id: string;data: SupportMessageRequest}
+
+    /**
+ * @summary Ответить по своему обращению
+ */
+export const useReplyMySupportTicket = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyMySupportTicket>>, TError,ReplyMySupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replyMySupportTicket>>,
+        TError,
+        ReplyMySupportTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplyMySupportTicketMutationOptions(options), queryClient);
+    }
+
+export type uploadSupportAttachmentResponse201 = {
+  data: StoredFileDto
+  status: 201
+}
+
+export type uploadSupportAttachmentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type uploadSupportAttachmentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type uploadSupportAttachmentResponse413 = {
+  data: StoredFileDto
+  status: 413
+}
+
+export type uploadSupportAttachmentResponse415 = {
+  data: StoredFileDto
+  status: 415
+}
+
+export type uploadSupportAttachmentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type uploadSupportAttachmentResponseSuccess = (uploadSupportAttachmentResponse201) & {
+  headers: Headers;
+};
+export type uploadSupportAttachmentResponseError = (uploadSupportAttachmentResponse400 | uploadSupportAttachmentResponse404 | uploadSupportAttachmentResponse413 | uploadSupportAttachmentResponse415 | uploadSupportAttachmentResponse500) & {
+  headers: Headers;
+};
+
+export type uploadSupportAttachmentResponse = (uploadSupportAttachmentResponseSuccess | uploadSupportAttachmentResponseError)
+
+export const getUploadSupportAttachmentUrl = () => {
+
+
+
+
+  return `/api/tenant/me/support/attachments`
+}
+
+/**
+ * Скриншот сразу уходит в закрытое хранилище, его `id` прикладывается к обращению или ответу (`fileIds`, до трёх). JPEG, PNG или WebP до 5 МБ; тип — по содержимому. Хранится год.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Отправить PNG полем `file` — 201 с `id`.
+ * 2. Негативный 415: не картинка. 413: больше 5 МБ.
+ * @summary Загрузить скриншот
+ */
+export const uploadSupportAttachment = async (uploadSupportAttachmentBody?: UploadSupportAttachmentBody, options?: Parameters<typeof apiRequest>[1]): Promise<uploadSupportAttachmentResponse> => {
+    const formData = new FormData();
+if(uploadSupportAttachmentBody?.file !== undefined) {
+ formData.append(`file`, uploadSupportAttachmentBody.file);
+ }
+
+  return apiRequest<uploadSupportAttachmentResponse>(getUploadSupportAttachmentUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadSupportAttachmentMutationKey = () => ['uploadSupportAttachment'] as const;
+
+export const getUploadSupportAttachmentMutationOptions = <TError = ErrorResponse | StoredFileDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSupportAttachment>>, TError,UploadSupportAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadSupportAttachment>>, TError,UploadSupportAttachmentMutationVariables, TContext> => {
+
+const mutationKey = getUploadSupportAttachmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadSupportAttachment>>, UploadSupportAttachmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadSupportAttachment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadSupportAttachmentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadSupportAttachment>>>
+    export type UploadSupportAttachmentMutationBody = UploadSupportAttachmentBody | undefined
+    export type UploadSupportAttachmentMutationError = ErrorResponse | StoredFileDto
+    export type UploadSupportAttachmentMutationVariables = {data?: UploadSupportAttachmentBody}
+
+    /**
+ * @summary Загрузить скриншот
+ */
+export const useUploadSupportAttachment = <TError = ErrorResponse | StoredFileDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadSupportAttachment>>, TError,UploadSupportAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadSupportAttachment>>,
+        TError,
+        UploadSupportAttachmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadSupportAttachmentMutationOptions(options), queryClient);
     }
 
 export type markMyNewsReadResponse204 = {
@@ -50561,264 +52242,6 @@ export const useMarkMyNewsRead = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getMarkMyNewsReadMutationOptions(options), queryClient);
-    }
-
-export type getMyFeedbackResponse200 = {
-  data: FeedbackDto[]
-  status: 200
-}
-
-export type getMyFeedbackResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type getMyFeedbackResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type getMyFeedbackResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type getMyFeedbackResponseSuccess = (getMyFeedbackResponse200) & {
-  headers: Headers;
-};
-export type getMyFeedbackResponseError = (getMyFeedbackResponse400 | getMyFeedbackResponse404 | getMyFeedbackResponse500) & {
-  headers: Headers;
-};
-
-export type getMyFeedbackResponse = (getMyFeedbackResponseSuccess | getMyFeedbackResponseError)
-
-export const getGetMyFeedbackUrl = () => {
-
-
-
-
-  return `/api/tenant/me/feedback`
-}
-
-/**
- * Просьбы своего арендатора со статусом и ответом, свежие сверху.
- *
- * **Как проверить вручную**
- *
- * 1. После «Предложить улучшение» — просьба в списке со `status: NEW`.
- * @summary Просьбы магазина и что с ними
- */
-export const getMyFeedback = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getMyFeedbackResponse> => {
-
-  return apiRequest<getMyFeedbackResponse>(getGetMyFeedbackUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetMyFeedbackQueryKey = () => {
-    return [
-    `/api/tenant/me/feedback`
-    ] as const;
-    }
-
-
-export const getGetMyFeedbackQueryOptions = <TData = Awaited<ReturnType<typeof getMyFeedback>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFeedback>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetMyFeedbackQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMyFeedback>>> = ({ signal }) => getMyFeedback({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMyFeedback>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetMyFeedbackQueryResult = NonNullable<Awaited<ReturnType<typeof getMyFeedback>>>
-export type GetMyFeedbackQueryError = ErrorResponse
-
-
-export function useGetMyFeedback<TData = Awaited<ReturnType<typeof getMyFeedback>>, TError = ErrorResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFeedback>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getMyFeedback>>,
-          TError,
-          Awaited<ReturnType<typeof getMyFeedback>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMyFeedback<TData = Awaited<ReturnType<typeof getMyFeedback>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFeedback>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getMyFeedback>>,
-          TError,
-          Awaited<ReturnType<typeof getMyFeedback>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetMyFeedback<TData = Awaited<ReturnType<typeof getMyFeedback>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFeedback>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Просьбы магазина и что с ними
- */
-
-export function useGetMyFeedback<TData = Awaited<ReturnType<typeof getMyFeedback>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMyFeedback>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetMyFeedbackQueryOptions(options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type sendFeedbackResponse200 = {
-  data: FeedbackDto
-  status: 200
-}
-
-export type sendFeedbackResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type sendFeedbackResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type sendFeedbackResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type sendFeedbackResponseSuccess = (sendFeedbackResponse200) & {
-  headers: Headers;
-};
-export type sendFeedbackResponseError = (sendFeedbackResponse400 | sendFeedbackResponse404 | sendFeedbackResponse500) & {
-  headers: Headers;
-};
-
-export type sendFeedbackResponse = (sendFeedbackResponseSuccess | sendFeedbackResponseError)
-
-export const getSendFeedbackUrl = () => {
-
-
-
-
-  return `/api/tenant/me/feedback`
-}
-
-/**
- * Просьба о доработке от сотрудника арендатора: текст и раздел. Платформа видит её у себя.
- *
- * **Как проверить вручную**
- *
- * 1. `{"text":"Хочу остаток по размерам в списке","feature":"catalog"}` — 200, `status: NEW`.
- * 2. Негативный 400: пустой текст.
- * @summary Предложить улучшение
- */
-export const sendFeedback = async (sendFeedbackRequest: SendFeedbackRequest, options?: Parameters<typeof apiRequest>[1]): Promise<sendFeedbackResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<sendFeedbackResponse>(getSendFeedbackUrl(),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(sendFeedbackRequest)
-  }
-);}
-
-
-
-
-
-export const getSendFeedbackMutationKey = () => ['sendFeedback'] as const;
-
-export const getSendFeedbackMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendFeedback>>, TError,SendFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof sendFeedback>>, TError,SendFeedbackMutationVariables, TContext> => {
-
-const mutationKey = getSendFeedbackMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendFeedback>>, SendFeedbackMutationVariables> = (props) => {
-          const {data} = props ?? {};
-
-          return  sendFeedback(data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type SendFeedbackMutationResult = NonNullable<Awaited<ReturnType<typeof sendFeedback>>>
-    export type SendFeedbackMutationBody = SendFeedbackRequest
-    export type SendFeedbackMutationError = ErrorResponse
-    export type SendFeedbackMutationVariables = {data: SendFeedbackRequest}
-
-    /**
- * @summary Предложить улучшение
- */
-export const useSendFeedback = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendFeedback>>, TError,SendFeedbackMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof sendFeedback>>,
-        TError,
-        SendFeedbackMutationVariables,
-        TContext
-      > => {
-      return useMutation(getSendFeedbackMutationOptions(options), queryClient);
     }
 
 export type listChannelsResponse200 = {
@@ -51090,6 +52513,116 @@ export const useAddChannel = <TError = ErrorResponse | ChannelDto,
         TContext
       > => {
       return useMutation(getAddChannelMutationOptions(options), queryClient);
+    }
+
+export type getChannelPairingCodeResponse200 = {
+  data: ChannelPairingCodeDto
+  status: 200
+}
+
+export type getChannelPairingCodeResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getChannelPairingCodeResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getChannelPairingCodeResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getChannelPairingCodeResponseSuccess = (getChannelPairingCodeResponse200) & {
+  headers: Headers;
+};
+export type getChannelPairingCodeResponseError = (getChannelPairingCodeResponse400 | getChannelPairingCodeResponse404 | getChannelPairingCodeResponse500) & {
+  headers: Headers;
+};
+
+export type getChannelPairingCodeResponse = (getChannelPairingCodeResponseSuccess | getChannelPairingCodeResponseError)
+
+export const getGetChannelPairingCodeUrl = (channelId: string,) => {
+
+
+
+
+  return `/api/tenant/channels/${channelId}/pairing-code`
+}
+
+/**
+ * Запасной путь, когда QR не сканируется: WhatsApp присылает на телефон запрос, и в него вводится этот код. Код одноразовый, каждый вызов выдаёт новый.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Вызвать у номера в `QR_REQUIRED` — придёт код вида `ABCD-EFGH`.
+ * 2. В WhatsApp: «Связанные устройства» → «Привязка устройства» → «Связать по номеру телефона», ввести код. Через несколько секунд `listChannels` показывает `CONNECTED`.
+ * 3. Негативный 503: шлюз недоступен.
+ * @summary Код привязки по номеру телефона
+ */
+export const getChannelPairingCode = async (channelId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getChannelPairingCodeResponse> => {
+
+  return apiRequest<getChannelPairingCodeResponse>(getGetChannelPairingCodeUrl(channelId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetChannelPairingCodeMutationKey = () => ['getChannelPairingCode'] as const;
+
+export const getGetChannelPairingCodeMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getChannelPairingCode>>, TError,GetChannelPairingCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof getChannelPairingCode>>, TError,GetChannelPairingCodeMutationVariables, TContext> => {
+
+const mutationKey = getGetChannelPairingCodeMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof getChannelPairingCode>>, GetChannelPairingCodeMutationVariables> = (props) => {
+          const {channelId} = props ?? {};
+
+          return  getChannelPairingCode(channelId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type GetChannelPairingCodeMutationResult = NonNullable<Awaited<ReturnType<typeof getChannelPairingCode>>>
+
+    export type GetChannelPairingCodeMutationError = ErrorResponse
+    export type GetChannelPairingCodeMutationVariables = {channelId: string}
+
+    /**
+ * @summary Код привязки по номеру телефона
+ */
+export const useGetChannelPairingCode = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof getChannelPairingCode>>, TError,GetChannelPairingCodeMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof getChannelPairingCode>>,
+        TError,
+        GetChannelPairingCodeMutationVariables,
+        TContext
+      > => {
+      return useMutation(getGetChannelPairingCodeMutationOptions(options), queryClient);
     }
 
 export type disconnectChannelResponse204 = {
@@ -58850,6 +60383,523 @@ export const useSavePortalTemplateFromOrder = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getSavePortalTemplateFromOrderMutationOptions(options), queryClient);
+    }
+
+export type getPortalSupportTicketsResponse200 = {
+  data: SupportTicketDto[]
+  status: 200
+}
+
+export type getPortalSupportTicketsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalSupportTicketsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalSupportTicketsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalSupportTicketsResponseSuccess = (getPortalSupportTicketsResponse200) & {
+  headers: Headers;
+};
+export type getPortalSupportTicketsResponseError = (getPortalSupportTicketsResponse400 | getPortalSupportTicketsResponse404 | getPortalSupportTicketsResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalSupportTicketsResponse = (getPortalSupportTicketsResponseSuccess | getPortalSupportTicketsResponseError)
+
+export const getGetPortalSupportTicketsUrl = () => {
+
+
+
+
+  return `/api/portal/support`
+}
+
+/**
+ * Свои обращения у этого продавца, новые сверху; `unread` — есть непрочитанный ответ.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Создать обращение — оно в списке.
+ * 2. Другой клиент того же продавца его не видит.
+ * @summary Мои обращения в поддержку
+ */
+export const getPortalSupportTickets = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getPortalSupportTicketsResponse> => {
+
+  return apiRequest<getPortalSupportTicketsResponse>(getGetPortalSupportTicketsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalSupportTicketsQueryKey = () => {
+    return [
+    `/api/portal/support`
+    ] as const;
+    }
+
+
+export const getGetPortalSupportTicketsQueryOptions = <TData = Awaited<ReturnType<typeof getPortalSupportTickets>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalSupportTicketsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalSupportTickets>>> = ({ signal }) => getPortalSupportTickets({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTickets>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalSupportTicketsQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalSupportTickets>>>
+export type GetPortalSupportTicketsQueryError = ErrorResponse
+
+
+export function useGetPortalSupportTickets<TData = Awaited<ReturnType<typeof getPortalSupportTickets>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTickets>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalSupportTickets>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalSupportTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalSupportTickets<TData = Awaited<ReturnType<typeof getPortalSupportTickets>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTickets>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalSupportTickets>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalSupportTickets>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalSupportTickets<TData = Awaited<ReturnType<typeof getPortalSupportTickets>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Мои обращения в поддержку
+ */
+
+export function useGetPortalSupportTickets<TData = Awaited<ReturnType<typeof getPortalSupportTickets>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTickets>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalSupportTicketsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createPortalSupportTicketResponse201 = {
+  data: SupportTicketDto
+  status: 201
+}
+
+export type createPortalSupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createPortalSupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createPortalSupportTicketResponse429 = {
+  data: SupportTicketDto
+  status: 429
+}
+
+export type createPortalSupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type createPortalSupportTicketResponseSuccess = (createPortalSupportTicketResponse201) & {
+  headers: Headers;
+};
+export type createPortalSupportTicketResponseError = (createPortalSupportTicketResponse400 | createPortalSupportTicketResponse404 | createPortalSupportTicketResponse429 | createPortalSupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type createPortalSupportTicketResponse = (createPortalSupportTicketResponseSuccess | createPortalSupportTicketResponseError)
+
+export const getCreatePortalSupportTicketUrl = () => {
+
+
+
+
+  return `/api/portal/support`
+}
+
+/**
+ * Обращение клиента о приложении: тип, текст, где написано, снимки. Продавец его не видит. Срок первого ответа — по тарифу продавца. Не больше 10 обращений в сутки.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Клиентом `{"kind":"BUG","text":"Не открывается корзина"}` — 201, `status: NEW`, `source: CUSTOMER`.
+ * 2. Сотрудником магазина `GET /api/tenant/me/support` — обращения клиента там нет.
+ * 3. Негативный 400: неизвестный `kind`. 429: одиннадцатое за сутки.
+ * @summary Написать в поддержку Q-Order
+ */
+export const createPortalSupportTicket = async (portalSupportTicketRequest: PortalSupportTicketRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createPortalSupportTicketResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<createPortalSupportTicketResponse>(getCreatePortalSupportTicketUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(portalSupportTicketRequest)
+  }
+);}
+
+
+
+
+
+export const getCreatePortalSupportTicketMutationKey = () => ['createPortalSupportTicket'] as const;
+
+export const getCreatePortalSupportTicketMutationOptions = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPortalSupportTicket>>, TError,CreatePortalSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createPortalSupportTicket>>, TError,CreatePortalSupportTicketMutationVariables, TContext> => {
+
+const mutationKey = getCreatePortalSupportTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createPortalSupportTicket>>, CreatePortalSupportTicketMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createPortalSupportTicket(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreatePortalSupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof createPortalSupportTicket>>>
+    export type CreatePortalSupportTicketMutationBody = PortalSupportTicketRequest
+    export type CreatePortalSupportTicketMutationError = ErrorResponse | SupportTicketDto
+    export type CreatePortalSupportTicketMutationVariables = {data: PortalSupportTicketRequest}
+
+    /**
+ * @summary Написать в поддержку Q-Order
+ */
+export const useCreatePortalSupportTicket = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createPortalSupportTicket>>, TError,CreatePortalSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createPortalSupportTicket>>,
+        TError,
+        CreatePortalSupportTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreatePortalSupportTicketMutationOptions(options), queryClient);
+    }
+
+export type replyPortalSupportTicketResponse200 = {
+  data: SupportTicketDto
+  status: 200
+}
+
+export type replyPortalSupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type replyPortalSupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type replyPortalSupportTicketResponse409 = {
+  data: SupportTicketDto
+  status: 409
+}
+
+export type replyPortalSupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type replyPortalSupportTicketResponseSuccess = (replyPortalSupportTicketResponse200) & {
+  headers: Headers;
+};
+export type replyPortalSupportTicketResponseError = (replyPortalSupportTicketResponse400 | replyPortalSupportTicketResponse404 | replyPortalSupportTicketResponse409 | replyPortalSupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type replyPortalSupportTicketResponse = (replyPortalSupportTicketResponseSuccess | replyPortalSupportTicketResponseError)
+
+export const getReplyPortalSupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/portal/support/${id}/messages`
+}
+
+/**
+ * Текст, снимки или то и другое. Решённое или ждущее ответа снова уходит в работу.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"text":"Вчера вечером"}` — 200, `awaitingPlatform: true`.
+ * 2. Негативный 409: обращение закрыто. 400: ни текста, ни снимков.
+ * @summary Ответить поддержке
+ */
+export const replyPortalSupportTicket = async (id: string,
+    portalSupportMessageRequest: PortalSupportMessageRequest, options?: Parameters<typeof apiRequest>[1]): Promise<replyPortalSupportTicketResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<replyPortalSupportTicketResponse>(getReplyPortalSupportTicketUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(portalSupportMessageRequest)
+  }
+);}
+
+
+
+
+
+export const getReplyPortalSupportTicketMutationKey = () => ['replyPortalSupportTicket'] as const;
+
+export const getReplyPortalSupportTicketMutationOptions = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyPortalSupportTicket>>, TError,ReplyPortalSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof replyPortalSupportTicket>>, TError,ReplyPortalSupportTicketMutationVariables, TContext> => {
+
+const mutationKey = getReplyPortalSupportTicketMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof replyPortalSupportTicket>>, ReplyPortalSupportTicketMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  replyPortalSupportTicket(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ReplyPortalSupportTicketMutationResult = NonNullable<Awaited<ReturnType<typeof replyPortalSupportTicket>>>
+    export type ReplyPortalSupportTicketMutationBody = PortalSupportMessageRequest
+    export type ReplyPortalSupportTicketMutationError = ErrorResponse | SupportTicketDto
+    export type ReplyPortalSupportTicketMutationVariables = {id: string;data: PortalSupportMessageRequest}
+
+    /**
+ * @summary Ответить поддержке
+ */
+export const useReplyPortalSupportTicket = <TError = ErrorResponse | SupportTicketDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof replyPortalSupportTicket>>, TError,ReplyPortalSupportTicketMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof replyPortalSupportTicket>>,
+        TError,
+        ReplyPortalSupportTicketMutationVariables,
+        TContext
+      > => {
+      return useMutation(getReplyPortalSupportTicketMutationOptions(options), queryClient);
+    }
+
+export type uploadPortalSupportAttachmentResponse201 = {
+  data: StoredFileDto
+  status: 201
+}
+
+export type uploadPortalSupportAttachmentResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type uploadPortalSupportAttachmentResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type uploadPortalSupportAttachmentResponse413 = {
+  data: StoredFileDto
+  status: 413
+}
+
+export type uploadPortalSupportAttachmentResponse415 = {
+  data: StoredFileDto
+  status: 415
+}
+
+export type uploadPortalSupportAttachmentResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type uploadPortalSupportAttachmentResponseSuccess = (uploadPortalSupportAttachmentResponse201) & {
+  headers: Headers;
+};
+export type uploadPortalSupportAttachmentResponseError = (uploadPortalSupportAttachmentResponse400 | uploadPortalSupportAttachmentResponse404 | uploadPortalSupportAttachmentResponse413 | uploadPortalSupportAttachmentResponse415 | uploadPortalSupportAttachmentResponse500) & {
+  headers: Headers;
+};
+
+export type uploadPortalSupportAttachmentResponse = (uploadPortalSupportAttachmentResponseSuccess | uploadPortalSupportAttachmentResponseError)
+
+export const getUploadPortalSupportAttachmentUrl = () => {
+
+
+
+
+  return `/api/portal/support/attachments`
+}
+
+/**
+ * Снимок уходит в закрытое хранилище, его `id` прикладывается к обращению или ответу (`fileIds`, до трёх). JPEG, PNG или WebP до 5 МБ. Хранится год.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Отправить PNG полем `file` — 201 с `id`.
+ * 2. Негативный 415: не картинка. 413: больше 5 МБ.
+ * @summary Загрузить снимок экрана
+ */
+export const uploadPortalSupportAttachment = async (uploadPortalSupportAttachmentBody?: UploadPortalSupportAttachmentBody, options?: Parameters<typeof apiRequest>[1]): Promise<uploadPortalSupportAttachmentResponse> => {
+    const formData = new FormData();
+if(uploadPortalSupportAttachmentBody?.file !== undefined) {
+ formData.append(`file`, uploadPortalSupportAttachmentBody.file);
+ }
+
+  return apiRequest<uploadPortalSupportAttachmentResponse>(getUploadPortalSupportAttachmentUrl(),
+  {
+    ...options,
+    method: 'POST'
+    ,
+    body: formData
+  }
+);}
+
+
+
+
+
+export const getUploadPortalSupportAttachmentMutationKey = () => ['uploadPortalSupportAttachment'] as const;
+
+export const getUploadPortalSupportAttachmentMutationOptions = <TError = ErrorResponse | StoredFileDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadPortalSupportAttachment>>, TError,UploadPortalSupportAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof uploadPortalSupportAttachment>>, TError,UploadPortalSupportAttachmentMutationVariables, TContext> => {
+
+const mutationKey = getUploadPortalSupportAttachmentMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof uploadPortalSupportAttachment>>, UploadPortalSupportAttachmentMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  uploadPortalSupportAttachment(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UploadPortalSupportAttachmentMutationResult = NonNullable<Awaited<ReturnType<typeof uploadPortalSupportAttachment>>>
+    export type UploadPortalSupportAttachmentMutationBody = UploadPortalSupportAttachmentBody | undefined
+    export type UploadPortalSupportAttachmentMutationError = ErrorResponse | StoredFileDto
+    export type UploadPortalSupportAttachmentMutationVariables = {data?: UploadPortalSupportAttachmentBody}
+
+    /**
+ * @summary Загрузить снимок экрана
+ */
+export const useUploadPortalSupportAttachment = <TError = ErrorResponse | StoredFileDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof uploadPortalSupportAttachment>>, TError,UploadPortalSupportAttachmentMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof uploadPortalSupportAttachment>>,
+        TError,
+        UploadPortalSupportAttachmentMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUploadPortalSupportAttachmentMutationOptions(options), queryClient);
     }
 
 export type resetPortalServiceDataResponse200 = {
@@ -68258,14 +70308,14 @@ export const getHandOverUrl = () => {
 }
 
 /**
- * Клиенты уходящего делятся между получателями поровну; его открытые заявки уходят продавцу своего клиента, остальные — первому получателю (журнал назначений: `handover`). Замены с участием уходящего заканчиваются. Клиентам с кабинетом приходит `MANAGER_CHANGED`, получателям — `CUSTOMERS_HANDED_OVER`. Вход уходящему не закрывается: это отдельный запрос `DELETE /api/tenant/staff/{id}/access`.
+ * Только владелец, причина обязательна. Клиенты (все или `customerIds`) делятся между получателями поровну; его открытые заявки уходят продавцу своего клиента, остальные — первому получателю (журнал назначений: `handover`). Замены с участием уходящего заканчиваются. Клиентам с кабинетом приходит `MANAGER_CHANGED`, получателям — `CUSTOMERS_HANDED_OVER`. Вход уходящему не закрывается: это отдельный запрос `DELETE /api/tenant/staff/{id}/access`.
  *
  * **Как проверить вручную**
  *
- * 1. Войти администратором, отправить `{"fromId":…,"toIds":[…, …]}` — 200, в ответе сколько клиентов и заявок ушло; в «Клиентах» у них новые продавцы.
+ * 1. Войти владельцем, отправить `{"fromId":…,"toIds":[…, …],"reason":"LEFT"}` — 200, в ответе сколько клиентов и заявок ушло; в «Клиентах» у них новые продавцы.
  * 2. Негативный 400 `HANDOVER_TO_SELF`: уходящий среди получателей.
  * 3. Негативный 400 `ASSIGNEE_NOT_ELIGIBLE`: получатель не ведёт заявки.
- * 4. Негативный 400: пустой `toIds`.
+ * 4. Негативный 400: пустой `toIds` или нет причины; 403 — не владелец.
  * @summary Передать клиентов и заявки насовсем
  */
 export const handOver = async (handoverRequest: HandoverRequest, options?: Parameters<typeof apiRequest>[1]): Promise<handOverResponse> => {
@@ -71986,6 +74036,131 @@ export const useMarkDraftIssued = <TError = ErrorResponse,
       return useMutation(getMarkDraftIssuedMutationOptions(options), queryClient);
     }
 
+export type excludeDraftContactResponse200 = {
+  data: ContactExclusionDto
+  status: 200
+}
+
+export type excludeDraftContactResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type excludeDraftContactResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type excludeDraftContactResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type excludeDraftContactResponseSuccess = (excludeDraftContactResponse200) & {
+  headers: Headers;
+};
+export type excludeDraftContactResponseError = (excludeDraftContactResponse400 | excludeDraftContactResponse404 | excludeDraftContactResponse500) & {
+  headers: Headers;
+};
+
+export type excludeDraftContactResponse = (excludeDraftContactResponseSuccess | excludeDraftContactResponseError)
+
+export const getExcludeDraftContactUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/exclude`
+}
+
+/**
+ * Заявка закрывается, как при «Отклонить», и пропадает из общего списка. `NOT_REQUEST` — на сутки новые сообщения не заводят заявок; `NOT_CLIENT` — сообщения с номера не принимаются, пока контакт не восстановят.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти менеджером (`77010000102`), взять заявку.
+ * 2. Отправить `{"kind":"NOT_CLIENT"}` — 200, заявки нет в очереди, есть в списке `NOT_CLIENT`.
+ * 3. Негативный 409: заявку ведёт другой сотрудник.
+ * @summary Убрать в «Не заявки» или «Не клиенты»
+ */
+export const excludeDraftContact = async (id: string,
+    excludeContactRequest: ExcludeContactRequest, options?: Parameters<typeof apiRequest>[1]): Promise<excludeDraftContactResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<excludeDraftContactResponse>(getExcludeDraftContactUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(excludeContactRequest)
+  }
+);}
+
+
+
+
+
+export const getExcludeDraftContactMutationKey = () => ['excludeDraftContact'] as const;
+
+export const getExcludeDraftContactMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof excludeDraftContact>>, TError,ExcludeDraftContactMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof excludeDraftContact>>, TError,ExcludeDraftContactMutationVariables, TContext> => {
+
+const mutationKey = getExcludeDraftContactMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof excludeDraftContact>>, ExcludeDraftContactMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  excludeDraftContact(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ExcludeDraftContactMutationResult = NonNullable<Awaited<ReturnType<typeof excludeDraftContact>>>
+    export type ExcludeDraftContactMutationBody = ExcludeContactRequest
+    export type ExcludeDraftContactMutationError = ErrorResponse
+    export type ExcludeDraftContactMutationVariables = {id: string;data: ExcludeContactRequest}
+
+    /**
+ * @summary Убрать в «Не заявки» или «Не клиенты»
+ */
+export const useExcludeDraftContact = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof excludeDraftContact>>, TError,ExcludeDraftContactMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof excludeDraftContact>>,
+        TError,
+        ExcludeDraftContactMutationVariables,
+        TContext
+      > => {
+      return useMutation(getExcludeDraftContactMutationOptions(options), queryClient);
+    }
+
 export type decideCustomerReplyResponse200 = {
   data: DraftDetailDto
   status: 200
@@ -72164,14 +74339,14 @@ export const getAllowDraftOverCreditLimitUrl = (id: string,) => {
 }
 
 /**
- * Разовое разрешение: следующая выдача этой заявки в долг пройдёт, даже если долг клиента превысит лимит. Только владелец арендатора; причина пишется в журнал доступа.
+ * Разовое разрешение на эту заявку и эту сумму: выдача в долг пройдёт при просрочке и сверх лимита. Владелец или сотрудник с правом «Разрешать выдачу в долг», но не по своей заявке; действует первый ответ, причина сохраняется.
  *
  * **Как проверить вручную**
  *
  * 1. Клиенту лимит 10 000, заявка на 12 500 — `consign` 409 `CREDIT_LIMIT_EXCEEDED`.
  * 2. Владелец вызывает с `{"reason": "платит в пятницу"}` — 204; `consign` — 200.
- * 3. Негативный 403: администратор, который не владелец.
- * @summary Разрешить выдачу в долг сверх лимита (владелец)
+ * 3. Негативный 403: администратор без права; 403 `CREDIT_OWN_DRAFT`: своя заявка.
+ * @summary Разрешить выдачу в долг
  */
 export const allowDraftOverCreditLimit = async (id: string,
     creditOverrideRequest: CreditOverrideRequest, options?: Parameters<typeof apiRequest>[1]): Promise<allowDraftOverCreditLimitResponse> => {
@@ -72238,7 +74413,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type AllowDraftOverCreditLimitMutationVariables = {id: string;data: CreditOverrideRequest}
 
     /**
- * @summary Разрешить выдачу в долг сверх лимита (владелец)
+ * @summary Разрешить выдачу в долг
  */
 export const useAllowDraftOverCreditLimit = <TError = ErrorResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof allowDraftOverCreditLimit>>, TError,AllowDraftOverCreditLimitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
@@ -72289,13 +74464,13 @@ export const getRequestCreditOverrideUrl = (id: string,) => {
 }
 
 /**
- * Владелец получает новость `CREDIT_OVERRIDE_REQUESTED` со ссылкой на заявку.
+ * Владелец и сотрудники с правом «Разрешать выдачу в долг» получают новость `CREDIT_OVERRIDE_REQUESTED`. Пока не ответили, повторный вызов ничего не меняет.
  *
  * **Как проверить вручную**
  *
  * 1. Вызвать — 204, у владельца в `GET /api/notifications` новость о заявке.
  * 2. Негативный 403: без права на очередь заявок.
- * @summary Попросить владельца разрешить выдачу сверх лимита
+ * @summary Попросить разрешить выдачу в долг
  */
 export const requestCreditOverride = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<requestCreditOverrideResponse> => {
 
@@ -72347,7 +74522,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type RequestCreditOverrideMutationVariables = {id: string}
 
     /**
- * @summary Попросить владельца разрешить выдачу сверх лимита
+ * @summary Попросить разрешить выдачу в долг
  */
 export const useRequestCreditOverride = <TError = ErrorResponse,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof requestCreditOverride>>, TError,RequestCreditOverrideMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
@@ -72358,6 +74533,120 @@ export const useRequestCreditOverride = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getRequestCreditOverrideMutationOptions(options), queryClient);
+    }
+
+export type declineCreditOverrideResponse204 = {
+  data: void
+  status: 204
+}
+
+export type declineCreditOverrideResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type declineCreditOverrideResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type declineCreditOverrideResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type declineCreditOverrideResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type declineCreditOverrideResponseSuccess = (declineCreditOverrideResponse204) & {
+  headers: Headers;
+};
+export type declineCreditOverrideResponseError = (declineCreditOverrideResponse400 | declineCreditOverrideResponse404 | declineCreditOverrideResponse409 | declineCreditOverrideResponse500) & {
+  headers: Headers;
+};
+
+export type declineCreditOverrideResponse = (declineCreditOverrideResponseSuccess | declineCreditOverrideResponseError)
+
+export const getDeclineCreditOverrideUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/credit-override/decline`
+}
+
+/**
+ * Закрывает просьбу продавца: заявка остаётся, оформить её можно с оплатой. Продавец получает новость `CREDIT_OVERRIDE_DECLINED`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Попросить разрешение, вызвать владельцем — 204, в карточке `credit.ask: DECLINED`.
+ * 2. Негативный 409 `CREDIT_ALREADY_DECIDED`: повторный ответ.
+ * @summary Отказать в выдаче в долг
+ */
+export const declineCreditOverride = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<declineCreditOverrideResponse> => {
+
+  return apiRequest<declineCreditOverrideResponse>(getDeclineCreditOverrideUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeclineCreditOverrideMutationKey = () => ['declineCreditOverride'] as const;
+
+export const getDeclineCreditOverrideMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineCreditOverride>>, TError,DeclineCreditOverrideMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof declineCreditOverride>>, TError,DeclineCreditOverrideMutationVariables, TContext> => {
+
+const mutationKey = getDeclineCreditOverrideMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof declineCreditOverride>>, DeclineCreditOverrideMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  declineCreditOverride(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeclineCreditOverrideMutationResult = NonNullable<Awaited<ReturnType<typeof declineCreditOverride>>>
+
+    export type DeclineCreditOverrideMutationError = ErrorResponse
+    export type DeclineCreditOverrideMutationVariables = {id: string}
+
+    /**
+ * @summary Отказать в выдаче в долг
+ */
+export const useDeclineCreditOverride = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof declineCreditOverride>>, TError,DeclineCreditOverrideMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof declineCreditOverride>>,
+        TError,
+        DeclineCreditOverrideMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeclineCreditOverrideMutationOptions(options), queryClient);
     }
 
 export type decideDraftCreditResponse200 = {
@@ -72403,7 +74692,7 @@ export const getDecideDraftCreditUrl = (id: string,) => {
 }
 
 /**
- * Клиент при подаче из кабинета попросил товар в долг (`creditRequest: REQUESTED`). `approve: true` — продавец согласен, заказ потом выдаётся «Под реализацию»; `false` — только за оплату, клиент увидит отказ в «Моих заявках» и решит, брать ли за деньги. Решение можно сменить, пока заказ не выдан и не оплачен.
+ * Клиент при подаче из кабинета попросил товар в долг (`creditRequest: REQUESTED`). У заявки, заведённой продавцом, этим же вызовом выбирают «в долг» или «с оплатой». При просрочке или сверх лимита согласие без разрешения — 409 `CREDIT_OVERDUE`, `CREDIT_LIMIT_EXCEEDED`. `approve: true` — продавец согласен, заказ потом выдаётся «Под реализацию»; `false` — только за оплату, клиент увидит отказ в «Моих заявках» и решит, брать ли за деньги. Решение можно сменить, пока заказ не выдан и не оплачен.
  *
  * **Как проверить вручную**
  *
@@ -73374,6 +75663,129 @@ export const useAcceptDraft = <TError = ErrorResponse,
       return useMutation(getAcceptDraftMutationOptions(options), queryClient);
     }
 
+export type repeatLastOrderResponse201 = {
+  data: DraftDetailDto
+  status: 201
+}
+
+export type repeatLastOrderResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type repeatLastOrderResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type repeatLastOrderResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type repeatLastOrderResponseSuccess = (repeatLastOrderResponse201) & {
+  headers: Headers;
+};
+export type repeatLastOrderResponseError = (repeatLastOrderResponse400 | repeatLastOrderResponse404 | repeatLastOrderResponse500) & {
+  headers: Headers;
+};
+
+export type repeatLastOrderResponse = (repeatLastOrderResponseSuccess | repeatLastOrderResponseError)
+
+export const getRepeatLastOrderUrl = () => {
+
+
+
+
+  return `/api/drafts/repeat`
+}
+
+/**
+ * Состав и доставка — из последнего заказа клиента, цены нынешние. Товар, которого больше нет в каталоге, остаётся строкой без товара. Заказов не было — заявка пустая.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Свой клиент с заказами — 201, в `lines` прошлый состав.
+ * 2. Негативный 404: клиент другого менеджера.
+ * @summary Завести заявку «как в прошлый раз»
+ */
+export const repeatLastOrder = async (repeatOrderRequest: RepeatOrderRequest, options?: Parameters<typeof apiRequest>[1]): Promise<repeatLastOrderResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<repeatLastOrderResponse>(getRepeatLastOrderUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(repeatOrderRequest)
+  }
+);}
+
+
+
+
+
+export const getRepeatLastOrderMutationKey = () => ['repeatLastOrder'] as const;
+
+export const getRepeatLastOrderMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof repeatLastOrder>>, TError,RepeatLastOrderMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof repeatLastOrder>>, TError,RepeatLastOrderMutationVariables, TContext> => {
+
+const mutationKey = getRepeatLastOrderMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof repeatLastOrder>>, RepeatLastOrderMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  repeatLastOrder(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RepeatLastOrderMutationResult = NonNullable<Awaited<ReturnType<typeof repeatLastOrder>>>
+    export type RepeatLastOrderMutationBody = RepeatOrderRequest
+    export type RepeatLastOrderMutationError = ErrorResponse
+    export type RepeatLastOrderMutationVariables = {data: RepeatOrderRequest}
+
+    /**
+ * @summary Завести заявку «как в прошлый раз»
+ */
+export const useRepeatLastOrder = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof repeatLastOrder>>, TError,RepeatLastOrderMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof repeatLastOrder>>,
+        TError,
+        RepeatLastOrderMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRepeatLastOrderMutationOptions(options), queryClient);
+    }
+
 export type uploadInquiryAttachmentResponse201 = {
   data: StockPhotoDto
   status: 201
@@ -73496,6 +75908,130 @@ export const useUploadInquiryAttachment = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getUploadInquiryAttachmentMutationOptions(options), queryClient);
+    }
+
+export type checkDraftCustomerResponse200 = {
+  data: CustomerCheckDto
+  status: 200
+}
+
+export type checkDraftCustomerResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type checkDraftCustomerResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type checkDraftCustomerResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type checkDraftCustomerResponseSuccess = (checkDraftCustomerResponse200) & {
+  headers: Headers;
+};
+export type checkDraftCustomerResponseError = (checkDraftCustomerResponse400 | checkDraftCustomerResponse404 | checkDraftCustomerResponse500) & {
+  headers: Headers;
+};
+
+export type checkDraftCustomerResponse = (checkDraftCustomerResponseSuccess | checkDraftCustomerResponseError)
+
+export const getCheckDraftCustomerUrl = () => {
+
+
+
+
+  return `/api/drafts/customer-check`
+}
+
+/**
+ * Продавец ввёл номер клиента и ещё не завёл заявку. Клиент коллеги — `colleague` и имя продавца; долга и истории в ответе нет.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Номер своего клиента — `known: true`, `customerId`, `credit`.
+ * 2. Номер клиента другого менеджера — `colleague: true`, `customerId` пуст.
+ * 3. Негативный 403: без права «Продажа у прилавка».
+ * @summary Кто это и можно ли ему в долг
+ */
+export const checkDraftCustomer = async (customerCheckRequest: CustomerCheckRequest, options?: Parameters<typeof apiRequest>[1]): Promise<checkDraftCustomerResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<checkDraftCustomerResponse>(getCheckDraftCustomerUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerCheckRequest)
+  }
+);}
+
+
+
+
+
+export const getCheckDraftCustomerMutationKey = () => ['checkDraftCustomer'] as const;
+
+export const getCheckDraftCustomerMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkDraftCustomer>>, TError,CheckDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof checkDraftCustomer>>, TError,CheckDraftCustomerMutationVariables, TContext> => {
+
+const mutationKey = getCheckDraftCustomerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof checkDraftCustomer>>, CheckDraftCustomerMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  checkDraftCustomer(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CheckDraftCustomerMutationResult = NonNullable<Awaited<ReturnType<typeof checkDraftCustomer>>>
+    export type CheckDraftCustomerMutationBody = CustomerCheckRequest
+    export type CheckDraftCustomerMutationError = ErrorResponse
+    export type CheckDraftCustomerMutationVariables = {data: CustomerCheckRequest}
+
+    /**
+ * @summary Кто это и можно ли ему в долг
+ */
+export const useCheckDraftCustomer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof checkDraftCustomer>>, TError,CheckDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof checkDraftCustomer>>,
+        TError,
+        CheckDraftCustomerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCheckDraftCustomerMutationOptions(options), queryClient);
     }
 
 export type getPickupPointsResponse200 = {
@@ -75364,122 +77900,6 @@ export const useStartDeliveryRun = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getStartDeliveryRunMutationOptions(options), queryClient);
-    }
-
-export type closeDataRequestResponse200 = {
-  data: DataRequestDto
-  status: 200
-}
-
-export type closeDataRequestResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type closeDataRequestResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type closeDataRequestResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type closeDataRequestResponseSuccess = (closeDataRequestResponse200) & {
-  headers: Headers;
-};
-export type closeDataRequestResponseError = (closeDataRequestResponse400 | closeDataRequestResponse404 | closeDataRequestResponse500) & {
-  headers: Headers;
-};
-
-export type closeDataRequestResponse = (closeDataRequestResponseSuccess | closeDataRequestResponseError)
-
-export const getCloseDataRequestUrl = (id: string,) => {
-
-
-
-
-  return `/api/data-requests/${id}/close`
-}
-
-/**
- * Фиксирует, кто и когда отработал обращение. Подпись
- * обязательна: закрытое обращение без имени человека
- * не отвечает на вопрос, кто за него отвечал.
- *
- * **Как проверить вручную**
- *
- * 1. Войти администратором (`77010000101`), взять идентификатор обращения
- *    из списка открытых.
- * 2. Вызвать метод — 200; в ответе видно, кто и когда закрыл.
- * 3. Повторить на том же обращении — 404: закрытое обращение
- *    закрыть нельзя.
- * 4. Негативный 404: случайный идентификатор в пути.
- * 5. Негативный 403: тот же запрос под менеджером (`77010000102`).
- * @summary Закрыть обращение
- */
-export const closeDataRequest = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<closeDataRequestResponse> => {
-
-  return apiRequest<closeDataRequestResponse>(getCloseDataRequestUrl(id),
-  {
-    ...options,
-    method: 'POST'
-
-
-  }
-);}
-
-
-
-
-
-export const getCloseDataRequestMutationKey = () => ['closeDataRequest'] as const;
-
-export const getCloseDataRequestMutationOptions = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeDataRequest>>, TError,CloseDataRequestMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof closeDataRequest>>, TError,CloseDataRequestMutationVariables, TContext> => {
-
-const mutationKey = getCloseDataRequestMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof closeDataRequest>>, CloseDataRequestMutationVariables> = (props) => {
-          const {id} = props ?? {};
-
-          return  closeDataRequest(id,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CloseDataRequestMutationResult = NonNullable<Awaited<ReturnType<typeof closeDataRequest>>>
-
-    export type CloseDataRequestMutationError = ErrorResponse
-    export type CloseDataRequestMutationVariables = {id: string}
-
-    /**
- * @summary Закрыть обращение
- */
-export const useCloseDataRequest = <TError = ErrorResponse,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof closeDataRequest>>, TError,CloseDataRequestMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof closeDataRequest>>,
-        TError,
-        CloseDataRequestMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCloseDataRequestMutationOptions(options), queryClient);
     }
 
 export type listCustomerTasksResponse200 = {
@@ -78546,6 +80966,237 @@ export const useCreateCustomerTasks = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getCreateCustomerTasksMutationOptions(options), queryClient);
+    }
+
+export type restoreContactExclusionResponse204 = {
+  data: void
+  status: 204
+}
+
+export type restoreContactExclusionResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type restoreContactExclusionResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type restoreContactExclusionResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type restoreContactExclusionResponseSuccess = (restoreContactExclusionResponse204) & {
+  headers: Headers;
+};
+export type restoreContactExclusionResponseError = (restoreContactExclusionResponse400 | restoreContactExclusionResponse404 | restoreContactExclusionResponse500) & {
+  headers: Headers;
+};
+
+export type restoreContactExclusionResponse = (restoreContactExclusionResponseSuccess | restoreContactExclusionResponseError)
+
+export const getRestoreContactExclusionUrl = (id: string,) => {
+
+
+
+
+  return `/api/contact-exclusions/${id}/restore`
+}
+
+/**
+ * Снимает исключение; с `withDraft` заявка возвращается в прежний статус, если у переписки нет другой открытой. Повтор — не ошибка.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Восстановить исключённую запись с `{"withDraft":true}` — 204, заявка снова в очереди.
+ * @summary Восстановить контакт
+ */
+export const restoreContactExclusion = async (id: string,
+    restoreContactRequest: RestoreContactRequest, options?: Parameters<typeof apiRequest>[1]): Promise<restoreContactExclusionResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<restoreContactExclusionResponse>(getRestoreContactExclusionUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(restoreContactRequest)
+  }
+);}
+
+
+
+
+
+export const getRestoreContactExclusionMutationKey = () => ['restoreContactExclusion'] as const;
+
+export const getRestoreContactExclusionMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreContactExclusion>>, TError,RestoreContactExclusionMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreContactExclusion>>, TError,RestoreContactExclusionMutationVariables, TContext> => {
+
+const mutationKey = getRestoreContactExclusionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreContactExclusion>>, RestoreContactExclusionMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  restoreContactExclusion(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreContactExclusionMutationResult = NonNullable<Awaited<ReturnType<typeof restoreContactExclusion>>>
+    export type RestoreContactExclusionMutationBody = RestoreContactRequest
+    export type RestoreContactExclusionMutationError = ErrorResponse
+    export type RestoreContactExclusionMutationVariables = {id: string;data: RestoreContactRequest}
+
+    /**
+ * @summary Восстановить контакт
+ */
+export const useRestoreContactExclusion = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreContactExclusion>>, TError,RestoreContactExclusionMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreContactExclusion>>,
+        TError,
+        RestoreContactExclusionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreContactExclusionMutationOptions(options), queryClient);
+    }
+
+export type banishContactExclusionResponse200 = {
+  data: ContactExclusionDto
+  status: 200
+}
+
+export type banishContactExclusionResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type banishContactExclusionResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type banishContactExclusionResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type banishContactExclusionResponseSuccess = (banishContactExclusionResponse200) & {
+  headers: Headers;
+};
+export type banishContactExclusionResponseError = (banishContactExclusionResponse400 | banishContactExclusionResponse404 | banishContactExclusionResponse500) & {
+  headers: Headers;
+};
+
+export type banishContactExclusionResponse = (banishContactExclusionResponseSuccess | banishContactExclusionResponseError)
+
+export const getBanishContactExclusionUrl = (id: string,) => {
+
+
+
+
+  return `/api/contact-exclusions/${id}/not-client`
+}
+
+/**
+ * Переписка уже спрятана; теперь сообщения с номера не принимаются вовсе.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Вызвать для записи `NOT_REQUEST` — 200, `kind` стал `NOT_CLIENT`.
+ * @summary Из «Не заявки» в «Не клиенты»
+ */
+export const banishContactExclusion = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<banishContactExclusionResponse> => {
+
+  return apiRequest<banishContactExclusionResponse>(getBanishContactExclusionUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getBanishContactExclusionMutationKey = () => ['banishContactExclusion'] as const;
+
+export const getBanishContactExclusionMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof banishContactExclusion>>, TError,BanishContactExclusionMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof banishContactExclusion>>, TError,BanishContactExclusionMutationVariables, TContext> => {
+
+const mutationKey = getBanishContactExclusionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof banishContactExclusion>>, BanishContactExclusionMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  banishContactExclusion(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type BanishContactExclusionMutationResult = NonNullable<Awaited<ReturnType<typeof banishContactExclusion>>>
+
+    export type BanishContactExclusionMutationError = ErrorResponse
+    export type BanishContactExclusionMutationVariables = {id: string}
+
+    /**
+ * @summary Из «Не заявки» в «Не клиенты»
+ */
+export const useBanishContactExclusion = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof banishContactExclusion>>, TError,BanishContactExclusionMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof banishContactExclusion>>,
+        TError,
+        BanishContactExclusionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getBanishContactExclusionMutationOptions(options), queryClient);
     }
 
 export type listSellerUnitsResponse200 = {
@@ -86228,6 +88879,286 @@ export function useGetPlatformTariffs<TData = Awaited<ReturnType<typeof getPlatf
 
 
 
+export type getPlatformSupportTicketResponse200 = {
+  data: SupportTicketDto
+  status: 200
+}
+
+export type getPlatformSupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformSupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformSupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformSupportTicketResponseSuccess = (getPlatformSupportTicketResponse200) & {
+  headers: Headers;
+};
+export type getPlatformSupportTicketResponseError = (getPlatformSupportTicketResponse400 | getPlatformSupportTicketResponse404 | getPlatformSupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformSupportTicketResponse = (getPlatformSupportTicketResponseSuccess | getPlatformSupportTicketResponseError)
+
+export const getGetPlatformSupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/platform/support/${id}`
+}
+
+/**
+ * Для платформы — любое обращение.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Открыть обращение из списка — 200 с `messages`.
+ * 2. Негативный 404: нет такого.
+ * @summary Обращение с перепиской
+ */
+export const getPlatformSupportTicket = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformSupportTicketResponse> => {
+
+  return apiRequest<getPlatformSupportTicketResponse>(getGetPlatformSupportTicketUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformSupportTicketQueryKey = (id: string,) => {
+    return [
+    `/api/tenant/platform/support/${id}`
+    ] as const;
+    }
+
+
+export const getGetPlatformSupportTicketQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformSupportTicketQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformSupportTicket>>> = ({ signal }) => getPlatformSupportTicket(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformSupportTicketQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformSupportTicket>>>
+export type GetPlatformSupportTicketQueryError = ErrorResponse
+
+
+export function useGetPlatformSupportTicket<TData = Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformSupportTicket<TData = Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformSupportTicket<TData = Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Обращение с перепиской
+ */
+
+export function useGetPlatformSupportTicket<TData = Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformSupportTicketQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPlatformSupportFileResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getPlatformSupportFileResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPlatformSupportFileResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPlatformSupportFileResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPlatformSupportFileResponseSuccess = (getPlatformSupportFileResponse200) & {
+  headers: Headers;
+};
+export type getPlatformSupportFileResponseError = (getPlatformSupportFileResponse400 | getPlatformSupportFileResponse404 | getPlatformSupportFileResponse500) & {
+  headers: Headers;
+};
+
+export type getPlatformSupportFileResponse = (getPlatformSupportFileResponseSuccess | getPlatformSupportFileResponseError)
+
+export const getGetPlatformSupportFileUrl = (id: string,
+    fileId: string,) => {
+
+
+
+
+  return `/api/tenant/platform/support/${id}/files/${fileId}`
+}
+
+/**
+ * Байты скриншота, приложенного к этому обращению.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Открыть `…/platform/support/{id}/files/{fileId}` — 200.
+ * 2. Негативный 404: скриншот не из этого обращения.
+ * @summary Скриншот обращения для платформы
+ */
+export const getPlatformSupportFile = async (id: string,
+    fileId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformSupportFileResponse> => {
+
+  return apiRequest<getPlatformSupportFileResponse>(getGetPlatformSupportFileUrl(id,fileId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPlatformSupportFileQueryKey = (id: string,
+    fileId: string,) => {
+    return [
+    `/api/tenant/platform/support/${id}/files/${fileId}`
+    ] as const;
+    }
+
+
+export const getGetPlatformSupportFileQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformSupportFile>>, TError = ErrorResponse>(id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPlatformSupportFileQueryKey(id,fileId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformSupportFile>>> = ({ signal }) => getPlatformSupportFile(id,fileId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPlatformSupportFileQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformSupportFile>>>
+export type GetPlatformSupportFileQueryError = ErrorResponse
+
+
+export function useGetPlatformSupportFile<TData = Awaited<ReturnType<typeof getPlatformSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformSupportFile<TData = Awaited<ReturnType<typeof getPlatformSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPlatformSupportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getPlatformSupportFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPlatformSupportFile<TData = Awaited<ReturnType<typeof getPlatformSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Скриншот обращения для платформы
+ */
+
+export function useGetPlatformSupportFile<TData = Awaited<ReturnType<typeof getPlatformSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformSupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPlatformSupportFileQueryOptions(id,fileId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type listPlatformReferralsResponse200 = {
   data: PlatformReferralsDto
   status: 200
@@ -86364,148 +89295,6 @@ export function useListPlatformReferrals<TData = Awaited<ReturnType<typeof listP
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListPlatformReferralsQueryOptions(params,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type getPlatformFeedbackResponse200 = {
-  data: FeedbackDto[]
-  status: 200
-}
-
-export type getPlatformFeedbackResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type getPlatformFeedbackResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type getPlatformFeedbackResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type getPlatformFeedbackResponseSuccess = (getPlatformFeedbackResponse200) & {
-  headers: Headers;
-};
-export type getPlatformFeedbackResponseError = (getPlatformFeedbackResponse400 | getPlatformFeedbackResponse404 | getPlatformFeedbackResponse500) & {
-  headers: Headers;
-};
-
-export type getPlatformFeedbackResponse = (getPlatformFeedbackResponseSuccess | getPlatformFeedbackResponseError)
-
-export const getGetPlatformFeedbackUrl = (params?: GetPlatformFeedbackParams,) => {
-  const normalizedParams = new URLSearchParams();
-
-  Object.entries(params || {}).forEach(([key, value]) => {
-
-    if (value !== undefined) {
-      normalizedParams.append(key, value === null ? 'null' : String(value))
-    }
-  });
-
-  const stringifiedParams = normalizedParams.toString();
-
-  return stringifiedParams.length > 0 ? `/api/tenant/platform/feedback?${stringifiedParams}` : `/api/tenant/platform/feedback`
-}
-
-/**
- * Все просьбы (200 свежих), по статусу — `status`.
- *
- * **Как проверить вручную**
- *
- * 1. После просьбы сотрудника — она здесь с названием магазина.
- * @summary Просьбы арендаторов
- */
-export const getPlatformFeedback = async (params?: GetPlatformFeedbackParams, options?: Parameters<typeof apiRequest>[1]): Promise<getPlatformFeedbackResponse> => {
-
-  return apiRequest<getPlatformFeedbackResponse>(getGetPlatformFeedbackUrl(params),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetPlatformFeedbackQueryKey = (params?: GetPlatformFeedbackParams,) => {
-    return [
-    `/api/tenant/platform/feedback`, ...(params ? [params] : [])
-    ] as const;
-    }
-
-
-export const getGetPlatformFeedbackQueryOptions = <TData = Awaited<ReturnType<typeof getPlatformFeedback>>, TError = ErrorResponse>(params?: GetPlatformFeedbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformFeedback>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetPlatformFeedbackQueryKey(params);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPlatformFeedback>>> = ({ signal }) => getPlatformFeedback(params, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPlatformFeedback>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetPlatformFeedbackQueryResult = NonNullable<Awaited<ReturnType<typeof getPlatformFeedback>>>
-export type GetPlatformFeedbackQueryError = ErrorResponse
-
-
-export function useGetPlatformFeedback<TData = Awaited<ReturnType<typeof getPlatformFeedback>>, TError = ErrorResponse>(
- params: undefined |  GetPlatformFeedbackParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformFeedback>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPlatformFeedback>>,
-          TError,
-          Awaited<ReturnType<typeof getPlatformFeedback>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPlatformFeedback<TData = Awaited<ReturnType<typeof getPlatformFeedback>>, TError = ErrorResponse>(
- params?: GetPlatformFeedbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformFeedback>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getPlatformFeedback>>,
-          TError,
-          Awaited<ReturnType<typeof getPlatformFeedback>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetPlatformFeedback<TData = Awaited<ReturnType<typeof getPlatformFeedback>>, TError = ErrorResponse>(
- params?: GetPlatformFeedbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformFeedback>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Просьбы арендаторов
- */
-
-export function useGetPlatformFeedback<TData = Awaited<ReturnType<typeof getPlatformFeedback>>, TError = ErrorResponse>(
- params?: GetPlatformFeedbackParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPlatformFeedback>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetPlatformFeedbackQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -86986,13 +89775,13 @@ export const getGetWhatsappPackageUrl = () => {
 }
 
 /**
- * Кабинет клиента работает у арендатора по умолчанию; приём заявок из мессенджера с разбором текста — отдельный платный пакет. Состояние показывается администратору арендатора, потому что без него он ищет неполадку в подключении номера, тогда как номер тут ни при чём: сообщения не принимаются вовсе.
+ * Приём заявок из мессенджера есть у каждого арендатора; платное — только обработка их ИИ. Без неё заявка приходит с перепиской и пустым составом, товары добавляет менеджер.
  *
  * **Как проверить вручную**
  *
- * 1. Войти администратором (`77010000101`), вызвать метод — у нового арендатора придёт `false`: пакет не подключён, и это обычное состояние, а не признак неполадки.
+ * 1. Войти администратором (`77010000101`), вызвать метод — у нового арендатора придёт `false`: обработка не подключена, и это обычное состояние, а не признак неполадки.
  * 2. Негативный 403: тот же запрос под менеджером (`77010000102`) — он с пакетом ничего не делает, а знание о том, за что платит компания, к работе с заявками не относится.
- * @summary Подключён ли приём из мессенджера
+ * @summary Подключена ли обработка заявок ИИ
  */
 export const getWhatsappPackage = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getWhatsappPackageResponse> => {
 
@@ -87063,7 +89852,7 @@ export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhats
  , queryClient?: QueryClient
   ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
 /**
- * @summary Подключён ли приём из мессенджера
+ * @summary Подключена ли обработка заявок ИИ
  */
 
 export function useGetWhatsappPackage<TData = Awaited<ReturnType<typeof getWhatsappPackage>>, TError = ErrorResponse>(
@@ -87208,6 +89997,286 @@ export function useListMessageTemplates<TData = Awaited<ReturnType<typeof listMe
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListMessageTemplatesQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getMySupportTicketResponse200 = {
+  data: SupportTicketDto
+  status: 200
+}
+
+export type getMySupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getMySupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getMySupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getMySupportTicketResponseSuccess = (getMySupportTicketResponse200) & {
+  headers: Headers;
+};
+export type getMySupportTicketResponseError = (getMySupportTicketResponse400 | getMySupportTicketResponse404 | getMySupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type getMySupportTicketResponse = (getMySupportTicketResponseSuccess | getMySupportTicketResponseError)
+
+export const getGetMySupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/tenant/me/support/${id}`
+}
+
+/**
+ * Обращение с перепиской; открытое — ответы платформы считаются прочитанными.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Платформой ответить — в списке `unread: true`; открыть — `unread: false`.
+ * 2. Негативный 404: чужое обращение.
+ * @summary Переписка по своему обращению
+ */
+export const getMySupportTicket = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getMySupportTicketResponse> => {
+
+  return apiRequest<getMySupportTicketResponse>(getGetMySupportTicketUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMySupportTicketQueryKey = (id: string,) => {
+    return [
+    `/api/tenant/me/support/${id}`
+    ] as const;
+    }
+
+
+export const getGetMySupportTicketQueryOptions = <TData = Awaited<ReturnType<typeof getMySupportTicket>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMySupportTicketQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMySupportTicket>>> = ({ signal }) => getMySupportTicket(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMySupportTicketQueryResult = NonNullable<Awaited<ReturnType<typeof getMySupportTicket>>>
+export type GetMySupportTicketQueryError = ErrorResponse
+
+
+export function useGetMySupportTicket<TData = Awaited<ReturnType<typeof getMySupportTicket>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySupportTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getMySupportTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySupportTicket<TData = Awaited<ReturnType<typeof getMySupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySupportTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getMySupportTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySupportTicket<TData = Awaited<ReturnType<typeof getMySupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Переписка по своему обращению
+ */
+
+export function useGetMySupportTicket<TData = Awaited<ReturnType<typeof getMySupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMySupportTicketQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getMySupportFileResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getMySupportFileResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getMySupportFileResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getMySupportFileResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getMySupportFileResponseSuccess = (getMySupportFileResponse200) & {
+  headers: Headers;
+};
+export type getMySupportFileResponseError = (getMySupportFileResponse400 | getMySupportFileResponse404 | getMySupportFileResponse500) & {
+  headers: Headers;
+};
+
+export type getMySupportFileResponse = (getMySupportFileResponseSuccess | getMySupportFileResponseError)
+
+export const getGetMySupportFileUrl = (id: string,
+    fileId: string,) => {
+
+
+
+
+  return `/api/tenant/me/support/${id}/files/${fileId}`
+}
+
+/**
+ * Байты скриншота — только автору и только через обращение, к которому он приложен.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Открыть `…/support/{id}/files/{fileId}` из `messages[].fileIds` — 200.
+ * 2. Негативный 404: чужое обращение или скриншот не из него.
+ * @summary Скриншот своего обращения
+ */
+export const getMySupportFile = async (id: string,
+    fileId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getMySupportFileResponse> => {
+
+  return apiRequest<getMySupportFileResponse>(getGetMySupportFileUrl(id,fileId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetMySupportFileQueryKey = (id: string,
+    fileId: string,) => {
+    return [
+    `/api/tenant/me/support/${id}/files/${fileId}`
+    ] as const;
+    }
+
+
+export const getGetMySupportFileQueryOptions = <TData = Awaited<ReturnType<typeof getMySupportFile>>, TError = ErrorResponse>(id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetMySupportFileQueryKey(id,fileId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getMySupportFile>>> = ({ signal }) => getMySupportFile(id,fileId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getMySupportFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetMySupportFileQueryResult = NonNullable<Awaited<ReturnType<typeof getMySupportFile>>>
+export type GetMySupportFileQueryError = ErrorResponse
+
+
+export function useGetMySupportFile<TData = Awaited<ReturnType<typeof getMySupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySupportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getMySupportFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySupportFile<TData = Awaited<ReturnType<typeof getMySupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getMySupportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getMySupportFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetMySupportFile<TData = Awaited<ReturnType<typeof getMySupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Скриншот своего обращения
+ */
+
+export function useGetMySupportFile<TData = Awaited<ReturnType<typeof getMySupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getMySupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetMySupportFileQueryOptions(id,fileId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -87958,8 +91027,8 @@ export const getGetTenantCapabilitiesUrl = () => {
  *
  * **Как проверить вручную**
  *
- * 1. Войти менеджером (`77010000102`), вызвать метод — у нового арендатора придёт `messengerIntake: false`. Открыть очередь: отбора по каналу и колонки канала нет.
- * 2. Подключить дополнение `WHATSAPP_AI` в подписке арендатора и повторить — придёт `true`, отбор и колонка вернулись.
+ * 1. Войти менеджером (`77010000102`), вызвать метод — у нового арендатора придёт `messengerIntake: true`, `aiParsing: false`: заявки из переписки принимаются, состав собирает менеджер.
+ * 2. Подключить дополнение `WHATSAPP_AI` в подписке арендатора и повторить — придёт `aiParsing: true`.
  * @summary Возможности арендатора
  */
 export const getTenantCapabilities = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getTenantCapabilitiesResponse> => {
@@ -92244,6 +95313,286 @@ export function useGetPortalTemplateLineOf<TData = Awaited<ReturnType<typeof get
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPortalTemplateLineOfQueryOptions(itemId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPortalSupportTicketResponse200 = {
+  data: SupportTicketDto
+  status: 200
+}
+
+export type getPortalSupportTicketResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalSupportTicketResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalSupportTicketResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalSupportTicketResponseSuccess = (getPortalSupportTicketResponse200) & {
+  headers: Headers;
+};
+export type getPortalSupportTicketResponseError = (getPortalSupportTicketResponse400 | getPortalSupportTicketResponse404 | getPortalSupportTicketResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalSupportTicketResponse = (getPortalSupportTicketResponseSuccess | getPortalSupportTicketResponseError)
+
+export const getGetPortalSupportTicketUrl = (id: string,) => {
+
+
+
+
+  return `/api/portal/support/${id}`
+}
+
+/**
+ * Обращение с перепиской; открытое — ответы поддержки прочитаны.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Платформой ответить — в списке `unread: true`, в уведомлениях `SUPPORT_ANSWERED`; открыть — `unread: false`.
+ * 2. Негативный 404: чужое обращение.
+ * @summary Переписка по обращению
+ */
+export const getPortalSupportTicket = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPortalSupportTicketResponse> => {
+
+  return apiRequest<getPortalSupportTicketResponse>(getGetPortalSupportTicketUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalSupportTicketQueryKey = (id: string,) => {
+    return [
+    `/api/portal/support/${id}`
+    ] as const;
+    }
+
+
+export const getGetPortalSupportTicketQueryOptions = <TData = Awaited<ReturnType<typeof getPortalSupportTicket>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalSupportTicketQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalSupportTicket>>> = ({ signal }) => getPortalSupportTicket(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTicket>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalSupportTicketQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalSupportTicket>>>
+export type GetPortalSupportTicketQueryError = ErrorResponse
+
+
+export function useGetPortalSupportTicket<TData = Awaited<ReturnType<typeof getPortalSupportTicket>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTicket>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalSupportTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalSupportTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalSupportTicket<TData = Awaited<ReturnType<typeof getPortalSupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTicket>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalSupportTicket>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalSupportTicket>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalSupportTicket<TData = Awaited<ReturnType<typeof getPortalSupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Переписка по обращению
+ */
+
+export function useGetPortalSupportTicket<TData = Awaited<ReturnType<typeof getPortalSupportTicket>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportTicket>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalSupportTicketQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPortalSupportFileResponse200 = {
+  data: string
+  status: 200
+}
+
+export type getPortalSupportFileResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalSupportFileResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalSupportFileResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalSupportFileResponseSuccess = (getPortalSupportFileResponse200) & {
+  headers: Headers;
+};
+export type getPortalSupportFileResponseError = (getPortalSupportFileResponse400 | getPortalSupportFileResponse404 | getPortalSupportFileResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalSupportFileResponse = (getPortalSupportFileResponseSuccess | getPortalSupportFileResponseError)
+
+export const getGetPortalSupportFileUrl = (id: string,
+    fileId: string,) => {
+
+
+
+
+  return `/api/portal/support/${id}/files/${fileId}`
+}
+
+/**
+ * Байты снимка — только автору и только через обращение, к которому он приложен.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Открыть `/api/portal/support/{id}/files/{fileId}` из `messages[].fileIds` — 200.
+ * 2. Негативный 404: чужое обращение или снимок не из него.
+ * @summary Снимок своего обращения
+ */
+export const getPortalSupportFile = async (id: string,
+    fileId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPortalSupportFileResponse> => {
+
+  return apiRequest<getPortalSupportFileResponse>(getGetPortalSupportFileUrl(id,fileId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalSupportFileQueryKey = (id: string,
+    fileId: string,) => {
+    return [
+    `/api/portal/support/${id}/files/${fileId}`
+    ] as const;
+    }
+
+
+export const getGetPortalSupportFileQueryOptions = <TData = Awaited<ReturnType<typeof getPortalSupportFile>>, TError = ErrorResponse>(id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalSupportFileQueryKey(id,fileId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalSupportFile>>> = ({ signal }) => getPortalSupportFile(id,fileId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined && fileId !== null && fileId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportFile>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalSupportFileQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalSupportFile>>>
+export type GetPortalSupportFileQueryError = ErrorResponse
+
+
+export function useGetPortalSupportFile<TData = Awaited<ReturnType<typeof getPortalSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportFile>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalSupportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalSupportFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalSupportFile<TData = Awaited<ReturnType<typeof getPortalSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportFile>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalSupportFile>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalSupportFile>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalSupportFile<TData = Awaited<ReturnType<typeof getPortalSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Снимок своего обращения
+ */
+
+export function useGetPortalSupportFile<TData = Awaited<ReturnType<typeof getPortalSupportFile>>, TError = ErrorResponse>(
+ id: string,
+    fileId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalSupportFile>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalSupportFileQueryOptions(id,fileId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -104187,6 +107536,163 @@ export function useGetDraftMedia<TData = Awaited<ReturnType<typeof getDraftMedia
 
 
 
+export type getDraftItemPricesResponse200 = {
+  data: DraftItemPriceDto[]
+  status: 200
+}
+
+export type getDraftItemPricesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getDraftItemPricesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getDraftItemPricesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getDraftItemPricesResponseSuccess = (getDraftItemPricesResponse200) & {
+  headers: Headers;
+};
+export type getDraftItemPricesResponseError = (getDraftItemPricesResponse400 | getDraftItemPricesResponse404 | getDraftItemPricesResponse500) & {
+  headers: Headers;
+};
+
+export type getDraftItemPricesResponse = (getDraftItemPricesResponseSuccess | getDraftItemPricesResponseError)
+
+export const getGetDraftItemPricesUrl = (id: string,
+    params: GetDraftItemPricesParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["itemIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/drafts/${id}/item-prices?${stringifiedParams}` : `/api/drafts/${id}/item-prices`
+}
+
+/**
+ * Продавец ищет товар и сразу видит цену этого клиента: индивидуальную, распродажу или обычную. Товара без цены в ответе нет.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Заявка клиента со своей ценой на товар — `source: TERM`, рядом `catalogPrice`.
+ * 2. Негативный 404: случайный идентификатор заявки.
+ * @summary Цены товаров для клиента заявки
+ */
+export const getDraftItemPrices = async (id: string,
+    params: GetDraftItemPricesParams, options?: Parameters<typeof apiRequest>[1]): Promise<getDraftItemPricesResponse> => {
+
+  return apiRequest<getDraftItemPricesResponse>(getGetDraftItemPricesUrl(id,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDraftItemPricesQueryKey = (id: string,
+    params?: GetDraftItemPricesParams,) => {
+    return [
+    `/api/drafts/${id}/item-prices`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetDraftItemPricesQueryOptions = <TData = Awaited<ReturnType<typeof getDraftItemPrices>>, TError = ErrorResponse>(id: string,
+    params: GetDraftItemPricesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftItemPrices>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDraftItemPricesQueryKey(id,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDraftItemPrices>>> = ({ signal }) => getDraftItemPrices(id,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDraftItemPrices>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDraftItemPricesQueryResult = NonNullable<Awaited<ReturnType<typeof getDraftItemPrices>>>
+export type GetDraftItemPricesQueryError = ErrorResponse
+
+
+export function useGetDraftItemPrices<TData = Awaited<ReturnType<typeof getDraftItemPrices>>, TError = ErrorResponse>(
+ id: string,
+    params: GetDraftItemPricesParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftItemPrices>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDraftItemPrices>>,
+          TError,
+          Awaited<ReturnType<typeof getDraftItemPrices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDraftItemPrices<TData = Awaited<ReturnType<typeof getDraftItemPrices>>, TError = ErrorResponse>(
+ id: string,
+    params: GetDraftItemPricesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftItemPrices>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDraftItemPrices>>,
+          TError,
+          Awaited<ReturnType<typeof getDraftItemPrices>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDraftItemPrices<TData = Awaited<ReturnType<typeof getDraftItemPrices>>, TError = ErrorResponse>(
+ id: string,
+    params: GetDraftItemPricesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftItemPrices>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Цены товаров для клиента заявки
+ */
+
+export function useGetDraftItemPrices<TData = Awaited<ReturnType<typeof getDraftItemPrices>>, TError = ErrorResponse>(
+ id: string,
+    params: GetDraftItemPricesParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftItemPrices>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDraftItemPricesQueryOptions(id,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getDraftCustomerAvatarResponse200 = {
   data: CustomerAvatarDto
   status: 200
@@ -105420,151 +108926,6 @@ export function useGetDeliveryRun<TData = Awaited<ReturnType<typeof getDeliveryR
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetDeliveryRunQueryOptions(id,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type getDataRequestsResponse200 = {
-  data: DataRequestDto[]
-  status: 200
-}
-
-export type getDataRequestsResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type getDataRequestsResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type getDataRequestsResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type getDataRequestsResponseSuccess = (getDataRequestsResponse200) & {
-  headers: Headers;
-};
-export type getDataRequestsResponseError = (getDataRequestsResponse400 | getDataRequestsResponse404 | getDataRequestsResponse500) & {
-  headers: Headers;
-};
-
-export type getDataRequestsResponse = (getDataRequestsResponseSuccess | getDataRequestsResponseError)
-
-export const getGetDataRequestsUrl = () => {
-
-
-
-
-  return `/api/data-requests`
-}
-
-/**
- * Открытые обращения арендатора, самые просроченные сверху.
- * Закрытые в список не попадают: работа администратора — это
- * то, что ещё не сделано.
- *
- * **Как проверить вручную**
- *
- * 1. Отправить вебхуком сообщение клиента «удалите мои данные» —
- *    обращение распознаётся по тексту и заводится само.
- * 2. Войти администратором (`77010000101`), вызвать метод — обращение в списке,
- *    с датой поступления и сроком ответа.
- * 3. Закрыть обращение и вызвать снова — его в списке нет.
- *    Оставшееся закрытое обращение превращает список работы
- *    в архив, который перестают открывать.
- * 4. Негативный 403: тот же запрос под менеджером (`77010000102`) — решение
- *    об удалении данных принимает не он.
- * @summary Открытые обращения
- */
-export const getDataRequests = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getDataRequestsResponse> => {
-
-  return apiRequest<getDataRequestsResponse>(getGetDataRequestsUrl(),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetDataRequestsQueryKey = () => {
-    return [
-    `/api/data-requests`
-    ] as const;
-    }
-
-
-export const getGetDataRequestsQueryOptions = <TData = Awaited<ReturnType<typeof getDataRequests>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDataRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetDataRequestsQueryKey();
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDataRequests>>> = ({ signal }) => getDataRequests({ signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDataRequests>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetDataRequestsQueryResult = NonNullable<Awaited<ReturnType<typeof getDataRequests>>>
-export type GetDataRequestsQueryError = ErrorResponse
-
-
-export function useGetDataRequests<TData = Awaited<ReturnType<typeof getDataRequests>>, TError = ErrorResponse>(
-  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDataRequests>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getDataRequests>>,
-          TError,
-          Awaited<ReturnType<typeof getDataRequests>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetDataRequests<TData = Awaited<ReturnType<typeof getDataRequests>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDataRequests>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getDataRequests>>,
-          TError,
-          Awaited<ReturnType<typeof getDataRequests>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetDataRequests<TData = Awaited<ReturnType<typeof getDataRequests>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDataRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Открытые обращения
- */
-
-export function useGetDataRequests<TData = Awaited<ReturnType<typeof getDataRequests>>, TError = ErrorResponse>(
-  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDataRequests>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetDataRequestsQueryOptions(options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -106873,7 +110234,9 @@ export const getCountCustomersUrl = (params?: CountCustomersParams,) => {
       return;
     }
 
-
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
   });
 
   const stringifiedParams = normalizedParams.toString();
@@ -106889,6 +110252,7 @@ export const getCountCustomersUrl = (params?: CountCustomersParams,) => {
  * 1. Заказ по телефону на новый номер — `ALL` и `NONE` выросли на один.
  * 2. Пригласить этого клиента в кабинет — `NONE` уменьшился, `INVITED` вырос.
  * 3. `segments=DEBT` без права на счета — 403.
+ * 4. `q=Асель` — числа только среди найденных тем же поиском, что и в списке.
  * @summary Сколько клиентов в каждом отборе
  */
 export const countCustomers = async (params?: CountCustomersParams, options?: Parameters<typeof apiRequest>[1]): Promise<countCustomersResponse> => {
@@ -107386,6 +110750,148 @@ export function useListAccessRequests<TData = Awaited<ReturnType<typeof listAcce
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getListAccessRequestsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listContactExclusionsResponse200 = {
+  data: PageResponseContactExclusionDto
+  status: 200
+}
+
+export type listContactExclusionsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listContactExclusionsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listContactExclusionsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listContactExclusionsResponseSuccess = (listContactExclusionsResponse200) & {
+  headers: Headers;
+};
+export type listContactExclusionsResponseError = (listContactExclusionsResponse400 | listContactExclusionsResponse404 | listContactExclusionsResponse500) & {
+  headers: Headers;
+};
+
+export type listContactExclusionsResponse = (listContactExclusionsResponseSuccess | listContactExclusionsResponseError)
+
+export const getListContactExclusionsUrl = (params: ListContactExclusionsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/contact-exclusions?${stringifiedParams}` : `/api/contact-exclusions`
+}
+
+/**
+ * Исключённые и не восстановленные, новые сверху; `q` — имя или цифры номера.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Исключить заявку как выше, вызвать с `kind=NOT_CLIENT` — она первая.
+ * @summary «Не заявки» или «Не клиенты»
+ */
+export const listContactExclusions = async (params: ListContactExclusionsParams, options?: Parameters<typeof apiRequest>[1]): Promise<listContactExclusionsResponse> => {
+
+  return apiRequest<listContactExclusionsResponse>(getListContactExclusionsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListContactExclusionsQueryKey = (params?: ListContactExclusionsParams,) => {
+    return [
+    `/api/contact-exclusions`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListContactExclusionsQueryOptions = <TData = Awaited<ReturnType<typeof listContactExclusions>>, TError = ErrorResponse>(params: ListContactExclusionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactExclusions>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListContactExclusionsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listContactExclusions>>> = ({ signal }) => listContactExclusions(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listContactExclusions>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListContactExclusionsQueryResult = NonNullable<Awaited<ReturnType<typeof listContactExclusions>>>
+export type ListContactExclusionsQueryError = ErrorResponse
+
+
+export function useListContactExclusions<TData = Awaited<ReturnType<typeof listContactExclusions>>, TError = ErrorResponse>(
+ params: ListContactExclusionsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactExclusions>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listContactExclusions>>,
+          TError,
+          Awaited<ReturnType<typeof listContactExclusions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListContactExclusions<TData = Awaited<ReturnType<typeof listContactExclusions>>, TError = ErrorResponse>(
+ params: ListContactExclusionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactExclusions>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listContactExclusions>>,
+          TError,
+          Awaited<ReturnType<typeof listContactExclusions>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListContactExclusions<TData = Awaited<ReturnType<typeof listContactExclusions>>, TError = ErrorResponse>(
+ params: ListContactExclusionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactExclusions>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary «Не заявки» или «Не клиенты»
+ */
+
+export function useListContactExclusions<TData = Awaited<ReturnType<typeof listContactExclusions>>, TError = ErrorResponse>(
+ params: ListContactExclusionsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listContactExclusions>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListContactExclusionsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -107996,7 +111502,7 @@ export const getDownloadModelImportTemplateUrl = () => {
 }
 
 /**
- * Книга Excel: лист «Модели» (Модель, Название, Рубрика, Цвет, Размеры, Количество, Цена, Себестоимость) с двумя строками «Пример: …» и лист «Как заполнять». Строка — модель одного цвета; строка без модели и названия — ещё один цвет модели выше.
+ * Книга Excel на языке запроса (Accept-Language): лист «Модели» (Артикул, Название, Раздел, Цвет, Размеры, Единица измерения, Количество, Цена, Закупочная цена) с двумя строками «Пример: …» и лист «Как заполнять». Строка — модель одного цвета; строка без артикула и названия — ещё один цвет модели выше. Загрузка понимает шаблон на любом из трёх языков.
  *
  * **Как проверить вручную**
  *
@@ -108566,7 +112072,9 @@ export const getDownloadCatalogImportTemplateUrl = (params?: DownloadCatalogImpo
       return;
     }
 
-
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
   });
 
   const stringifiedParams = normalizedParams.toString();
@@ -108594,6 +112102,7 @@ export const getDownloadCatalogImportTemplateUrl = (params?: DownloadCatalogImpo
  * 7. Вызвать с `categoryIds` = идентификатор «Верхней одежды» — в книге один лист.
  * 8. Негативный 404 `CATALOG_CATEGORY_NOT_FOUND`: случайный идентификатор в `categoryIds`.
  * 9. Негативный 403: тот же запрос под `qo-viewer`.
+ * 10. Вызвать с `saleMode=WHOLESALE` — нет колонок «Цена» и «Как продаёте», есть оптовая единица, вложение и цена оптом; с `RETAIL` — нет оптовых колонок. Предпросмотр такого файла возвращает тот же `saleMode`.
  * @summary Скачать шаблон прайса
  */
 export const downloadCatalogImportTemplate = async (params?: DownloadCatalogImportTemplateParams, options?: Parameters<typeof apiRequest>[1]): Promise<downloadCatalogImportTemplateResponse> => {

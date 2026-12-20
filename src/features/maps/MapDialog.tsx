@@ -46,7 +46,7 @@ export function MapDialog({ title, onClose, onResize, children }: {
           )}
         >
           <div className="flex items-center gap-2">
-            <Dialog.Title className="m-0 grow text-base font-semibold text-ink">
+            <Dialog.Title className="m-0 grow text-title font-semibold text-ink">
               {t('maps.dialogTitle', { title })}
             </Dialog.Title>
             <Button type="button" variant="ghost" size="icon" onClick={() => setExpanded(!expanded)}
