@@ -88,3 +88,40 @@ export function VatLine({ cart }: { cart: CartDto }) {
     </div>
   );
 }
+
+/** Залог за возвратную тару: в сумму товаров не входит, но платится вместе с ней. */
+export function depositOf(cart: CartDto | undefined): number {
+  return (cart?.lines ?? []).reduce((sum, line) => sum + (line.tare?.amount ?? 0), 0);
+}
+
+/**
+ * «Залог за тару · Кег 30 л × 2 — 30 000 ₸» и чем он кончится: залог вернут, когда тару сдадут.
+ * Постоянному клиенту продавца залога нет — строка напоминает только, что тару надо вернуть.
+ */
+export function DepositLine({ cart }: { cart: CartDto }) {
+  const { t } = useTranslation();
+  const currency = useSupplierCurrency();
+  const byName = new Map<string, { qty: number; days?: number }>();
+  for (const line of cart.lines) {
+    if (!line.tare) continue;
+    const was = byName.get(line.tare.name);
+    byName.set(line.tare.name, { qty: (was?.qty ?? 0) + line.tare.qty, days: was?.days ?? line.tare.returnDays });
+  }
+  if (byName.size === 0) return null;
+  const deposit = depositOf(cart);
+  const tares = [...byName].map(([name, { qty }]) => `${name} × ${decimal(qty)}`).join(', ');
+  const days = [...byName.values()].map((tare) => tare.days).find((value) => value != null);
+  return (
+    <div className="flex flex-col gap-0.5" data-testid="cart-deposit">
+      <div className="flex justify-between gap-2 text-body text-ink-muted">
+        <span>{t(deposit > 0 ? 'cart.tare.deposit' : 'cart.tare.noDeposit', { tares })}</span>
+        <span className="tabular-nums text-ink">{deposit > 0 ? money(deposit, currency) : t('cart.tare.free')}</span>
+      </div>
+      <p className="m-0 text-caption text-ink-muted">
+        {deposit > 0
+          ? days != null ? t('cart.tare.backIn', { count: days }) : t('cart.tare.back')
+          : days != null ? t('cart.tare.returnIn', { count: days }) : t('cart.tare.return')}
+      </p>
+    </div>
+  );
+}

@@ -46,10 +46,11 @@ import { SizeChartTable } from './SizeChartTable';
 import { StockNote } from './StockNote';
 import { ItemBadges, ItemFacts } from './CatalogPage';
 import { DealPrice, MarkBadge, RatingBadge, SaleChannelBadge, TINY_BADGE, WholesaleDealBadge, dealOf, inMode, isWholesaleDeal, PressNote, perPiece, variantsIn } from './itemParts';
-import type { ShowcaseCardDtoSizeGuide, ShowcaseItemDto, ShowcaseWholesaleDto } from '../../api/generated';
+import type { ItemTare, ShowcaseCardDtoSizeGuide, ShowcaseItemDto, ShowcaseWholesaleDto } from '../../api/generated';
 import { ItemThumb } from './ItemThumb';
 import { dayMonth, money, shortDate } from '../../shared/format';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
+import { RotateCcw } from '../../ui/icons';
 import { fromQuantity, quantityWithUnit, unitPer } from '../../shared/units';
 import { intlLocale } from '../../i18n';
 import { Button } from '../../ui/Button';
@@ -487,6 +488,7 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
             guide={item.sizeGuide && <SizeGuide kind={item.sizeGuide} onAsk={ask} chart={item.sizeChart} grid={gridOf(item)} />} />
         ) : null}
         {item.pack ? <PackContents label={t('pack.inPress')} members={packMembers(item.pack)} /> : null}
+        {item.terms?.tare ? <TareNote tare={item.terms.tare} currency={currency} /> : null}
         <Purchase item={item} mode={mode.value} />
       </div>
 
@@ -1906,5 +1908,22 @@ function BackCircle() {
     >
       <ArrowLeft className="size-5" aria-hidden="true" />
     </button>
+  );
+}
+
+/** Возвратная тара товара: в чём он уходит и залог за неё — видно до корзины, а не сюрпризом в итоге. */
+function TareNote({ tare, currency }: { tare: ItemTare; currency: Currency | undefined }) {
+  const { t } = useTranslation();
+  const deposit = tare.deposit ?? 0;
+  return (
+    <p data-testid="item-tare" className="m-0 flex items-start gap-2 rounded-[var(--radius-control)] bg-canvas px-3 py-2 text-caption text-ink">
+      <RotateCcw aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-ink-muted" />
+      <span>
+        <b>{t('cart.tare.item', { name: tare.name })}</b>
+        {': '}
+        {deposit > 0 ? t('cart.tare.itemDeposit', { amount: money(deposit, currency) }) : t('cart.tare.free')}
+        {tare.returnDays != null ? `. ${t('cart.tare.returnIn', { count: tare.returnDays })}` : ''}
+      </span>
+    </p>
   );
 }

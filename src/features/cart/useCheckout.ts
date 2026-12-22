@@ -19,6 +19,7 @@ import { useMotion } from '../../ui/motion/motionLevel';
 import { confetti, shouldCelebrate } from '../../ui/motion/confetti';
 import { useCabinetDesign } from '../../supplier/cabinetDesign';
 import { useCurrentShop } from '../shell/Shops';
+import { depositOf } from './CartTotals';
 
 /**
  * Выбор по доставке или его отсутствие.
@@ -71,7 +72,8 @@ export function useCheckout(initialDelivery?: SubmitOrderDelivery) {
   // Товары — до скидки на заявку: скидка стоит отдельной строкой ниже,
   // и сумма к оплате складывается у человека на глазах.
   const goodsTotal = cart?.goodsTotal ?? cart?.total ?? 0;
-  const payForGoods = cart?.total ?? 0;
+  // Залог за тару платится вместе с товарами, хотя в их сумму не входит.
+  const payForGoods = (cart?.total ?? 0) + depositOf(cart);
 
   // Капли и Леденец при «ярко» празднуют отправку заявки конфетти.
   const level = useMotion();

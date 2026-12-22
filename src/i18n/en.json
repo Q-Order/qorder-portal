@@ -437,7 +437,24 @@
       "take_one": "Take {{count}} size run",
       "take_other": "Take {{count}} size runs"
     },
-    "quantityAria": "Quantity, {{unit}}"
+    "quantityAria": "Quantity, {{unit}}",
+    "tare": {
+      "deposit": "Container deposit: {{tares}}",
+      "noDeposit": "Returnable containers: {{tares}}",
+      "free": "no deposit",
+      "back": "We refund the deposit when you return the containers",
+      "backIn_one": "We refund the deposit when you return the containers. Return within {{count}} day",
+      "backIn_few": "We refund the deposit when you return the containers. Return within {{count}} days",
+      "backIn_many": "We refund the deposit when you return the containers. Return within {{count}} days",
+      "backIn_other": "We refund the deposit when you return the containers. Return within {{count}} days",
+      "return": "Please return the containers",
+      "returnIn_one": "Please return the containers within {{count}} day",
+      "returnIn_few": "Please return the containers within {{count}} days",
+      "returnIn_many": "Please return the containers within {{count}} days",
+      "returnIn_other": "Please return the containers within {{count}} days",
+      "item": "Returnable container “{{name}}”",
+      "itemDeposit": "deposit {{amount}} each, refunded when you return it"
+    }
   },
   "checkout": {
     "title": "Place your request",

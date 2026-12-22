@@ -3,7 +3,7 @@ import { cn } from '../../ui/cn';
 import { decimal, money } from '../../shared/format';
 import type { Currency } from '../../shared/currency';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
-import { GoodsLine, VatLine } from './CartTotals';
+import { DepositLine, GoodsLine, VatLine } from './CartTotals';
 import type { Checkout } from './useCheckout';
 import { chosenCarrier } from './carrier';
 import { paymentPlan } from './paymentPlan';
@@ -31,6 +31,7 @@ export function CheckoutBreakdown({ checkout, details }: { checkout: Checkout; d
         строкой под каждой услугой.
       */}
       {cart && lines.length > 0 && <VatLine cart={cart} />}
+      {cart && lines.length > 0 && <DepositLine cart={cart} />}
       <div className="flex justify-between gap-2 text-body text-ink-muted">
         <span>{t(pickup ? 'checkout.delivery.pickup' : 'checkout.summary.delivery')}</span>
         <span data-testid="delivery-total" className="tabular-nums text-ink">

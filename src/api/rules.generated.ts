@@ -350,6 +350,13 @@ export const rules = {
   ItemSaleTerms: {
     noveltySince: { required: false, example: "2026-09-12" },
   },
+  ItemTare: {
+    name: { required: true, maxLength: 64, example: "Кег 30 л" },
+    overdue: { required: false },
+  },
+  PourContainer: {
+    itemId: { required: true },
+  },
   RateOrderRequest: {
     reason: { required: false },
     comment: { required: false, maxLength: 1000, example: "Привезли на день позже" },
@@ -413,6 +420,9 @@ export const rules = {
     dueDate: { required: false },
     comment: { required: false, maxLength: 1000 },
   },
+  DraftTareBackRequest: {
+
+  },
   DraftTransferSource: {
     warehouseId: { required: true },
     eta: { required: false },
@@ -466,6 +476,9 @@ export const rules = {
     managerId: { required: false },
     reason: { required: true },
     note: { required: false, maxLength: 500 },
+  },
+  TareNoDepositRequest: {
+
   },
   SaveCustomerPriceTermRequest: {
     scope: { required: true },
@@ -1012,6 +1025,15 @@ export const rules = {
     note: { required: false, maxLength: 500, example: "Спросить, почему перестал заказывать" },
     dueOn: { required: false, example: "2026-11-14" },
   },
+  TareReturnRequest: {
+    refund: { required: false, pattern: /^(?:CASH|KASPI|DEBT)$/, example: "CASH" },
+  },
+  TareKeepRequest: {
+    name: { required: true, minLength: 1, example: "Кег 30 л" },
+  },
+  TareChargeRequest: {
+    name: { required: true, minLength: 1, example: "Кег 30 л" },
+  },
   ReceiveCustomerPaymentRequest: {
     method: { required: true, example: "KASPI" },
     comment: { required: false, maxLength: 500 },
@@ -1028,6 +1050,12 @@ export const rules = {
     reason: { required: false, maxLength: 500, example: "Работаем только с Астаной" },
   },
   CreateCustomerTasksRequest: {
+
+  },
+  TareSentRequest: {
+
+  },
+  TareRemindRequest: {
 
   },
   RestoreContactRequest: {

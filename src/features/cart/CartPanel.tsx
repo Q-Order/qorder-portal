@@ -13,7 +13,7 @@ import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
 import { Bump } from '../../ui/Bump';
 import { cn } from '../../ui/cn';
 import { CartSavings } from './CartSavings';
-import { GoodsLine, VatLine, hasVat } from './CartTotals';
+import { DepositLine, GoodsLine, VatLine, depositOf, hasVat } from './CartTotals';
 import { AdultNotice } from './AdultNotice';
 import { CreditNotice } from './CreditNotice';
 import { useCurrentShop } from '../shell/Shops';
@@ -144,15 +144,17 @@ export function CartPanel({ active = true }: { active?: boolean }) {
             2026-12-15) — в каталоге о налоге не сказано. Без НДС итог — одной строкой, а из чего
             он сложился, раскрывается нажатием на неё.
           */}
-          {hasVat(cart) ? (
+          {/* С залогом расклад тоже сразу: «Товары + залог = Итого», иначе сумма не сходится с ценами. */}
+          {cart && (hasVat(cart) || depositOf(cart) > 0) ? (
             <div className="flex flex-col gap-2.5" data-testid="cart-breakdown">
               <GoodsLine cart={cart} />
               <CartSavings cart={cart} withTier={false} />
               <VatLine cart={cart} />
+              <DepositLine cart={cart} />
               <div className="flex items-baseline justify-between gap-2">
                 <span className="text-lg font-bold text-ink">{t('cart.total')}</span>
-                <Bump value={cart.total} className="whitespace-nowrap text-title font-extrabold tracking-[-0.02em] tabular-nums text-ink sm:text-display">
-                  {money(cart.total, currency)}
+                <Bump value={cart.total + depositOf(cart)} className="whitespace-nowrap text-title font-extrabold tracking-[-0.02em] tabular-nums text-ink sm:text-display">
+                  {money(cart.total + depositOf(cart), currency)}
                 </Bump>
               </div>
             </div>

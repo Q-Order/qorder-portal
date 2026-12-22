@@ -1286,6 +1286,7 @@ export const MessageTemplateItemDtoKey = {
   PORTAL_ORDER_ANSWERED: 'PORTAL_ORDER_ANSWERED',
   PORTAL_INVITATION: 'PORTAL_INVITATION',
   PORTAL_OFFER: 'PORTAL_OFFER',
+  TARE_REMINDER: 'TARE_REMINDER',
 } as const;
 
 /**
@@ -4372,6 +4373,61 @@ export interface ItemMediaDto {
 }
 
 /**
+ * Тара для розлива
+ */
+export interface PourContainer {
+  /** Товар каталога — тара */
+  itemId: string;
+  /**
+     * Сколько единиц товара входит в тару: 1,5 (л)
+     * @minimum 0
+     */
+  volume: number;
+}
+
+/**
+ * Если не вернули в срок
+ */
+export type ItemTareOverdue = typeof ItemTareOverdue[keyof typeof ItemTareOverdue];
+
+
+export const ItemTareOverdue = {
+  REMIND: 'REMIND',
+  KEEP_DEPOSIT: 'KEEP_DEPOSIT',
+  DEBT: 'DEBT',
+} as const;
+
+/**
+ * Возвратная тара товара
+ */
+export interface ItemTare {
+  /**
+     * Название тары; тара узнаётся по нему у всех товаров. Пусто — снять тару
+     * @minLength 0
+     * @maxLength 64
+     */
+  name: string;
+  /**
+     * Залог за одну тару; пусто или 0 — без залога, только учёт
+     * @minimum 0
+     */
+  deposit?: number;
+  /**
+     * За сколько дней вернуть; пусто — без срока
+     * @minimum 0
+     * @maximum 365
+     */
+  returnDays?: number;
+  /** Если не вернули в срок */
+  overdue?: ItemTareOverdue;
+  /**
+     * Стоимость одной тары — сколько записать в долг, если не вернули; пусто — как залог
+     * @minimum 0
+     */
+  price?: number;
+}
+
+/**
  * Условия продажи позиции в кабинете клиента
  */
 export interface ItemSaleTerms {
@@ -4395,6 +4451,22 @@ export interface ItemSaleTerms {
   noveltySince?: string;
   /** С какого возраста продаётся: 18, 21… Кабинет показывает «21+» на фото и в карточке. Пусто — без ограничения. В запросе на сохранение не учитывается: возраст задают `ageRule` и `minAge` позиции */
   minAge?: number;
+  /** Товар приходит упаковкой, а продаётся и на вес: когда в открытой упаковке не хватает, спросить продавца, вскрывать ли следующую (true) или вскрыть самому (false). В запросе пусто — не менять */
+  openPackAsk?: boolean;
+  /**
+     * Тара для розлива (бутылки — товары каталога); в запросе пусто — не менять, пустой список — не разливают
+     * @minItems 0
+     * @maxItems 10
+     */
+  pourContainers?: PourContainer[];
+  /**
+     * Норма потерь на розливе (пена, недолив), % от упаковки; 0 — без нормы; в запросе пусто — не менять
+     * @minimum 0
+     * @maximum 100
+     */
+  pourLossPct?: number;
+  /** Возвратная тара; в запросе пусто — не менять, пустое название — снять */
+  tare?: ItemTare;
 }
 
 /**
@@ -5544,6 +5616,22 @@ export interface WholesaleLineDto {
 }
 
 /**
+ * Возвратная тара строки корзины
+ */
+export interface CartTareDto {
+  /** Тара */
+  name: string;
+  /** Сколько штук тары уходит */
+  qty: number;
+  /** Залог за одну; 0 — без залога */
+  deposit: number;
+  /** Залог строки: штук × залог; в сумму товаров не входит */
+  amount: number;
+  /** За сколько дней вернуть; пусто — без срока */
+  returnDays?: number;
+}
+
+/**
  * Строка корзины
  */
 export interface CartLineDto {
@@ -5595,6 +5683,8 @@ export interface CartLineDto {
   mode?: CartLineDtoMode;
   /** Линейка опта одежды, в которую входит строка; пусто — строка сама по себе */
   line?: WholesaleLineDto;
+  /** Возвратная тара строки и залог за неё; пусто — строка уходит без тары */
+  tare?: CartTareDto;
 }
 
 /**
@@ -6772,6 +6862,10 @@ export interface DraftDetailDto {
   inPersonReady: boolean;
   /** До какого момента ИИ ждёт, пока клиент допишет, — потом соберёт заявку из всех сообщений. Есть только у арендатора с ИИ; уже прошедший момент ничего не значит */
   collectingUntil?: string;
+  /** Когда заявку закрыли: отклонили, клиент отказался, истёк срок или отменили заказ. Есть только у закрытой */
+  closedAt?: string;
+  /** Кто закрыл: сотрудник, отклонивший заявку или отменивший её заказ. Пусто — закрыл клиент или истёк срок */
+  closedByName?: string;
 }
 
 /**
@@ -6816,6 +6910,51 @@ export interface TransportReceiptRequest {
      * @maxLength 1000
      */
   comment?: string;
+}
+
+/**
+ * Название тары → сколько штук; больше, чем у клиента, не заберут
+ */
+export type DraftTareBackRequestBack = {[key: string]: number};
+
+/**
+ * Пустая тара, которую забрать
+ */
+export interface DraftTareBackRequest {
+  /** Название тары → сколько штук; больше, чем у клиента, не заберут */
+  back: DraftTareBackRequestBack;
+}
+
+/**
+ * Вид тары в заявке
+ */
+export interface DraftTareRow {
+  /** Тара */
+  name: string;
+  /** Залог за одну */
+  deposit: number;
+  /** Уходит с заказом */
+  out: number;
+  /** Пустых забрать при выдаче */
+  back: number;
+  /** Уже у клиента до этой заявки */
+  atClient: number;
+  /** За сколько дней вернуть; пусто — без срока */
+  returnDays?: number;
+}
+
+/**
+ * Возвратная тара и залог заявки
+ */
+export interface DraftTareDto {
+  /** По видам тары */
+  rows: DraftTareRow[];
+  /** Залог за отданную тару */
+  depositOut: number;
+  /** Возврат залога за сданную тару */
+  depositBack: number;
+  /** Залог сверху к оплате: отдали − вернули; минус — продавец возвращает клиенту */
+  net: number;
 }
 
 /**
@@ -7425,6 +7564,8 @@ export interface DeliveryRunStopDto {
   /** Город доставки — с ним адрес находится на карте однозначно */
   city?: string;
   deliveredAt?: string;
+  /** Возвратная тара остановки: отдать, забрать пустые, залог; пусто — без тары */
+  tare?: DraftTareDto;
 }
 
 /**
@@ -7486,6 +7627,76 @@ export interface SetCustomerManagerRequest {
      * @maxLength 500
      */
   note?: string;
+}
+
+/**
+ * Постоянный клиент: тару отдаём без залога, только учёт
+ */
+export interface TareNoDepositRequest {
+  value?: boolean;
+}
+
+/**
+ * Одна тара у клиента
+ */
+export interface CustomerTareRow {
+  name: string;
+  /** Сколько у клиента */
+  atClient: number;
+  /** Залог за одну — тот, что вернём при возврате */
+  deposit: number;
+  /** Его залог за эту тару у продавца */
+  held: number;
+  /** Срок возврата из карточки товара, дней; пусто — без срока */
+  returnDays?: number;
+  /** Сколько штук держат дольше срока */
+  overdue: number;
+  /** Сколько дней у клиента самая давняя тара */
+  oldestDays: number;
+  /** Что делать при просрочке по карточке товара: REMIND, KEEP_DEPOSIT, DEBT */
+  rule?: string;
+  /** Когда отдали последний раз */
+  lastOut?: string;
+  /** Когда истекает срок самой давней тары; пусто — срока нет */
+  dueAt?: string;
+  /** Стоимость одной тары для долга — из карточки товара, без неё — залог; пусто — не задана */
+  price?: number;
+}
+
+/**
+ * Отдали или забрали тару
+ */
+export interface CustomerTareMovement {
+  id: string;
+  at: string;
+  /** ORDER — с заказом, RETURN — приняли без заказа, KEPT — залог оставлен, CHARGED — стоимость записана в долг (orderId — заказ долга) */
+  kind: string;
+  orderId?: string;
+  orderNumber?: string;
+  tareName: string;
+  /** > 0 — отдали, < 0 — забрали */
+  qty: number;
+  /** Залог движения: штук × залог за одну, со знаком */
+  deposit: number;
+  /** Сколько этой тары осталось у клиента после движения */
+  balance: number;
+  /** Как вернули залог: CASH или KASPI */
+  refund?: string;
+}
+
+/**
+ * Возвратная тара у клиента: сколько её, его залог у продавца, просрочка и журнал
+ */
+export interface CustomerTareDto {
+  rows: CustomerTareRow[];
+  /** Последние движения, новые сверху */
+  movements: CustomerTareMovement[];
+  /** Залог клиента у продавца всего */
+  held: number;
+  /** Долг клиента сейчас — залог можно вернуть в счёт него */
+  debt: number;
+  /** Постоянный клиент: тару отдаём без залога, только учёт */
+  noDeposit: boolean;
 }
 
 /**
@@ -11561,6 +11772,7 @@ export const DebtClaimRequestMethod = {
   KASPI: 'KASPI',
   CASH: 'CASH',
   TRANSFER: 'TRANSFER',
+  TARE: 'TARE',
 } as const;
 
 /**
@@ -11639,6 +11851,7 @@ export const OrderPaymentDtoMethod = {
   KASPI: 'KASPI',
   CASH: 'CASH',
   TRANSFER: 'TRANSFER',
+  TARE: 'TARE',
 } as const;
 
 /**
@@ -11711,6 +11924,7 @@ export const DebtClaimDtoMethod = {
   KASPI: 'KASPI',
   CASH: 'CASH',
   TRANSFER: 'TRANSFER',
+  TARE: 'TARE',
 } as const;
 
 /**
@@ -11916,6 +12130,7 @@ export const ReceiveOrderPaymentRequestMethod = {
   KASPI: 'KASPI',
   CASH: 'CASH',
   TRANSFER: 'TRANSFER',
+  TARE: 'TARE',
 } as const;
 
 /**
@@ -12844,6 +13059,11 @@ export interface CreateDeliveryRunRequest {
 }
 
 /**
+ * Сколько пустой тары водитель забрал на самом деле: название → штук; пусто — как было в заявке
+ */
+export type DeliverStopRequestTareBack = {[key: string]: number};
+
+/**
  * «Доставлено»: код выдачи, который называет клиент
  */
 export interface DeliverStopRequest {
@@ -12853,6 +13073,8 @@ export interface DeliverStopRequest {
      * @maxLength 32
      */
   code: string;
+  /** Сколько пустой тары водитель забрал на самом деле: название → штук; пусто — как было в заявке */
+  tareBack?: DeliverStopRequestTareBack;
 }
 
 /**
@@ -12929,6 +13151,46 @@ export interface ErasureReport {
 }
 
 /**
+ * Сколько какой тары принять: {"Кег 30 л": 2}
+ */
+export type TareReturnRequestBack = {[key: string]: number};
+
+/**
+ * Клиент привёз пустую тару без заказа
+ */
+export interface TareReturnRequest {
+  /** Сколько какой тары принять: {"Кег 30 л": 2} */
+  back: TareReturnRequestBack;
+  /**
+     * Как вернули залог: CASH, KASPI или DEBT — в счёт долга; долга меньше залога — остаток наличными
+     * @pattern CASH|KASPI|DEBT
+     */
+  refund?: string;
+}
+
+/**
+ * Залог за просроченную тару остаётся у продавца — тара считается выкупленной
+ */
+export interface TareKeepRequest {
+  /** @minLength 1 */
+  name: string;
+}
+
+/**
+ * Просроченная тара — в долг клиента: стоимость одной за вычетом взятого залога
+ */
+export interface TareChargeRequest {
+  /** @minLength 1 */
+  name: string;
+  /**
+     * Стоимость одной тары
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  price: number;
+}
+
+/**
  * Напоминание клиенту о долге
  */
 export interface DebtReminderDto {
@@ -12946,6 +13208,7 @@ export const ReceiveCustomerPaymentRequestMethod = {
   KASPI: 'KASPI',
   CASH: 'CASH',
   TRANSFER: 'TRANSFER',
+  TARE: 'TARE',
 } as const;
 
 /**
@@ -13069,6 +13332,72 @@ export interface CreateCustomerTasksRequest {
 }
 
 /**
+ * Сколько каждой тары отправили; больше, чем на складе, не уйдёт
+ */
+export type TareSentRequestSent = {[key: string]: number};
+
+/**
+ * Пустая тара ушла со склада: поставщику или на заправку
+ */
+export interface TareSentRequest {
+  /** Сколько каждой тары отправили; больше, чем на складе, не уйдёт */
+  sent: TareSentRequestSent;
+}
+
+/**
+ * Клиент, у которого есть тара или его залог
+ */
+export interface TareCustomer {
+  customerId: string;
+  name?: string;
+  phone: string;
+  rows: CustomerTareRow[];
+  held: number;
+}
+
+/**
+ * Пустые одной тары на складе
+ */
+export interface TareEmpty {
+  name: string;
+  qty: number;
+}
+
+/**
+ * Тара у всех клиентов: у кого сколько, их залог у продавца, кто держит дольше срока
+ */
+export interface TareCustomersDto {
+  customers: TareCustomer[];
+  /** Залог всех клиентов у продавца — не выручка, вернётся при возврате */
+  held: number;
+  /** Пустая тара на складе: сданная клиентами минус отправленная */
+  empties: TareEmpty[];
+}
+
+/**
+ * Кому напомнить вернуть тару
+ */
+export interface TareRemindRequest {
+  /**
+     * @minItems 0
+     * @maxItems 200
+     */
+  customerIds: string[];
+}
+
+/**
+ * Итог напоминания вернуть тару
+ */
+export interface TareRemindDto {
+  /** Ушло в WhatsApp с вашего номера */
+  sent: string[];
+  /** Клиент давно не писал или WhatsApp выключен — написать первыми нельзя; напомнить можно со своего телефона */
+  notWritable: string[];
+  /** Уже напоминали за последние 3 дня — не пишем, чтобы не надоедать */
+  recent: string[];
+}
+
+/**
  * Восстановление контакта
  */
 export interface RestoreContactRequest {
@@ -13105,6 +13434,8 @@ export interface ImportProblemDto {
   value?: string;
   /** Наименование из этой строки файла — по нему человек узнаёт строку */
   name?: string;
+  /** Чем, похоже, хотели написать клетку («Кег 30 л» вместо «Кег30л») */
+  suggestion?: string;
 }
 
 /**
@@ -13506,6 +13837,12 @@ export const CellFixColumn = {
   WHOLESALE_PACK_QTY: 'WHOLESALE_PACK_QTY',
   PURCHASE_PRICE: 'PURCHASE_PRICE',
   SUPPLIER: 'SUPPLIER',
+  POUR_CONTAINERS: 'POUR_CONTAINERS',
+  POUR_LOSS_PCT: 'POUR_LOSS_PCT',
+  TARE_NAME: 'TARE_NAME',
+  TARE_DEPOSIT: 'TARE_DEPOSIT',
+  TARE_RETURN_DAYS: 'TARE_RETURN_DAYS',
+  TARE_PRICE: 'TARE_PRICE',
 } as const;
 
 /**
@@ -13594,6 +13931,34 @@ export const ImportRowSaleMode = {
 } as const;
 
 /**
+ * Товар-тара для розлива из файла
+ */
+export interface ImportTarePour {
+  /** Название товара-тары */
+  name?: string;
+  /** Сколько единиц товара входит */
+  volume?: number;
+}
+
+/**
+ * Возвратная тара и розлив строки файла; пустое поле прежнее значение товара не меняет
+ */
+export interface ImportTare {
+  /** Название возвратной тары («Кег 30 л») */
+  name?: string;
+  /** Залог за одну тару */
+  deposit?: number;
+  /** Через сколько дней вернуть тару */
+  returnDays?: number;
+  /** Тара для розлива: название товара-тары и сколько единиц товара в ней */
+  pour?: ImportTarePour[];
+  /** Норма потерь при розливе, % */
+  pourLossPct?: number;
+  /** Стоимость одной тары — в долг, если не вернули */
+  price?: number;
+}
+
+/**
  * Значения полей категории по коду поля — только из непустых ячеек: пустая ячейка значит «про поле ничего не сказано» и прежнее значение позиции не стирает. Вариант списка уже переведён из подписи в код
  */
 export type ImportRowFieldValues = {[key: string]: FieldValueDto};
@@ -13646,6 +14011,23 @@ export interface ImportRow {
   purchasePrice?: number;
   /** Поставщик строки, как он назван в файле. Товар не меняет: по нему количество и закупочная цена ложатся в партию этого поставщика */
   supplier?: string;
+  /** Возвратная тара и розлив из файла. Пусто — колонок тары нет или клетки пусты */
+  tare?: ImportTare;
+  /** Чем, похоже, хотели написать клетку с причиной («Кег 30 л» вместо «Кег30л»): экран предлагает заменить одним нажатием */
+  suggestion?: string;
+}
+
+/**
+ * Возвратная тара файла для сводки проверки
+ */
+export interface ImportTareSummary {
+  name: string;
+  /** Залог за одну; пусто — без залога */
+  deposit?: number;
+  /** Сколько товаров файла её получат */
+  items: number;
+  /** Такой тары в каталоге ещё нет */
+  fresh: boolean;
 }
 
 /**
@@ -13682,6 +14064,10 @@ export interface ImportPreview {
   sampleRows: string[][];
   /** Для каких продаж скачан шаблон, по которому заполнен файл: розница, опт или и то и другое. Пусто — шаблон без выбора или свой прайс. Такой файл не стирает у товара другой способ продажи, а добавляет свой */
   saleMode?: ImportPreviewSaleMode;
+  /** Возвратная тара в файле: название, залог за одну, сколько товаров её получат, новая ли она для каталога. Пусто — колонок тары нет */
+  tares?: ImportTareSummary[];
+  /** Сколько товаров файла получат тару для розлива */
+  pourItems?: number;
 }
 
 /**
@@ -16322,6 +16708,38 @@ export interface WarehouseStockDto {
 }
 
 /**
+ * Упаковка, в которой товар лежит на складе, и сколько в открытой
+ */
+export interface DraftOpenPackDto {
+  /** Название упаковки */
+  unitName: string;
+  /** Сколько единиц товара в одной упаковке */
+  packQty: number;
+  /** Закрытых упаковок */
+  closed: number;
+  /** Осталось в открытой упаковке, в единицах товара; 0 — открытой нет */
+  openLeft: number;
+  /** Спрашивать продавца, прежде чем вскрыть следующую упаковку */
+  ask: boolean;
+}
+
+/**
+ * Тара для розлива
+ */
+export interface DraftPourDto {
+  /** Товар-тара */
+  itemId: string;
+  /** Название тары */
+  name: string;
+  /** Сколько единиц товара строки входит */
+  volume: number;
+  /** Цена тары; пусто — без цены */
+  price?: number;
+  /** Единица тары */
+  unit?: string;
+}
+
+/**
  * Свободный остаток позиции строки заявки по складам
  */
 export interface DraftLineStockDto {
@@ -16330,6 +16748,10 @@ export interface DraftLineStockDto {
   warehouses?: WarehouseStockDto[];
   /** Откуда возьмут строку: местные склады точки, перемещение, нехватка; у строки-пресса пусто */
   plan?: DraftLinePlanDto[];
+  /** Товар лежит упаковками, а строка продаёт на вес или поштучно: закрытые и открытая упаковка; иначе пусто */
+  openPack?: DraftOpenPackDto;
+  /** Тара для розлива товара строки; пусто — не разливают */
+  pour?: DraftPourDto[];
 }
 
 /**
@@ -16810,6 +17232,24 @@ export interface CatalogBoardSummary {
   wholesale: number;
   /** Продаются в розницу (розница или «оба»): число вкладки «В розницу» */
   retail: number;
+}
+
+/**
+ * Последствия смены формата продаж магазина
+ */
+export interface SaleModeImpact {
+  /** Перестанут продаваться в розницу */
+  retailOff: number;
+  /** Перестанут продаваться оптом */
+  wholesaleOff: number;
+  /** Начнут продаваться в розницу и цена есть */
+  retailReady: number;
+  /** Начнут продаваться в розницу, но розничной цены нет — клиент их не увидит */
+  retailNoPrice: number;
+  /** Начнут продаваться оптом и опт заполнен (упаковка и цена) */
+  wholesaleReady: number;
+  /** Начнут продаваться оптом без упаковки и оптовой цены — пойдут поштучно по нынешней цене */
+  wholesaleIncomplete: number;
 }
 
 /**
@@ -19321,6 +19761,29 @@ export const ListCustomersSort = {
   DEBT_DESC: 'DEBT_DESC',
 } as const;
 
+export type DownloadCustomerTareActParams = {
+/**
+ * Начало периода
+ */
+from: string;
+/**
+ * Конец периода
+ */
+to: string;
+/**
+ * Только эта тара; пусто — вся
+ */
+tare?: string;
+/**
+ * Показывать суммы залога
+ */
+money?: boolean;
+/**
+ * Excel вместо PDF
+ */
+excel?: boolean;
+};
+
 export type GetMessengerContactsParams = {
 /**
  * @minLength 0
@@ -19403,12 +19866,43 @@ categoryIds?: string[];
  * Как продавец будет продавать товары файла: RETAIL — только розничные колонки, WHOLESALE — только оптовые, BOTH — все. Отсутствует — прежний шаблон со столбцом «Как продаёте»
  */
 saleMode?: DownloadCatalogImportTemplateSaleMode;
+/**
+ * Дополнительные столбцы: TARE — возвратная тара, залог и срок, POUR — тара для розлива и норма пены. Отсутствует — без них
+ */
+extras?: DownloadCatalogImportTemplateExtrasItem[];
 };
 
 export type DownloadCatalogImportTemplateSaleMode = typeof DownloadCatalogImportTemplateSaleMode[keyof typeof DownloadCatalogImportTemplateSaleMode];
 
 
 export const DownloadCatalogImportTemplateSaleMode = {
+  RETAIL: 'RETAIL',
+  WHOLESALE: 'WHOLESALE',
+  BOTH: 'BOTH',
+} as const;
+
+/**
+ * Дополнительные столбцы шаблона: TARE — возвратная тара и залог, POUR — розлив
+ */
+export type DownloadCatalogImportTemplateExtrasItem = typeof DownloadCatalogImportTemplateExtrasItem[keyof typeof DownloadCatalogImportTemplateExtrasItem];
+
+
+export const DownloadCatalogImportTemplateExtrasItem = {
+  TARE: 'TARE',
+  POUR: 'POUR',
+} as const;
+
+export type GetSaleModeImpactParams = {
+/**
+ * Новый формат магазина
+ */
+target: GetSaleModeImpactTarget;
+};
+
+export type GetSaleModeImpactTarget = typeof GetSaleModeImpactTarget[keyof typeof GetSaleModeImpactTarget];
+
+
+export const GetSaleModeImpactTarget = {
   RETAIL: 'RETAIL',
   WHOLESALE: 'WHOLESALE',
   BOTH: 'BOTH',
@@ -26090,7 +26584,7 @@ export type saveMessageTemplateResponseError = (saveMessageTemplateResponse400 |
 
 export type saveMessageTemplateResponse = (saveMessageTemplateResponseSuccess | saveMessageTemplateResponseError)
 
-export const getSaveMessageTemplateUrl = (key: 'CONFIRMATION_HEADING' | 'PAYMENT_TERMS' | 'RETURN_TERMS' | 'PORTAL_RENEGOTIATION' | 'PORTAL_PRICE_NAMED' | 'PORTAL_DEADLINE_SOON' | 'PORTAL_ACCEPTED' | 'PORTAL_QUESTION_ANSWERED' | 'PORTAL_ORDER_ANSWERED' | 'PORTAL_INVITATION' | 'PORTAL_OFFER',) => {
+export const getSaveMessageTemplateUrl = (key: 'CONFIRMATION_HEADING' | 'PAYMENT_TERMS' | 'RETURN_TERMS' | 'PORTAL_RENEGOTIATION' | 'PORTAL_PRICE_NAMED' | 'PORTAL_DEADLINE_SOON' | 'PORTAL_ACCEPTED' | 'PORTAL_QUESTION_ANSWERED' | 'PORTAL_ORDER_ANSWERED' | 'PORTAL_INVITATION' | 'PORTAL_OFFER' | 'TARE_REMINDER',) => {
 
 
 
@@ -26108,7 +26602,7 @@ export const getSaveMessageTemplateUrl = (key: 'CONFIRMATION_HEADING' | 'PAYMENT
  * 3. Негативный 403: менеджером без права «Реквизиты».
  * @summary Сохранить шаблон сообщения
  */
-export const saveMessageTemplate = async (key: 'CONFIRMATION_HEADING' | 'PAYMENT_TERMS' | 'RETURN_TERMS' | 'PORTAL_RENEGOTIATION' | 'PORTAL_PRICE_NAMED' | 'PORTAL_DEADLINE_SOON' | 'PORTAL_ACCEPTED' | 'PORTAL_QUESTION_ANSWERED' | 'PORTAL_ORDER_ANSWERED' | 'PORTAL_INVITATION' | 'PORTAL_OFFER',
+export const saveMessageTemplate = async (key: 'CONFIRMATION_HEADING' | 'PAYMENT_TERMS' | 'RETURN_TERMS' | 'PORTAL_RENEGOTIATION' | 'PORTAL_PRICE_NAMED' | 'PORTAL_DEADLINE_SOON' | 'PORTAL_ACCEPTED' | 'PORTAL_QUESTION_ANSWERED' | 'PORTAL_ORDER_ANSWERED' | 'PORTAL_INVITATION' | 'PORTAL_OFFER' | 'TARE_REMINDER',
     saveMessageTemplateRequest: SaveMessageTemplateRequest, options?: Parameters<typeof apiRequest>[1]): Promise<saveMessageTemplateResponse> => {
 
     const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
@@ -26170,7 +26664,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SaveMessageTemplateMutationResult = NonNullable<Awaited<ReturnType<typeof saveMessageTemplate>>>
     export type SaveMessageTemplateMutationBody = SaveMessageTemplateRequest
     export type SaveMessageTemplateMutationError = ErrorResponse
-    export type SaveMessageTemplateMutationVariables = {key: 'CONFIRMATION_HEADING' | 'PAYMENT_TERMS' | 'RETURN_TERMS' | 'PORTAL_RENEGOTIATION' | 'PORTAL_PRICE_NAMED' | 'PORTAL_DEADLINE_SOON' | 'PORTAL_ACCEPTED' | 'PORTAL_QUESTION_ANSWERED' | 'PORTAL_ORDER_ANSWERED' | 'PORTAL_INVITATION' | 'PORTAL_OFFER';data: SaveMessageTemplateRequest}
+    export type SaveMessageTemplateMutationVariables = {key: 'CONFIRMATION_HEADING' | 'PAYMENT_TERMS' | 'RETURN_TERMS' | 'PORTAL_RENEGOTIATION' | 'PORTAL_PRICE_NAMED' | 'PORTAL_DEADLINE_SOON' | 'PORTAL_ACCEPTED' | 'PORTAL_QUESTION_ANSWERED' | 'PORTAL_ORDER_ANSWERED' | 'PORTAL_INVITATION' | 'PORTAL_OFFER' | 'TARE_REMINDER';data: SaveMessageTemplateRequest}
 
     /**
  * @summary Сохранить шаблон сообщения
@@ -38895,6 +39389,266 @@ export const useAttachTransportReceipt = <TError = ErrorResponse,
       return useMutation(getAttachTransportReceiptMutationOptions(options), queryClient);
     }
 
+export type getDraftTareResponse200 = {
+  data: DraftTareDto
+  status: 200
+}
+
+export type getDraftTareResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getDraftTareResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getDraftTareResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getDraftTareResponseSuccess = (getDraftTareResponse200) & {
+  headers: Headers;
+};
+export type getDraftTareResponseError = (getDraftTareResponse400 | getDraftTareResponse404 | getDraftTareResponse500) & {
+  headers: Headers;
+};
+
+export type getDraftTareResponse = (getDraftTareResponseSuccess | getDraftTareResponseError)
+
+export const getGetDraftTareUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/tare`
+}
+
+/**
+ * Сколько тары уходит с заказом (у товара указана возвратная тара), сколько пустой забрать, сколько уже у клиента и залог: отдали − вернули.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. У товара «Пиво» тара «Кег 30 л», залог 15 000; в заявке 3 кега — `out = 3`, `depositOut = 45000`.
+ * 2. Негативный 404 `ORDER_DRAFT_NOT_FOUND`: случайный идентификатор.
+ * @summary Возвратная тара и залог заявки
+ */
+export const getDraftTare = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getDraftTareResponse> => {
+
+  return apiRequest<getDraftTareResponse>(getGetDraftTareUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDraftTareQueryKey = (id: string,) => {
+    return [
+    `/api/drafts/${id}/tare`
+    ] as const;
+    }
+
+
+export const getGetDraftTareQueryOptions = <TData = Awaited<ReturnType<typeof getDraftTare>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDraftTareQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDraftTare>>> = ({ signal }) => getDraftTare(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDraftTare>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDraftTareQueryResult = NonNullable<Awaited<ReturnType<typeof getDraftTare>>>
+export type GetDraftTareQueryError = ErrorResponse
+
+
+export function useGetDraftTare<TData = Awaited<ReturnType<typeof getDraftTare>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftTare>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDraftTare>>,
+          TError,
+          Awaited<ReturnType<typeof getDraftTare>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDraftTare<TData = Awaited<ReturnType<typeof getDraftTare>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftTare>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDraftTare>>,
+          TError,
+          Awaited<ReturnType<typeof getDraftTare>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDraftTare<TData = Awaited<ReturnType<typeof getDraftTare>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Возвратная тара и залог заявки
+ */
+
+export function useGetDraftTare<TData = Awaited<ReturnType<typeof getDraftTare>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDraftTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDraftTareQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type setDraftTareBackResponse200 = {
+  data: DraftTareDto
+  status: 200
+}
+
+export type setDraftTareBackResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setDraftTareBackResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setDraftTareBackResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setDraftTareBackResponseSuccess = (setDraftTareBackResponse200) & {
+  headers: Headers;
+};
+export type setDraftTareBackResponseError = (setDraftTareBackResponse400 | setDraftTareBackResponse404 | setDraftTareBackResponse500) & {
+  headers: Headers;
+};
+
+export type setDraftTareBackResponse = (setDraftTareBackResponseSuccess | setDraftTareBackResponseError)
+
+export const getSetDraftTareBackUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/tare`
+}
+
+/**
+ * Пустая тара, которую забрать у клиента при выдаче; больше, чем у клиента, не засчитывается. При выдаче заказа журнал тары клиента получает «отдали» и «забрали».
+ *
+ * **Как проверить вручную**
+ *
+ * 1. У клиента 3 кега: `{"back":{"Кег 30 л":2}}` — `back = 2`, `depositBack = 30000`.
+ * 2. `{"back":{"Кег 30 л":9}}` — `back = 3`: больше, чем у клиента, не забрать.
+ * @summary Сколько пустой тары забрать
+ */
+export const setDraftTareBack = async (id: string,
+    draftTareBackRequest: DraftTareBackRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setDraftTareBackResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setDraftTareBackResponse>(getSetDraftTareBackUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(draftTareBackRequest)
+  }
+);}
+
+
+
+
+
+export const getSetDraftTareBackMutationKey = () => ['setDraftTareBack'] as const;
+
+export const getSetDraftTareBackMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDraftTareBack>>, TError,SetDraftTareBackMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setDraftTareBack>>, TError,SetDraftTareBackMutationVariables, TContext> => {
+
+const mutationKey = getSetDraftTareBackMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setDraftTareBack>>, SetDraftTareBackMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  setDraftTareBack(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetDraftTareBackMutationResult = NonNullable<Awaited<ReturnType<typeof setDraftTareBack>>>
+    export type SetDraftTareBackMutationBody = DraftTareBackRequest
+    export type SetDraftTareBackMutationError = ErrorResponse
+    export type SetDraftTareBackMutationVariables = {id: string;data: DraftTareBackRequest}
+
+    /**
+ * @summary Сколько пустой тары забрать
+ */
+export const useSetDraftTareBack = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setDraftTareBack>>, TError,SetDraftTareBackMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setDraftTareBack>>,
+        TError,
+        SetDraftTareBackMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetDraftTareBackMutationOptions(options), queryClient);
+    }
+
 export type setDraftLineTransferResponse200 = {
   data: DraftLinePlanDto[]
   status: 200
@@ -41116,6 +41870,130 @@ export const useUnscheduleCustomerTemplate = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getUnscheduleCustomerTemplateMutationOptions(options), queryClient);
+    }
+
+export type setCustomerTareNoDepositResponse200 = {
+  data: CustomerTareDto
+  status: 200
+}
+
+export type setCustomerTareNoDepositResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setCustomerTareNoDepositResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setCustomerTareNoDepositResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setCustomerTareNoDepositResponseSuccess = (setCustomerTareNoDepositResponse200) & {
+  headers: Headers;
+};
+export type setCustomerTareNoDepositResponseError = (setCustomerTareNoDepositResponse400 | setCustomerTareNoDepositResponse404 | setCustomerTareNoDepositResponse500) & {
+  headers: Headers;
+};
+
+export type setCustomerTareNoDepositResponse = (setCustomerTareNoDepositResponseSuccess | setCustomerTareNoDepositResponseError)
+
+export const getSetCustomerTareNoDepositUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/tare/no-deposit`
+}
+
+/**
+ * Включено — в новых заявках залог за тару не берётся, тара только учитывается. Залог, взятый раньше, остаётся у продавца и возвращается при сдаче тары как обычно.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"value":true}` — в заявке этого клиента с кегом `depositOut` = 0.
+ * 2. Негативный 404: клиент другого арендатора.
+ * @summary Постоянный клиент — тара без залога
+ */
+export const setCustomerTareNoDeposit = async (customerId: string,
+    tareNoDepositRequest: TareNoDepositRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setCustomerTareNoDepositResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setCustomerTareNoDepositResponse>(getSetCustomerTareNoDepositUrl(customerId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareNoDepositRequest)
+  }
+);}
+
+
+
+
+
+export const getSetCustomerTareNoDepositMutationKey = () => ['setCustomerTareNoDeposit'] as const;
+
+export const getSetCustomerTareNoDepositMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCustomerTareNoDeposit>>, TError,SetCustomerTareNoDepositMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCustomerTareNoDeposit>>, TError,SetCustomerTareNoDepositMutationVariables, TContext> => {
+
+const mutationKey = getSetCustomerTareNoDepositMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCustomerTareNoDeposit>>, SetCustomerTareNoDepositMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  setCustomerTareNoDeposit(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCustomerTareNoDepositMutationResult = NonNullable<Awaited<ReturnType<typeof setCustomerTareNoDeposit>>>
+    export type SetCustomerTareNoDepositMutationBody = TareNoDepositRequest
+    export type SetCustomerTareNoDepositMutationError = ErrorResponse
+    export type SetCustomerTareNoDepositMutationVariables = {customerId: string;data: TareNoDepositRequest}
+
+    /**
+ * @summary Постоянный клиент — тара без залога
+ */
+export const useSetCustomerTareNoDeposit = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCustomerTareNoDeposit>>, TError,SetCustomerTareNoDepositMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCustomerTareNoDeposit>>,
+        TError,
+        SetCustomerTareNoDepositMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCustomerTareNoDepositMutationOptions(options), queryClient);
     }
 
 export type updateCustomerPriceTermResponse200 = {
@@ -72689,6 +73567,123 @@ export const useSellDraftOverCounter = <TError = ErrorResponse,
       return useMutation(getSellDraftOverCounterMutationOptions(options), queryClient);
     }
 
+export type restoreDraftResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type restoreDraftResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type restoreDraftResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type restoreDraftResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type restoreDraftResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type restoreDraftResponseSuccess = (restoreDraftResponse200) & {
+  headers: Headers;
+};
+export type restoreDraftResponseError = (restoreDraftResponse400 | restoreDraftResponse404 | restoreDraftResponse409 | restoreDraftResponse500) & {
+  headers: Headers;
+};
+
+export type restoreDraftResponse = (restoreDraftResponseSuccess | restoreDraftResponseError)
+
+export const getRestoreDraftUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/restore`
+}
+
+/**
+ * Отклонённая, отказанная клиентом или просроченная заявка без заказа возвращается в работу: обращение без товаров — вопросом, с товарами — на проверку менеджеру.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Взять заявку себе и отклонить её (`POST /api/drafts/{id}/reject`).
+ * 2. Вызвать метод — 200, `stage` уже не `CLOSED`, `closedAt` пуст; заявка снова в очереди.
+ * 3. Негативный 409 `DRAFT_NOT_RESTORABLE`: заявка открыта или закрыта отменой заказа.
+ * 4. Негативный 409 `DRAFT_CONVERSATION_BUSY`: в той же переписке уже есть открытая заявка.
+ * 5. Негативный 409 `DRAFT_NOT_ASSIGNED`: заявку ведёт другой менеджер.
+ * @summary Открыть закрытую заявку снова
+ */
+export const restoreDraft = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<restoreDraftResponse> => {
+
+  return apiRequest<restoreDraftResponse>(getRestoreDraftUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getRestoreDraftMutationKey = () => ['restoreDraft'] as const;
+
+export const getRestoreDraftMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreDraft>>, TError,RestoreDraftMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof restoreDraft>>, TError,RestoreDraftMutationVariables, TContext> => {
+
+const mutationKey = getRestoreDraftMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof restoreDraft>>, RestoreDraftMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  restoreDraft(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RestoreDraftMutationResult = NonNullable<Awaited<ReturnType<typeof restoreDraft>>>
+
+    export type RestoreDraftMutationError = ErrorResponse
+    export type RestoreDraftMutationVariables = {id: string}
+
+    /**
+ * @summary Открыть закрытую заявку снова
+ */
+export const useRestoreDraft = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof restoreDraft>>, TError,RestoreDraftMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof restoreDraft>>,
+        TError,
+        RestoreDraftMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRestoreDraftMutationOptions(options), queryClient);
+    }
+
 export type repriceDraftResponse200 = {
   data: DraftDetailDto
   status: 200
@@ -78282,6 +79277,383 @@ export const useEraseCustomerData = <TError = ErrorResponse,
       return useMutation(getEraseCustomerDataMutationOptions(options), queryClient);
     }
 
+export type takeBackCustomerTareResponse200 = {
+  data: CustomerTareDto
+  status: 200
+}
+
+export type takeBackCustomerTareResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type takeBackCustomerTareResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type takeBackCustomerTareResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type takeBackCustomerTareResponseSuccess = (takeBackCustomerTareResponse200) & {
+  headers: Headers;
+};
+export type takeBackCustomerTareResponseError = (takeBackCustomerTareResponse400 | takeBackCustomerTareResponse404 | takeBackCustomerTareResponse500) & {
+  headers: Headers;
+};
+
+export type takeBackCustomerTareResponse = (takeBackCustomerTareResponseSuccess | takeBackCustomerTareResponseError)
+
+export const getTakeBackCustomerTareUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/tare/return`
+}
+
+/**
+ * Клиент привёз тару сам. Принимается не больше, чем у него есть; залог возвращается тот, что взят последним. Способ возврата залога записывается в журнал; `DEBT` — залог гасит долг (выплата способом TARE), долга меньше залога — остаток отдают наличными.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"back":{"Кег 30 л":2},"refund":"CASH"}` — у клиента на 2 меньше.
+ * 2. Негативный 400: пустой `back`.
+ * @summary Принять пустые без заказа
+ */
+export const takeBackCustomerTare = async (customerId: string,
+    tareReturnRequest: TareReturnRequest, options?: Parameters<typeof apiRequest>[1]): Promise<takeBackCustomerTareResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<takeBackCustomerTareResponse>(getTakeBackCustomerTareUrl(customerId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareReturnRequest)
+  }
+);}
+
+
+
+
+
+export const getTakeBackCustomerTareMutationKey = () => ['takeBackCustomerTare'] as const;
+
+export const getTakeBackCustomerTareMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof takeBackCustomerTare>>, TError,TakeBackCustomerTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof takeBackCustomerTare>>, TError,TakeBackCustomerTareMutationVariables, TContext> => {
+
+const mutationKey = getTakeBackCustomerTareMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof takeBackCustomerTare>>, TakeBackCustomerTareMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  takeBackCustomerTare(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type TakeBackCustomerTareMutationResult = NonNullable<Awaited<ReturnType<typeof takeBackCustomerTare>>>
+    export type TakeBackCustomerTareMutationBody = TareReturnRequest
+    export type TakeBackCustomerTareMutationError = ErrorResponse
+    export type TakeBackCustomerTareMutationVariables = {customerId: string;data: TareReturnRequest}
+
+    /**
+ * @summary Принять пустые без заказа
+ */
+export const useTakeBackCustomerTare = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof takeBackCustomerTare>>, TError,TakeBackCustomerTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof takeBackCustomerTare>>,
+        TError,
+        TakeBackCustomerTareMutationVariables,
+        TContext
+      > => {
+      return useMutation(getTakeBackCustomerTareMutationOptions(options), queryClient);
+    }
+
+export type keepCustomerTareDepositResponse200 = {
+  data: CustomerTareDto
+  status: 200
+}
+
+export type keepCustomerTareDepositResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type keepCustomerTareDepositResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type keepCustomerTareDepositResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type keepCustomerTareDepositResponseSuccess = (keepCustomerTareDepositResponse200) & {
+  headers: Headers;
+};
+export type keepCustomerTareDepositResponseError = (keepCustomerTareDepositResponse400 | keepCustomerTareDepositResponse404 | keepCustomerTareDepositResponse500) & {
+  headers: Headers;
+};
+
+export type keepCustomerTareDepositResponse = (keepCustomerTareDepositResponseSuccess | keepCustomerTareDepositResponseError)
+
+export const getKeepCustomerTareDepositUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/tare/keep`
+}
+
+/**
+ * Просроченная тара считается выкупленной: её у клиента больше нет, залог остаётся у продавца.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. У клиента 2 просроченных кега — после вызова их нет, `held` меньше на их залог.
+ * 2. Без просрочки ничего не меняется.
+ * @summary Залог оставить себе
+ */
+export const keepCustomerTareDeposit = async (customerId: string,
+    tareKeepRequest: TareKeepRequest, options?: Parameters<typeof apiRequest>[1]): Promise<keepCustomerTareDepositResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<keepCustomerTareDepositResponse>(getKeepCustomerTareDepositUrl(customerId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareKeepRequest)
+  }
+);}
+
+
+
+
+
+export const getKeepCustomerTareDepositMutationKey = () => ['keepCustomerTareDeposit'] as const;
+
+export const getKeepCustomerTareDepositMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof keepCustomerTareDeposit>>, TError,KeepCustomerTareDepositMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof keepCustomerTareDeposit>>, TError,KeepCustomerTareDepositMutationVariables, TContext> => {
+
+const mutationKey = getKeepCustomerTareDepositMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof keepCustomerTareDeposit>>, KeepCustomerTareDepositMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  keepCustomerTareDeposit(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type KeepCustomerTareDepositMutationResult = NonNullable<Awaited<ReturnType<typeof keepCustomerTareDeposit>>>
+    export type KeepCustomerTareDepositMutationBody = TareKeepRequest
+    export type KeepCustomerTareDepositMutationError = ErrorResponse
+    export type KeepCustomerTareDepositMutationVariables = {customerId: string;data: TareKeepRequest}
+
+    /**
+ * @summary Залог оставить себе
+ */
+export const useKeepCustomerTareDeposit = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof keepCustomerTareDeposit>>, TError,KeepCustomerTareDepositMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof keepCustomerTareDeposit>>,
+        TError,
+        KeepCustomerTareDepositMutationVariables,
+        TContext
+      > => {
+      return useMutation(getKeepCustomerTareDepositMutationOptions(options), queryClient);
+    }
+
+export type chargeCustomerTareResponse200 = {
+  data: CustomerTareDto
+  status: 200
+}
+
+export type chargeCustomerTareResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type chargeCustomerTareResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type chargeCustomerTareResponse409 = {
+  data: CustomerTareDto
+  status: 409
+}
+
+export type chargeCustomerTareResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type chargeCustomerTareResponseSuccess = (chargeCustomerTareResponse200) & {
+  headers: Headers;
+};
+export type chargeCustomerTareResponseError = (chargeCustomerTareResponse400 | chargeCustomerTareResponse404 | chargeCustomerTareResponse409 | chargeCustomerTareResponse500) & {
+  headers: Headers;
+};
+
+export type chargeCustomerTareResponse = (chargeCustomerTareResponseSuccess | chargeCustomerTareResponseError)
+
+export const getChargeCustomerTareUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/tare/charge`
+}
+
+/**
+ * Просроченной тары у клиента больше нет; взятый за неё залог засчитан, остаток стоимости оформляется заказом под реализацию и попадает в «Долги». Превышает лимит долга — 409, как у любой выдачи в долг.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Два просроченных кега без залога, `{"name":"Кег 30 л","price":15000}` — долг клиента больше на 30 000, кегов у него нет.
+ * 2. Без просрочки ничего не меняется.
+ * @summary Стоимость просроченной тары — в долг
+ */
+export const chargeCustomerTare = async (customerId: string,
+    tareChargeRequest: TareChargeRequest, options?: Parameters<typeof apiRequest>[1]): Promise<chargeCustomerTareResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<chargeCustomerTareResponse>(getChargeCustomerTareUrl(customerId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareChargeRequest)
+  }
+);}
+
+
+
+
+
+export const getChargeCustomerTareMutationKey = () => ['chargeCustomerTare'] as const;
+
+export const getChargeCustomerTareMutationOptions = <TError = ErrorResponse | CustomerTareDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chargeCustomerTare>>, TError,ChargeCustomerTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof chargeCustomerTare>>, TError,ChargeCustomerTareMutationVariables, TContext> => {
+
+const mutationKey = getChargeCustomerTareMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof chargeCustomerTare>>, ChargeCustomerTareMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  chargeCustomerTare(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChargeCustomerTareMutationResult = NonNullable<Awaited<ReturnType<typeof chargeCustomerTare>>>
+    export type ChargeCustomerTareMutationBody = TareChargeRequest
+    export type ChargeCustomerTareMutationError = ErrorResponse | CustomerTareDto
+    export type ChargeCustomerTareMutationVariables = {customerId: string;data: TareChargeRequest}
+
+    /**
+ * @summary Стоимость просроченной тары — в долг
+ */
+export const useChargeCustomerTare = <TError = ErrorResponse | CustomerTareDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof chargeCustomerTare>>, TError,ChargeCustomerTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof chargeCustomerTare>>,
+        TError,
+        ChargeCustomerTareMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChargeCustomerTareMutationOptions(options), queryClient);
+    }
+
 export type getCustomerPriceTermsResponse200 = {
   data: CustomerPriceTermDto[]
   status: 200
@@ -80966,6 +82338,257 @@ export const useCreateCustomerTasks = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getCreateCustomerTasksMutationOptions(options), queryClient);
+    }
+
+export type sendEmptyTareResponse200 = {
+  data: TareCustomersDto
+  status: 200
+}
+
+export type sendEmptyTareResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type sendEmptyTareResponse403 = {
+  data: TareCustomersDto
+  status: 403
+}
+
+export type sendEmptyTareResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type sendEmptyTareResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type sendEmptyTareResponseSuccess = (sendEmptyTareResponse200) & {
+  headers: Headers;
+};
+export type sendEmptyTareResponseError = (sendEmptyTareResponse400 | sendEmptyTareResponse403 | sendEmptyTareResponse404 | sendEmptyTareResponse500) & {
+  headers: Headers;
+};
+
+export type sendEmptyTareResponse = (sendEmptyTareResponseSuccess | sendEmptyTareResponseError)
+
+export const getSendEmptyTareUrl = () => {
+
+
+
+
+  return `/api/customer-tare/sent`
+}
+
+/**
+ * Пустая тара ушла поставщику или на заправку — «Пустых на складе» меньше. Отправить больше, чем лежит, нельзя: лишнее отрезается.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Клиент сдал 3 кега, `{"sent":{"Кег 30 л":2}}` — в `empties` остался 1.
+ * 2. Негативный 403: без права менять склад.
+ * @summary Отправили пустые со склада
+ */
+export const sendEmptyTare = async (tareSentRequest: TareSentRequest, options?: Parameters<typeof apiRequest>[1]): Promise<sendEmptyTareResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<sendEmptyTareResponse>(getSendEmptyTareUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareSentRequest)
+  }
+);}
+
+
+
+
+
+export const getSendEmptyTareMutationKey = () => ['sendEmptyTare'] as const;
+
+export const getSendEmptyTareMutationOptions = <TError = ErrorResponse | TareCustomersDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendEmptyTare>>, TError,SendEmptyTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof sendEmptyTare>>, TError,SendEmptyTareMutationVariables, TContext> => {
+
+const mutationKey = getSendEmptyTareMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof sendEmptyTare>>, SendEmptyTareMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  sendEmptyTare(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SendEmptyTareMutationResult = NonNullable<Awaited<ReturnType<typeof sendEmptyTare>>>
+    export type SendEmptyTareMutationBody = TareSentRequest
+    export type SendEmptyTareMutationError = ErrorResponse | TareCustomersDto
+    export type SendEmptyTareMutationVariables = {data: TareSentRequest}
+
+    /**
+ * @summary Отправили пустые со склада
+ */
+export const useSendEmptyTare = <TError = ErrorResponse | TareCustomersDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof sendEmptyTare>>, TError,SendEmptyTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof sendEmptyTare>>,
+        TError,
+        SendEmptyTareMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSendEmptyTareMutationOptions(options), queryClient);
+    }
+
+export type remindTareCustomersResponse200 = {
+  data: TareRemindDto
+  status: 200
+}
+
+export type remindTareCustomersResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type remindTareCustomersResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type remindTareCustomersResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type remindTareCustomersResponseSuccess = (remindTareCustomersResponse200) & {
+  headers: Headers;
+};
+export type remindTareCustomersResponseError = (remindTareCustomersResponse400 | remindTareCustomersResponse404 | remindTareCustomersResponse500) & {
+  headers: Headers;
+};
+
+export type remindTareCustomersResponse = (remindTareCustomersResponseSuccess | remindTareCustomersResponseError)
+
+export const getRemindTareCustomersUrl = () => {
+
+
+
+
+  return `/api/customer-tare/remind`
+}
+
+/**
+ * Каждому — сообщение с номера магазина в WhatsApp по шаблону «Тара», под ним — какая тара у него и сколько. Кто давно не писал (первыми писать нельзя) — в `notWritable`, кому уже напоминали за 3 дня — в `recent`, им не пишем.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Клиент с тарой писал сегодня — `sent` с его id, в переписке сообщение.
+ * 2. Повторно сразу — он в `recent`.
+ * @summary Напомнить выбранным вернуть тару
+ */
+export const remindTareCustomers = async (tareRemindRequest: TareRemindRequest, options?: Parameters<typeof apiRequest>[1]): Promise<remindTareCustomersResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<remindTareCustomersResponse>(getRemindTareCustomersUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareRemindRequest)
+  }
+);}
+
+
+
+
+
+export const getRemindTareCustomersMutationKey = () => ['remindTareCustomers'] as const;
+
+export const getRemindTareCustomersMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remindTareCustomers>>, TError,RemindTareCustomersMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof remindTareCustomers>>, TError,RemindTareCustomersMutationVariables, TContext> => {
+
+const mutationKey = getRemindTareCustomersMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof remindTareCustomers>>, RemindTareCustomersMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  remindTareCustomers(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type RemindTareCustomersMutationResult = NonNullable<Awaited<ReturnType<typeof remindTareCustomers>>>
+    export type RemindTareCustomersMutationBody = TareRemindRequest
+    export type RemindTareCustomersMutationError = ErrorResponse
+    export type RemindTareCustomersMutationVariables = {data: TareRemindRequest}
+
+    /**
+ * @summary Напомнить выбранным вернуть тару
+ */
+export const useRemindTareCustomers = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof remindTareCustomers>>, TError,RemindTareCustomersMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof remindTareCustomers>>,
+        TError,
+        RemindTareCustomersMutationVariables,
+        TContext
+      > => {
+      return useMutation(getRemindTareCustomersMutationOptions(options), queryClient);
     }
 
 export type restoreContactExclusionResponse204 = {
@@ -109226,6 +110849,298 @@ export function useGetCustomerTemplates<TData = Awaited<ReturnType<typeof getCus
 
 
 
+export type getCustomerTareResponse200 = {
+  data: CustomerTareDto
+  status: 200
+}
+
+export type getCustomerTareResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getCustomerTareResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getCustomerTareResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getCustomerTareResponseSuccess = (getCustomerTareResponse200) & {
+  headers: Headers;
+};
+export type getCustomerTareResponseError = (getCustomerTareResponse400 | getCustomerTareResponse404 | getCustomerTareResponse500) & {
+  headers: Headers;
+};
+
+export type getCustomerTareResponse = (getCustomerTareResponseSuccess | getCustomerTareResponseError)
+
+export const getGetCustomerTareUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/tare`
+}
+
+/**
+ * По каждой таре: сколько у клиента, его залог у продавца, сколько держат дольше срока из карточки товара; ниже — последние 50 движений. Тары нет — пустые списки.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Выдать клиенту заказ с кегом — `rows[0].atClient` = 1.
+ * 2. Негативный 404: клиент другого арендатора.
+ * @summary Тара у клиента
+ */
+export const getCustomerTare = async (customerId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getCustomerTareResponse> => {
+
+  return apiRequest<getCustomerTareResponse>(getGetCustomerTareUrl(customerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerTareQueryKey = (customerId: string,) => {
+    return [
+    `/api/customers/${customerId}/tare`
+    ] as const;
+    }
+
+
+export const getGetCustomerTareQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerTare>>, TError = ErrorResponse>(customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerTareQueryKey(customerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerTare>>> = ({ signal }) => getCustomerTare(customerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerTare>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerTareQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerTare>>>
+export type GetCustomerTareQueryError = ErrorResponse
+
+
+export function useGetCustomerTare<TData = Awaited<ReturnType<typeof getCustomerTare>>, TError = ErrorResponse>(
+ customerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerTare>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerTare>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerTare>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerTare<TData = Awaited<ReturnType<typeof getCustomerTare>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerTare>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerTare>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerTare>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerTare<TData = Awaited<ReturnType<typeof getCustomerTare>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Тара у клиента
+ */
+
+export function useGetCustomerTare<TData = Awaited<ReturnType<typeof getCustomerTare>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerTareQueryOptions(customerId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type downloadCustomerTareActResponse200ApplicationPdf = {
+  data: Blob
+  status: 200
+}
+
+export type downloadCustomerTareActResponse200ApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet = {
+  data: Blob
+  status: 200
+}
+
+export type downloadCustomerTareActResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type downloadCustomerTareActResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type downloadCustomerTareActResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type downloadCustomerTareActResponseSuccess = (downloadCustomerTareActResponse200ApplicationPdf | downloadCustomerTareActResponse200ApplicationVndOpenxmlformatsOfficedocumentSpreadsheetmlSheet) & {
+  headers: Headers;
+};
+export type downloadCustomerTareActResponseError = (downloadCustomerTareActResponse400 | downloadCustomerTareActResponse404 | downloadCustomerTareActResponse500) & {
+  headers: Headers;
+};
+
+export type downloadCustomerTareActResponse = (downloadCustomerTareActResponseSuccess | downloadCustomerTareActResponseError)
+
+export const getDownloadCustomerTareActUrl = (customerId: string,
+    params: DownloadCustomerTareActParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/customers/${customerId}/tare/act?${stringifiedParams}` : `/api/customers/${customerId}/tare/act`
+}
+
+/**
+ * Сальдо на начало, движения за период и сальдо на конец. PDF — на подпись, Excel — бухгалтеру.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `?from=2026-10-01&to=2026-12-31` — PDF с таблицей движений.
+ * 2. `&excel=true` — книга Excel.
+ * @summary Акт сверки тары
+ */
+export const downloadCustomerTareAct = async (customerId: string,
+    params: DownloadCustomerTareActParams, options?: Parameters<typeof apiRequest>[1]): Promise<downloadCustomerTareActResponse> => {
+
+  return apiRequest<downloadCustomerTareActResponse>(getDownloadCustomerTareActUrl(customerId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDownloadCustomerTareActQueryKey = (customerId: string,
+    params?: DownloadCustomerTareActParams,) => {
+    return [
+    `/api/customers/${customerId}/tare/act`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getDownloadCustomerTareActQueryOptions = <TData = Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError = ErrorResponse>(customerId: string,
+    params: DownloadCustomerTareActParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDownloadCustomerTareActQueryKey(customerId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof downloadCustomerTareAct>>> = ({ signal }) => downloadCustomerTareAct(customerId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DownloadCustomerTareActQueryResult = NonNullable<Awaited<ReturnType<typeof downloadCustomerTareAct>>>
+export type DownloadCustomerTareActQueryError = ErrorResponse
+
+
+export function useDownloadCustomerTareAct<TData = Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError = ErrorResponse>(
+ customerId: string,
+    params: DownloadCustomerTareActParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadCustomerTareAct>>,
+          TError,
+          Awaited<ReturnType<typeof downloadCustomerTareAct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadCustomerTareAct<TData = Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError = ErrorResponse>(
+ customerId: string,
+    params: DownloadCustomerTareActParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof downloadCustomerTareAct>>,
+          TError,
+          Awaited<ReturnType<typeof downloadCustomerTareAct>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDownloadCustomerTareAct<TData = Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError = ErrorResponse>(
+ customerId: string,
+    params: DownloadCustomerTareActParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Акт сверки тары
+ */
+
+export function useDownloadCustomerTareAct<TData = Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError = ErrorResponse>(
+ customerId: string,
+    params: DownloadCustomerTareActParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof downloadCustomerTareAct>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDownloadCustomerTareActQueryOptions(customerId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getSameBinCustomersResponse200 = {
   data: SameBinCustomerDto[]
   status: 200
@@ -110762,6 +112677,142 @@ export function useListAccessRequests<TData = Awaited<ReturnType<typeof listAcce
 
 
 
+export type listTareCustomersResponse200 = {
+  data: TareCustomersDto
+  status: 200
+}
+
+export type listTareCustomersResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listTareCustomersResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listTareCustomersResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listTareCustomersResponseSuccess = (listTareCustomersResponse200) & {
+  headers: Headers;
+};
+export type listTareCustomersResponseError = (listTareCustomersResponse400 | listTareCustomersResponse404 | listTareCustomersResponse500) & {
+  headers: Headers;
+};
+
+export type listTareCustomersResponse = (listTareCustomersResponseSuccess | listTareCustomersResponseError)
+
+export const getListTareCustomersUrl = () => {
+
+
+
+
+  return `/api/customer-tare`
+}
+
+/**
+ * Клиенты, у которых есть тара продавца или их залог: по каждой таре — сколько, просрочка и срок. Сначала те, кто держит дольше всех; `held` — залог всех клиентов.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Выдать двум клиентам заказы с кегом — в списке оба.
+ * 2. Клиент вернул всё — его нет.
+ * @summary Тара у всех клиентов
+ */
+export const listTareCustomers = async ( options?: Parameters<typeof apiRequest>[1]): Promise<listTareCustomersResponse> => {
+
+  return apiRequest<listTareCustomersResponse>(getListTareCustomersUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListTareCustomersQueryKey = () => {
+    return [
+    `/api/customer-tare`
+    ] as const;
+    }
+
+
+export const getListTareCustomersQueryOptions = <TData = Awaited<ReturnType<typeof listTareCustomers>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTareCustomers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListTareCustomersQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listTareCustomers>>> = ({ signal }) => listTareCustomers({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listTareCustomers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListTareCustomersQueryResult = NonNullable<Awaited<ReturnType<typeof listTareCustomers>>>
+export type ListTareCustomersQueryError = ErrorResponse
+
+
+export function useListTareCustomers<TData = Awaited<ReturnType<typeof listTareCustomers>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTareCustomers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTareCustomers>>,
+          TError,
+          Awaited<ReturnType<typeof listTareCustomers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTareCustomers<TData = Awaited<ReturnType<typeof listTareCustomers>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTareCustomers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listTareCustomers>>,
+          TError,
+          Awaited<ReturnType<typeof listTareCustomers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListTareCustomers<TData = Awaited<ReturnType<typeof listTareCustomers>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTareCustomers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Тара у всех клиентов
+ */
+
+export function useListTareCustomers<TData = Awaited<ReturnType<typeof listTareCustomers>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listTareCustomers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListTareCustomersQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type listContactExclusionsResponse200 = {
   data: PageResponseContactExclusionDto
   status: 200
@@ -112063,7 +114114,7 @@ export const getDownloadCatalogImportTemplateUrl = (params?: DownloadCatalogImpo
   const normalizedParams = new URLSearchParams();
 
   Object.entries(params || {}).forEach(([key, value]) => {
-    const explodeParameters = ["categoryIds"];
+    const explodeParameters = ["categoryIds","extras"];
 
     if (Array.isArray(value) && explodeParameters.includes(key)) {
       value.forEach((v) => {
@@ -112601,6 +114652,150 @@ export function useGetCatalogBoardSummary<TData = Awaited<ReturnType<typeof getC
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetCatalogBoardSummaryQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getSaleModeImpactResponse200 = {
+  data: SaleModeImpact
+  status: 200
+}
+
+export type getSaleModeImpactResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getSaleModeImpactResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getSaleModeImpactResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getSaleModeImpactResponseSuccess = (getSaleModeImpactResponse200) & {
+  headers: Headers;
+};
+export type getSaleModeImpactResponseError = (getSaleModeImpactResponse400 | getSaleModeImpactResponse404 | getSaleModeImpactResponse500) & {
+  headers: Headers;
+};
+
+export type getSaleModeImpactResponse = (getSaleModeImpactResponseSuccess | getSaleModeImpactResponseError)
+
+export const getGetSaleModeImpactUrl = (params: GetSaleModeImpactParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/catalog/board/sale-mode-impact?${stringifiedParams}` : `/api/catalog/board/sale-mode-impact`
+}
+
+/**
+ * Перед сохранением «Формата продаж» в «Настройки → Общие»: сколько живых позиций перестанут продаваться в розницу или оптом и сколько начнут — с ценой и без. Ничего не меняет; свои настройки позиций при смене формата не стираются.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Магазин «оба», две позиции с розничной ценой.
+ * 2. `?target=WHOLESALE` — `retailOff=2`.
+ * 3. Магазин «оптом», `?target=BOTH` — `retailReady=2`.
+ * @summary Что изменится при смене формата продаж
+ */
+export const getSaleModeImpact = async (params: GetSaleModeImpactParams, options?: Parameters<typeof apiRequest>[1]): Promise<getSaleModeImpactResponse> => {
+
+  return apiRequest<getSaleModeImpactResponse>(getGetSaleModeImpactUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetSaleModeImpactQueryKey = (params?: GetSaleModeImpactParams,) => {
+    return [
+    `/api/catalog/board/sale-mode-impact`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetSaleModeImpactQueryOptions = <TData = Awaited<ReturnType<typeof getSaleModeImpact>>, TError = ErrorResponse>(params: GetSaleModeImpactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSaleModeImpact>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetSaleModeImpactQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getSaleModeImpact>>> = ({ signal }) => getSaleModeImpact(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getSaleModeImpact>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetSaleModeImpactQueryResult = NonNullable<Awaited<ReturnType<typeof getSaleModeImpact>>>
+export type GetSaleModeImpactQueryError = ErrorResponse
+
+
+export function useGetSaleModeImpact<TData = Awaited<ReturnType<typeof getSaleModeImpact>>, TError = ErrorResponse>(
+ params: GetSaleModeImpactParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSaleModeImpact>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSaleModeImpact>>,
+          TError,
+          Awaited<ReturnType<typeof getSaleModeImpact>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSaleModeImpact<TData = Awaited<ReturnType<typeof getSaleModeImpact>>, TError = ErrorResponse>(
+ params: GetSaleModeImpactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSaleModeImpact>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getSaleModeImpact>>,
+          TError,
+          Awaited<ReturnType<typeof getSaleModeImpact>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetSaleModeImpact<TData = Awaited<ReturnType<typeof getSaleModeImpact>>, TError = ErrorResponse>(
+ params: GetSaleModeImpactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSaleModeImpact>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Что изменится при смене формата продаж
+ */
+
+export function useGetSaleModeImpact<TData = Awaited<ReturnType<typeof getSaleModeImpact>>, TError = ErrorResponse>(
+ params: GetSaleModeImpactParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getSaleModeImpact>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetSaleModeImpactQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

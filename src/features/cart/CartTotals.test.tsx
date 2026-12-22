@@ -1,7 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import type { CartDto, CartLineDto } from '../../api/generated';
-import { GoodsLine, VatLine } from './CartTotals';
+import { DepositLine, GoodsLine, VatLine, depositOf } from './CartTotals';
 
 function line(unit: string, quantity: number, price: number, vatRate?: number): CartLineDto {
   return {
@@ -76,5 +76,28 @@ describe('итоги корзины', () => {
   it('НДС в цене — «в т.ч.», сумма выделена из цены', () => {
     render(<VatLine cart={{ ...cart([line('шт', 1, 135000, 16)], 18620.69), vatIncluded: true }} />);
     expect(screen.getByTestId('cart-vat')).toHaveTextContent(/в т\.ч\. НДС 16%.*18\s620/);
+  });
+
+  it('залог за кеги — отдельной строкой, сроком возврата и вне суммы товаров', () => {
+    const keg = (qty: number) => ({ ...line('л', qty * 30, 800), tare: { name: 'Кег 30 л', qty, deposit: 15000, amount: qty * 15000, returnDays: 14 } }) as CartLineDto;
+    const kegs = cart([keg(2), keg(1)]);
+    render(<DepositLine cart={kegs} />);
+    const deposit = screen.getByTestId('cart-deposit');
+    expect(deposit).toHaveTextContent('Залог за тару: Кег 30 л × 3');
+    expect(deposit).toHaveTextContent(/45\s000/);
+    expect(deposit).toHaveTextContent('Вернуть — за 14 дней');
+    expect(depositOf(kegs)).toBe(45000);
+    expect(kegs.total).toBe(72000);
+  });
+
+  it('постоянному клиенту — без залога, но тару вернуть', () => {
+    const balloon = { ...line('шт', 2, 5000), tare: { name: 'Баллон', qty: 2, deposit: 0, amount: 0 } } as CartLineDto;
+    render(<DepositLine cart={cart([balloon])} />);
+    expect(screen.getByTestId('cart-deposit')).toHaveTextContent('Возвратная тара: Баллон × 2без залогаТару нужно вернуть');
+  });
+
+  it('без тары строки нет', () => {
+    const { container } = render(<DepositLine cart={cart([line('шт', 1, 100)])} />);
+    expect(container).toBeEmptyDOMElement();
   });
 });
