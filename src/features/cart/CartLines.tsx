@@ -10,6 +10,10 @@ import { LineThumb } from './LineThumb';
 import { closeCart } from './cartDrawer';
 import { QuantityField } from './QuantityField';
 import { cartRows, lineKey, lineMode, useCartPart } from './cartPart';
+import { KegRows } from './KegRows';
+import { kegLine, kegRequest } from './kegs';
+import { PourRows } from './PourRows';
+import { partsOf, taresOf, withTares } from './pour';
 import { LineGroupRow, LineGroupSummary } from './CartLineGroup';
 import { useWholesaleLines } from './useCart';
 import { money } from '../../shared/format';
@@ -17,7 +21,7 @@ import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
 import type { Currency } from '../../shared/currency';
 import { quantityWithUnit, unitFor, unitPer } from '../../shared/units';
 import { cn } from '../../ui/cn';
-import type { CartLineDto, CartSplitDto, SkippedLineDto } from '../../api/generated';
+import type { CartLineDto, CartSplitDto, PackPart, PourPart, SkippedLineDto } from '../../api/generated';
 
 interface CartLinesProps {
   /**
@@ -72,7 +76,7 @@ export function CartLines({ editable = true, withSkipped = true, className }: Ca
   const [leaving, setLeaving] = useState<string[]>([]);
   // Убранное крестиком можно вернуть: крестик стоит рядом с количеством,
   // и промах пальцем не должен стоить позиции, набранной заново.
-  const [removed, setRemoved] = useState<{ itemId: string; name: string; quantity: number; mode?: CartLineDto['mode'] } | null>(null);
+  const [removed, setRemoved] = useState<{ itemId: string; name: string; quantity: number; mode?: CartLineDto['mode']; pour?: PourPart[]; packs?: PackPart[] } | null>(null);
   const undoTimer = useRef<ReturnType<typeof setTimeout> | undefined>(undefined);
   useEffect(() => () => clearTimeout(undoTimer.current), []);
 
@@ -82,7 +86,8 @@ export function CartLines({ editable = true, withSkipped = true, className }: Ca
     setTimeout(() => setLine.mutate({ itemId: line.itemId, data: { quantity: 0, mode: line.mode } }, {
       onSuccess: (response) => {
         if (response.status !== 200) return;
-        setRemoved({ itemId: line.itemId, name: named(line), quantity: line.quantity, mode: line.mode });
+        setRemoved({ itemId: line.itemId, name: named(line), quantity: line.quantity, mode: line.mode, pour: line.pour ? partsOf(line.pour) : undefined,
+          packs: kegLine(line) ? kegRequest(kegLine(line)!).packs : undefined });
         clearTimeout(undoTimer.current);
         undoTimer.current = setTimeout(() => setRemoved(null), 6000);
       },
@@ -92,7 +97,7 @@ export function CartLines({ editable = true, withSkipped = true, className }: Ca
 
   function undo() {
     if (!removed) return;
-    setLine.mutate({ itemId: removed.itemId, data: { quantity: removed.quantity, mode: removed.mode } });
+    setLine.mutate({ itemId: removed.itemId, data: { quantity: removed.quantity, mode: removed.mode, pour: removed.pour, packs: removed.packs } });
     clearTimeout(undoTimer.current);
     setRemoved(null);
   }
@@ -226,17 +231,21 @@ export function CartLines({ editable = true, withSkipped = true, className }: Ca
                     <StockNote stock={line.stock} available={line.available} needed={line.quantity} short className="mt-0 text-caption" />
                   ) : null}
                 </div>
-                <PriceLine line={line} editable currency={currency} />
+                {line.pour ? <PourRows line={line} tares={taresOf(lines, line)} currency={currency} editable />
+                  : kegLine(line) ? <KegRows line={line} currency={currency} />
+                  : <PriceLine line={line} editable currency={currency} />}
                 {line.pack ? <PackContents label={t('pack.inPress')} members={packMembers(line.pack)} /> : null}
                 {/* Переключателя «В розницу / Оптом» у строки нет («Вариант Б»): оптовая и розничная — разные
                     заявки, и строка, сменившая режим, молча уезжала бы в другую. Способ выбирают в каталоге. */}
                 <div className="flex flex-wrap items-center justify-between gap-2">
-                  <QuantityField itemId={line.itemId} unit={line.unit} terms={line.terms} mode={line.mode} variant="line" />
+                  {line.pour || kegLine(line)
+                    ? <span className="text-caption text-ink-muted">{t('cart.pour.total', { amount: quantityWithUnit(line.quantity, line.unit) })}</span>
+                    : <QuantityField itemId={line.itemId} unit={line.unit} terms={line.terms} mode={line.mode} variant="line" />}
                   <p
                     data-testid="line-total"
                     className="shrink-0 text-base font-extrabold tabular-nums text-ink"
                   >
-                    {money(line.total, currency)}
+                    {money(withTares(lines, line), currency)}
                   </p>
                 </div>
               </div>
@@ -255,7 +264,7 @@ export function CartLines({ editable = true, withSkipped = true, className }: Ca
           {rows.map((row) => row.kind === 'line' ? (
             <LineGroupSummary key={row.key} rows={row.rows} currency={currency} />
           ) : (
-            <SummaryLine key={lineKey(row.line)} line={row.line} currency={currency} />
+            <SummaryLine key={lineKey(row.line)} line={row.line} lines={lines} currency={currency} />
           ))}
         </div>
       )}
@@ -264,7 +273,7 @@ export function CartLines({ editable = true, withSkipped = true, className }: Ca
 }
 
 /** Строка в сводке оформления: количество — частью подписи, без поля со ступеньками. */
-function SummaryLine({ line, currency }: { line: CartLineDto; currency: Currency | undefined }) {
+function SummaryLine({ line, lines, currency }: { line: CartLineDto; lines: CartLineDto[]; currency: Currency | undefined }) {
   const { t } = useTranslation();
   return (
     <div data-testid="cart-line" className="flex items-center gap-3 border-b border-hairline py-3 last:border-b-0">
@@ -273,11 +282,12 @@ function SummaryLine({ line, currency }: { line: CartLineDto; currency: Currency
       </Link>
       <div className="min-w-0 flex-1 break-words">
         <p className="text-body font-semibold leading-[1.3] text-ink"><ItemLink line={line} /></p>
-        <PriceLine line={line} editable={false} currency={currency} />
+        {line.pour ? <PourRows line={line} tares={taresOf(lines, line)} currency={currency} />
+          : <PriceLine line={line} editable={false} currency={currency} />}
         {line.pack ? <PackContents label={t('pack.inPress')} members={packMembers(line.pack)} /> : null}
       </div>
       <p data-testid="line-total" className="shrink-0 text-body font-bold tabular-nums text-ink">
-        {money(line.total, currency)}
+        {money(withTares(lines, line), currency)}
       </p>
     </div>
   );
@@ -384,15 +394,22 @@ function PriceLine({ line, editable, currency }: { line: CartLineDto; editable: 
 }
 
 /**
- * Сколько клиент экономит против обычной розничной цены (решение владельца 2026-10-30): зелёным,
- * рядом с меткой вида строки. Из чего число — по нажатию, строкой ниже: в корзине всегда
+ * Сколько клиент экономит против обычной цены: упаковки — от обычной цены упаковки, штуки — от обычной
+ * цены штуки, как «Ваша выгода» в итоге (решение владельца 2026-12-23). Зелёным, рядом с меткой вида строки. Из чего число — по нажатию, строкой ниже: в корзине всегда
  * был бы лишний расчёт, а без него «выгода» — число на веру (просьба владельца 2026-11-07).
  */
 function LineSaving({ line, currency }: { line: CartLineDto; currency: Currency | undefined }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
-  const unitPrice = line.listPrice ?? line.price;
-  const full = unitPrice * line.quantity;
+  const split = line.split;
+  // Опт по модели считается штуками, а не упаковками.
+  const parts = [
+    ...(split ? [split, ...(split.more ?? [])] : []).map((part) => ({
+      count: part.packs, unit: line.modelKey ? line.unit : part.packUnit, price: part.packListPrice ?? part.packPrice,
+    })),
+    { count: split ? split.rest : line.quantity, unit: line.unit, price: line.listPrice ?? line.price },
+  ].filter((part) => part.count > 0);
+  const full = parts.reduce((sum, part) => sum + part.count * part.price, 0);
   const saving = Math.round((full - line.total) * 100) / 100;
   if (saving <= 0) return null;
   return (
@@ -413,8 +430,7 @@ function LineSaving({ line, currency }: { line: CartLineDto; currency: Currency 
       {open ? (
         <span data-testid="line-saving-why" className="basis-full text-caption text-ink-muted">
           {t('cart.lineSavingWhy', {
-            amount: quantityWithUnit(line.quantity, line.unit),
-            price: money(unitPrice, currency),
+            parts: parts.map((part) => `${quantityWithUnit(part.count, part.unit)} × ${money(part.price, currency)}`).join(' + '),
             full: money(full, currency),
             total: money(line.total, currency),
             saving: money(saving, currency),
@@ -448,6 +464,7 @@ function ChannelRows({ line, currency }: { line: CartLineDto; currency: Currency
           {/* Без «Оптом:» — вид строки уже назван меткой над ценой (просьба владельца 2026-11-07). */}
           <span className="font-semibold tabular-nums text-ink">{money(split.packPrice, currency)}</span>{' '}
           / {wholesaleUnit}
+          {split.yours ? ` · ${t('cart.yourPrice')}` : ''}
         </p>
       ) : null}
       {retailQty > 0 ? (
@@ -455,6 +472,16 @@ function ChannelRows({ line, currency }: { line: CartLineDto; currency: Currency
           <span className="font-semibold tabular-nums text-ink">{money(line.price, currency)}</span>{' '}
           / {unitFor(1, line.unit)}
           {line.yourPrice ? ` · ${t('cart.yourPrice')}` : ''}
+        </p>
+      ) : null}
+      {/* «Ещё 2 кеги — и все по 20 000»: только про цену, о которой с клиентом договорились (макет 2026-12-23). */}
+      {line.hint && line.hint.saving > 0 && (line.hint.pieces || split?.yours) ? (
+        <p data-testid="your-price-hint" className="text-pretty text-caption font-semibold text-ok-ink">
+          {t('cart.yourPriceHint', {
+            amount: line.hint.pieces || !split ? quantityWithUnit(line.hint.addPieces, line.unit)
+              : quantityWithUnit(Math.ceil(line.hint.addPieces / split.packQty), split.packUnit),
+            price: money(line.hint.packPrice, currency),
+          })}
         </p>
       ) : null}
     </div>
@@ -480,7 +507,9 @@ function amountLine(line: CartLineDto, editable: boolean, currency: Currency | u
       : `${quantityWithUnit(line.quantity, line.unit)} × ${money(line.price, currency)}`;
   // Вариант — перед ценой: у близнецов одно название, и строки «Худи» чёрного
   // и белого без него читались бы одной позицией, положенной дважды.
-  const priced = line.yourPrice ? `${amount} · ${t('cart.yourPrice')}` : amount;
+  // Своя цена штуки у строки из одних упаковок ни при чём.
+  const yours = split ? split.yours || (split.more ?? []).some((part) => part.yours) || (line.yourPrice && split.rest > 0) : line.yourPrice;
+  const priced = yours ? `${amount} · ${t('cart.yourPrice')}` : amount;
   return line.variantLabel ? `${line.variantLabel} · ${priced}` : priced;
 }
 

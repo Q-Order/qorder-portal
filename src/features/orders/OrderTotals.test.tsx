@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { OrderTotals } from './OrderTotals';
+import { LinePrice } from './OrderRow';
 
 /** Итог заявки с грузчиками: продавцу — строкой в сумме, «напрямую» — под итогом. */
 describe('итог заявки с грузчиками', () => {
@@ -57,5 +58,23 @@ describe('итог заявки с грузчиками', () => {
 
     render(<OrderTotals currency="KZT" total={156600} breakdown={{ goodsTotal: 135000, vatAmount: 21600, goodsVatMode: 'ON_TOP' }} />);
     expect(screen.getByTestId('order-vat')).not.toHaveTextContent('в т.ч.');
+  });
+});
+
+describe('договорённость с продавцом', () => {
+  it('скидка по договорённости и «Ваша выгода» — вместе со скидками строк и подарком', () => {
+    render(<OrderTotals currency="KZT" total={8000}
+      lines={[{ name: 'Цемент', quantity: 10, price: 850, listPrice: 1000 }, { name: 'Песок', quantity: 1, price: 0, listPrice: 500 }]}
+      breakdown={{ goodsTotal: 8500, discount: { kind: 'AGREED', percent: 0, amount: 500 } }} />);
+
+    expect(screen.getByTestId('order-discount')).toHaveTextContent(/Скидка по договорённости\s*−500/);
+    expect(screen.getByTestId('order-saved')).toHaveTextContent(/Ваша выгода\s*2\s500/);
+  });
+
+  it('чья цена — словами, подарок — без нуля', () => {
+    const { rerender, container } = render(<LinePrice currency="KZT" line={{ name: 'Цемент', quantity: 1, price: 850, listPrice: 1000, priceSource: 'MANUAL' }} />);
+    expect(container).toHaveTextContent('цена для этой заявки');
+    rerender(<LinePrice currency="KZT" line={{ name: 'Цемент', quantity: 1, price: 0, listPrice: 1000, priceSource: 'MANUAL' }} />);
+    expect(container).toHaveTextContent(/^· подарок$/);
   });
 });

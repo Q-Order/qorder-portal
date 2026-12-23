@@ -4,13 +4,13 @@ import { packsOnly, splitOf, tierFor, toPieces } from './wholesale';
 
 const CEMENT: ShowcaseWholesaleDto = {
   unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: true,
-  tiers: [{ from: 2, price: 1800 }, { from: 10, price: 1700 }], more: [],
+  tiers: [{ from: 2, price: 1800, yours: false }, { from: 10, price: 1700, yours: false }], more: [],
 };
 
 describe('опт до корзины', () => {
   it('другие виды — сперва крупные: 73 мешка = поддон (50) + упаковка (20) + 3 в розницу', () => {
-    const split = splitOf({ ...CEMENT, tiers: [{ from: 1, price: 1800 }],
-      more: [{ unit: 'поддон', packQty: 50, tiers: [{ from: 1, price: 40000 }] }] }, 73);
+    const split = splitOf({ ...CEMENT, tiers: [{ from: 1, price: 1800, yours: false }],
+      more: [{ unit: 'поддон', packQty: 50, tiers: [{ from: 1, price: 40000, yours: false }] }] }, 73);
     expect(split).toMatchObject({ packs: 1, rest: 3, biggerCost: 40000, bigger: [{ unit: 'поддон', packs: 1 }] });
   });
 

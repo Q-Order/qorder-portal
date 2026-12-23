@@ -17,6 +17,7 @@ import {
 } from '../../api/generated';
 import { cartOf, useCart, useSetCartLine } from '../cart/useCart';
 import { useAddToCart } from '../cart/ageGate';
+import { soldOut } from '../cart/saleTerms';
 import { ItemThumb } from '../catalog/ItemThumb';
 import { dayMonth, money } from '../../shared/format';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
@@ -562,6 +563,7 @@ function DealCard({ deal, inCart, compact, beyondRow = false }: {
   // «Убрать» — только из заявки, в которой клиент сейчас: розничная не трогает оптовую.
   const [orderMode] = useOrderMode();
   const mode = deal.wholesale?.retail ? orderMode : undefined;
+  const out = soldOut(deal, mode);
   // Оптовая распродажа — цена упаковки по первой ступени со своей скидкой, а не розничная.
   const wholesale = usePromoMode() === 'WHOLESALE' && deal.wholesale?.tiers.length;
   const view = wholesale ? inMode({ ...deal, wholesale: { ...deal.wholesale!, retail: true } }, 'WHOLESALE') : deal;
@@ -611,16 +613,16 @@ function DealCard({ deal, inCart, compact, beyondRow = false }: {
         ) : (
           <button
             type="button"
-            disabled={isPending}
+            disabled={isPending || out}
             onClick={() => void add(deal)}
             className={cn(
               'flex h-11 items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent text-body font-extrabold text-on-accent',
-              'transition-colors duration-200 hover:bg-accent-hover',
+              'transition-colors duration-200 hover:bg-accent-hover disabled:pointer-events-none disabled:opacity-50',
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent focus-visible:ring-offset-2',
             )}
           >
             <ShoppingCart aria-hidden="true" className="size-4" />
-            {t('catalog.toCart')}
+            {t(out ? 'catalog.stock.outOfStock' : 'catalog.toCart')}
           </button>
         )}
       </div>

@@ -4,7 +4,8 @@ import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { useGetPortalCatalog, type ItemSaleTerms } from '../../api/generated';
 import { useAddToCart } from '../cart/ageGate';
-import { fitQuantity } from '../cart/saleTerms';
+import { useOrderMode } from '../cart/orderMode';
+import { fitQuantity, soldOut } from '../cart/saleTerms';
 
 /**
  * Быстрый ввод: одно поле с автоподбором.
@@ -20,10 +21,11 @@ import { fitQuantity } from '../cart/saleTerms';
 export function QuickInput() {
   const { t } = useTranslation();
   const [text, setText] = useState('');
-  const [chosen, setChosen] = useState<{ id: string; name: string; terms?: ItemSaleTerms } | null>(null);
+  const [chosen, setChosen] = useState<{ id: string; name: string; terms?: ItemSaleTerms; out: boolean } | null>(null);
   // Одна — по умолчанию, как в макете: чаще всего берут штуку, и пустое
   // поле заставляло бы набирать «1» перед каждым «Добавить».
   const [quantity, setQuantity] = useState<number | string>(1);
+  const [orderMode] = useOrderMode();
   const { add: addToCart } = useAddToCart();
 
   const suggestions = useGetPortalCatalog(
@@ -37,7 +39,7 @@ export function QuickInput() {
 
   const add = () => {
     const amount = typeof quantity === 'number' ? quantity : Number(quantity);
-    if (!chosen || !Number.isFinite(amount) || amount <= 0) return;
+    if (!chosen || chosen.out || !Number.isFinite(amount) || amount <= 0) return;
     // Те же условия, что у кнопки на витрине: 21+ — после вопроса о возрасте,
     // количество — поднятым до минимума и кратности продавца.
     void addToCart(chosen, fitQuantity(amount, chosen.terms));
@@ -65,7 +67,7 @@ export function QuickInput() {
             const value = event.currentTarget.value;
             setText(value);
             const found = items.find((item) => item.name === value);
-            setChosen(found ? { id: found.id, name: found.name, terms: found.terms } : null);
+            setChosen(found ? { id: found.id, name: found.name, terms: found.terms, out: soldOut(found, orderMode) } : null);
           }}
           className={FIELD}
         />
@@ -90,7 +92,7 @@ export function QuickInput() {
         className={cn(FIELD, 'w-20 text-center tabular-nums')}
       />
 
-      <Button onClick={add} disabled={!chosen}>{t('catalog.add')}</Button>
+      <Button onClick={add} disabled={!chosen || chosen.out}>{t(chosen?.out ? 'catalog.stock.outOfStock' : 'catalog.add')}</Button>
     </div>
   );
 }

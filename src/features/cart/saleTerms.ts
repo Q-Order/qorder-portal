@@ -1,4 +1,4 @@
-import type { ItemSaleTerms } from '../../api/generated';
+import type { ItemSaleTerms, ShowcaseWholesaleDto } from '../../api/generated';
 
 /**
  * Минимум и кратность продавца — одно правило на витрину, карточку и корзину.
@@ -10,6 +10,16 @@ import type { ItemSaleTerms } from '../../api/generated';
  * `terms` может не прийти вовсе — у ответа старого сервера его нет, — и тогда
  * позиция продаётся как всегда: от одной единицы и любым количеством.
  */
+
+/**
+ * Распроданное не кладут: продавец ведёт учёт, и свободного нет (просьба владельца 2026-12-22).
+ * Линейку оптом эти списки (похожие, акции, быстрый ввод) судят по штукам, а у неё бывает свой запас —
+ * её не гасим: сколько линеек свободно, проверит сервер.
+ */
+export function soldOut(item: { stock?: string; wholesale?: ShowcaseWholesaleDto }, mode: string | undefined): boolean {
+  const byLines = !!item.wholesale?.linePieces && (mode === 'WHOLESALE' || !item.wholesale.retail);
+  return item.stock === 'OUT_OF_STOCK' && !byLines;
+}
 
 /** Шаг «+» и «−»: кратность или одна единица. */
 export function stepOf(terms: ItemSaleTerms | undefined): number {

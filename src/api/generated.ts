@@ -343,6 +343,7 @@ export const PermissionDtoSection = {
   PURCHASE_PRICES: 'PURCHASE_PRICES',
   ALL_CONVERSATIONS: 'ALL_CONVERSATIONS',
   CREDIT_APPROVAL: 'CREDIT_APPROVAL',
+  ORDER_PRICES: 'ORDER_PRICES',
 } as const;
 
 /**
@@ -2470,6 +2471,13 @@ export interface LineInput {
   expiresAt?: string;
   /** @minimum 0 */
   unitCost?: number;
+  /**
+     * @minLength 0
+     * @maxLength 64
+     */
+  packName?: string;
+  /** @minimum 0 */
+  packQty?: number;
 }
 
 export type SaveDocumentRequestType = typeof SaveDocumentRequestType[keyof typeof SaveDocumentRequestType];
@@ -2514,6 +2522,9 @@ export interface DocumentLineDto {
   producedAt?: string;
   expiresOn?: string;
   expiresAt?: string;
+  unitCost?: number;
+  packName?: string;
+  packQty?: number;
 }
 
 export type StockDocumentDtoType = typeof StockDocumentDtoType[keyof typeof StockDocumentDtoType];
@@ -4383,6 +4394,11 @@ export interface PourContainer {
      * @minimum 0
      */
   volume: number;
+  /**
+     * Цена разливаемого товара за этот объём, без самой тары; пусто — цена единицы × объём
+     * @minimum 0
+     */
+  price?: number;
 }
 
 /**
@@ -4467,6 +4483,10 @@ export interface ItemSaleTerms {
   pourLossPct?: number;
   /** Возвратная тара; в запросе пусто — не менять, пустое название — снять */
   tare?: ItemTare;
+  /** Наливаем в тару клиента; в запросе пусто — не менять */
+  pourOwnTare?: boolean;
+  /** Клиент может вписать другой объём, например 0,7 л; в запросе пусто — не менять */
+  pourOtherVolume?: boolean;
 }
 
 /**
@@ -4605,6 +4625,8 @@ export interface Tier {
   price: number;
   /** Цена без скидки распродажи — зачёркнутая; пусто — скидки на опт нет */
   oldPrice?: number;
+  /** Своя цена этого клиента; `oldPrice` — обычная */
+  yours: boolean;
 }
 
 /**
@@ -4617,6 +4639,10 @@ export interface ShowcaseWholesalePack {
   packQty: number;
   /** Ступени цены за эту упаковку */
   tiers: Tier[];
+  /** Возвратная тара этого вида; пусто — товар без возвратной тары */
+  tareName?: string;
+  /** Залог за одну тару; 0 — без залога, пусто — без возвратной тары */
+  tareDeposit?: number;
 }
 
 /**
@@ -4793,6 +4819,14 @@ export interface Export1cDto {
 }
 
 /**
+ * Комплект строки: строки с одним id проданы вместе за одну цену
+ */
+export interface LineKit {
+  id: string;
+  name: string;
+}
+
+/**
  * Участник пресса в строке заявки
  */
 export interface LinePackItem {
@@ -4929,6 +4963,7 @@ export type PortalOrderDiscountKind = typeof PortalOrderDiscountKind[keyof typeo
 export const PortalOrderDiscountKind = {
   VOLUME: 'VOLUME',
   FIRST_ORDER: 'FIRST_ORDER',
+  AGREED: 'AGREED',
 } as const;
 
 /**
@@ -5033,6 +5068,20 @@ export const PortalOrderDtoSaleMode = {
 } as const;
 
 /**
+ * Откуда цена строки: TERM — своя цена клиента, MANUAL — договорились в этой заявке; пусто — снимок старше сведения
+ */
+export type SnapshotLineDtoPriceSource = typeof SnapshotLineDtoPriceSource[keyof typeof SnapshotLineDtoPriceSource];
+
+
+export const SnapshotLineDtoPriceSource = {
+  CATALOG: 'CATALOG',
+  SALE: 'SALE',
+  TERM: 'TERM',
+  MANUAL: 'MANUAL',
+  KIT: 'KIT',
+} as const;
+
+/**
  * Строка состава, предъявленного клиенту
  */
 export interface SnapshotLineDto {
@@ -5067,6 +5116,10 @@ export interface SnapshotLineDto {
   variantLabel?: string;
   /** Часть строки привезут с другого склада — клиент соглашается на это вместе с предложением; пусто — всё на складе выдачи */
   transfer?: LineTransferNote;
+  /** Откуда цена строки: TERM — своя цена клиента, MANUAL — договорились в этой заявке; пусто — снимок старше сведения */
+  priceSource?: SnapshotLineDtoPriceSource;
+  /** Комплект: строки с одним id проданы вместе за одну цену; пусто — строка сама по себе */
+  kit?: LineKit;
 }
 
 /**
@@ -5083,6 +5136,7 @@ export const SnapshotDiffDtoKind = {
   PRICE_CHANGED: 'PRICE_CHANGED',
   DELIVERY_CHANGED: 'DELIVERY_CHANGED',
   PRICE_NAMED: 'PRICE_NAMED',
+  TOTAL_AGREED: 'TOTAL_AGREED',
 } as const;
 
 /**
@@ -5278,6 +5332,22 @@ export interface PortalTransferDto {
 }
 
 /**
+ * Возвратная тара заявки клиента
+ */
+export interface PortalOrderTare {
+  /** Тара */
+  name: string;
+  /** Сколько штук */
+  qty: number;
+  /** Залог за одну; 0 — без залога */
+  deposit: number;
+  /** Залог за все; в итог заявки не входит */
+  amount: number;
+  /** За сколько дней вернуть; пусто — без срока */
+  returnDays?: number;
+}
+
+/**
  * Заявка клиента в кабинете
  */
 export interface PortalOrderDto {
@@ -5364,6 +5434,8 @@ export interface PortalOrderDto {
   transfers?: PortalTransferDto[];
   /** Предложение, которое ждёт ответа: его id передаётся в `confirm` и `answer`, чтобы ответ относился к увиденной редакции. Пусто — отвечать не на что */
   offerId?: string;
+  /** Возвратная тара заявки и залог за неё — только в карточке заявки, не в списке. Залог в итог не входит. Пусто — без тары */
+  tare?: PortalOrderTare[];
 }
 
 /**
@@ -5475,6 +5547,7 @@ export type CartDiscountDtoKind = typeof CartDiscountDtoKind[keyof typeof CartDi
 export const CartDiscountDtoKind = {
   VOLUME: 'VOLUME',
   FIRST_ORDER: 'FIRST_ORDER',
+  AGREED: 'AGREED',
 } as const;
 
 /**
@@ -5516,6 +5589,10 @@ export interface CartSplitPart {
   packPrice: number;
   /** Цена без скидки; пусто — скидки нет */
   packListPrice?: number;
+  /** Цена — по условию этого клиента */
+  yours: boolean;
+  /** От скольки упаковок этого вида продаётся — первая ступень */
+  packFrom: number;
 }
 
 /**
@@ -5538,6 +5615,10 @@ export interface CartSplitDto {
   rest: number;
   /** Другие виды упаковки в строке (пресс, ящик) — каждый по своей цене; пусто — только этот */
   more: CartSplitPart[];
+  /** Цена упаковки — по условию этого клиента */
+  yours: boolean;
+  /** От скольки упаковок этого вида продаётся — первая ступень */
+  packFrom: number;
 }
 
 /**
@@ -5552,6 +5633,8 @@ export interface CartHintDto {
   packPrice: number;
   /** Выгода в деньгах против того же количества без этого шага */
   saving: number;
+  /** Подсказка о цене штуки: `packs` — сколько штук станет, `packPrice` — цена штуки */
+  pieces: boolean;
 }
 
 /**
@@ -5632,6 +5715,26 @@ export interface CartTareDto {
 }
 
 /**
+ * Розлив строки корзины
+ */
+export interface CartPourDto {
+  /** Тара; пусто — своя тара клиента */
+  containerId?: string;
+  /** Название тары; пусто — своя тара */
+  containerName?: string;
+  /** Объём одного налива */
+  volume: number;
+  /** Сколько раз налить */
+  count: number;
+  /** Цена единицы товара (литра) в этом объёме */
+  unitPrice: number;
+  /** Сумма за товар без тары */
+  total: number;
+  /** Налив словами — так он уйдёт в заявку */
+  label: string;
+}
+
+/**
  * Строка корзины
  */
 export interface CartLineDto {
@@ -5683,8 +5786,12 @@ export interface CartLineDto {
   mode?: CartLineDtoMode;
   /** Линейка опта одежды, в которую входит строка; пусто — строка сама по себе */
   line?: WholesaleLineDto;
-  /** Возвратная тара строки и залог за неё; пусто — строка уходит без тары */
-  tare?: CartTareDto;
+  /** Возвратная тара строки по видам и залог за неё; пусто — строка уходит без тары */
+  tares?: CartTareDto[];
+  /** Розлив строки: объёмы и во что налить; пусто — строка без розлива. `price` тогда — средняя цена литра */
+  pour?: CartPourDto[];
+  /** Строка — тара (бутылка) под розлив этой позиции: своей строки в корзине у неё нет, она уходит и убирается вместе с розливом. Пусто — обычная строка */
+  pourFor?: string;
 }
 
 /**
@@ -5725,7 +5832,7 @@ export interface CartDto {
   skipped: SkippedLineDto[];
   /** Сумма строк по текущим ценам, до скидки на заявку */
   goodsTotal: number;
-  /** Сколько покупатель экономит на скидках распродажи */
+  /** Сколько покупатель экономит на распродаже и своих ценах */
   saleSavings: number;
   /** Скидка на заявку — за объём или на первую; пусто — не положена */
   discount?: CartDiscountDto;
@@ -5747,6 +5854,42 @@ export interface CartDto {
   creditLimitExceeded: boolean;
   /** Какой возраст покупатель подтвердил («мне есть 18»); пусто — не подтверждал. Товар с `terms.minAge` больше этого числа кабинет спрашивает ещё раз */
   confirmedAge?: number;
+}
+
+/**
+ * Выбранные упаковки одного вида
+ */
+export interface PackPart {
+  /**
+     * Вид — по вложению: штук (литров) в одной упаковке
+     * @minimum 0
+     */
+  packQty: number;
+  /**
+     * Сколько упаковок
+     * @minimum 0
+     * @maximum 9999
+     */
+  count: number;
+}
+
+/**
+ * Розлив: объём, сколько раз налить и во что
+ */
+export interface PourPart {
+  /** Тара из розлива товара; пусто — своя тара клиента */
+  containerId?: string;
+  /**
+     * Объём одного налива в единице товара
+     * @minimum 0
+     */
+  volume: number;
+  /**
+     * Сколько раз налить
+     * @minimum 0
+     * @maximum 999
+     */
+  count: number;
 }
 
 /**
@@ -5772,6 +5915,18 @@ export interface SetCartLineRequest {
   quantity: number;
   /** «В розницу» или «Оптом» у позиции, которая продаётся и так, и так. Пусто — у новой строки «В розницу», у лежащей — прежний режим */
   mode?: SetCartLineRequestMode;
+  /**
+     * Розлив: весь состав строки — объёмы, сколько и во что. Количество строки сервер считает по нему сам, строка — розничная. Пусто — обычная строка
+     * @minItems 0
+     * @maxItems 20
+     */
+  pour?: PourPart[];
+  /**
+     * Товар в возвратной таре «Оптом»: сколько каких кег. Количество строки сервер считает сам и виды не меняет. Пусто — делит количество сам
+     * @minItems 0
+     * @maxItems 6
+     */
+  packs?: PackPart[];
 }
 
 /**
@@ -5795,6 +5950,7 @@ export type ConfirmationDiscountDtoKind = typeof ConfirmationDiscountDtoKind[key
 export const ConfirmationDiscountDtoKind = {
   VOLUME: 'VOLUME',
   FIRST_ORDER: 'FIRST_ORDER',
+  AGREED: 'AGREED',
 } as const;
 
 /**
@@ -5908,6 +6064,7 @@ export interface CustomerOrderLineDto {
   pack?: LinePackItem[];
   itemId?: string;
   imageUrl?: string;
+  kit?: LineKit;
 }
 
 /**
@@ -6207,6 +6364,12 @@ export interface LinePatch {
   availabilityStatus?: LinePatchAvailabilityStatus;
   /** Цену вписал менеджер: сервер её оставляет и помечает ручной. Ложь — цену строки с товаром ставит сервер по условию клиента; пусто — как было */
   manualPrice?: boolean;
+  /**
+     * Почему такая цена — только для продавца. Пусто — как было, пустая строка — убрать; у цены по правилу клиента причины не бывает
+     * @minLength 0
+     * @maxLength 300
+     */
+  priceNote?: string;
 }
 
 export interface UpdateDraftRequest {
@@ -6460,6 +6623,8 @@ export const DraftDetailDtoSendBlockersItem = {
   DELIVERY_UNRESOLVED: 'DELIVERY_UNRESOLVED',
   LOADERS_PRICE_MISSING: 'LOADERS_PRICE_MISSING',
   PRICE_DIFFERS_FROM_TERMS: 'PRICE_DIFFERS_FROM_TERMS',
+  AGREED_TOTAL_OUTDATED: 'AGREED_TOTAL_OUTDATED',
+  KIT_PRICE_OUTDATED: 'KIT_PRICE_OUTDATED',
 } as const;
 
 /**
@@ -6663,7 +6828,33 @@ export const DraftLineDtoPriceSource = {
   SALE: 'SALE',
   TERM: 'TERM',
   MANUAL: 'MANUAL',
+  KIT: 'KIT',
 } as const;
+
+/**
+ * Откуда цена до комплекта
+ */
+export type DraftLineKitDtoBaseSource = typeof DraftLineKitDtoBaseSource[keyof typeof DraftLineKitDtoBaseSource];
+
+
+export const DraftLineKitDtoBaseSource = {
+  CATALOG: 'CATALOG',
+  SALE: 'SALE',
+  TERM: 'TERM',
+  MANUAL: 'MANUAL',
+  KIT: 'KIT',
+} as const;
+
+/**
+ * Комплект, в который входит строка заявки
+ */
+export interface DraftLineKitDto {
+  id: string;
+  /** Цена строки до комплекта — её вернёт «Разъединить» */
+  basePrice?: number;
+  /** Откуда цена до комплекта */
+  baseSource?: DraftLineKitDtoBaseSource;
+}
 
 export interface DraftLineDto {
   id?: string;
@@ -6708,6 +6899,10 @@ export interface DraftLineDto {
   lineCount?: number;
   /** Цвет и размер позиции, которыми она отличается от других вариантов модели с тем же названием: «Чёрный · 54». Пусто — вариантов нет */
   variant?: string;
+  /** Почему продавец поставил такую цену; клиенту не показывается */
+  priceNote?: string;
+  /** Комплект строки: продана вместе с другими за одну цену, `price` — её доля. Пусто — сама по себе */
+  kit?: DraftLineKitDto;
 }
 
 /**
@@ -6765,6 +6960,7 @@ export type DraftDiscountDtoKind = typeof DraftDiscountDtoKind[keyof typeof Draf
 export const DraftDiscountDtoKind = {
   VOLUME: 'VOLUME',
   FIRST_ORDER: 'FIRST_ORDER',
+  AGREED: 'AGREED',
 } as const;
 
 /**
@@ -6777,6 +6973,12 @@ export interface DraftDiscountDto {
   percent: number;
   /** Скидка оптовой заявки: берётся со всех строк, а не только с розничных — у опта своя скидка (решение владельца 2026-11-13) */
   wholesale: boolean;
+  /** Договорённая сумма за товары; только у AGREED */
+  agreedTotal?: number;
+  /** Сумма товаров, от которой договорились; только у AGREED */
+  agreedGoods?: number;
+  /** Почему такая сумма — только для продавца */
+  agreedNote?: string;
 }
 
 /**
@@ -6796,6 +6998,22 @@ export interface OfferChangeDto {
   kind: string;
   /** Сколько было в предложении (у CHANGED) */
   offeredQuantity?: number;
+}
+
+/**
+ * Несколько товаров заявки за одну цену
+ */
+export interface DraftKitDto {
+  id: string;
+  name: string;
+  /** Цена за всё */
+  total: number;
+  /** Сумма строк по ценам до комплекта, от которой договорились */
+  agreedGoods: number;
+  /** Та же сумма сейчас — по нынешнему составу */
+  goods: number;
+  /** Состав поменяли после договорённости: пока цену не назовут снова, клиенту не отправить */
+  outdated: boolean;
 }
 
 export interface DraftDetailDto {
@@ -6866,6 +7084,8 @@ export interface DraftDetailDto {
   closedAt?: string;
   /** Кто закрыл: сотрудник, отклонивший заявку или отменивший её заказ. Пусто — закрыл клиент или истёк срок */
   closedByName?: string;
+  /** Комплекты: строки, проданные за одну цену */
+  kits: DraftKitDto[];
 }
 
 /**
@@ -7004,6 +7224,48 @@ export interface DraftLinePlanDto {
   eta?: string;
   /** Перемещение выбрал менеджер; false — подсказка системы */
   chosen?: boolean;
+}
+
+/**
+ * Комплект заявки: состав и цена за всё
+ */
+export interface SaveDraftKitRequest {
+  /**
+     * Название — его видит клиент
+     * @minLength 0
+     * @maxLength 100
+     */
+  name: string;
+  /**
+     * Цена за всё, без доставки и залога
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  total: number;
+  /**
+     * Строки заявки, что входят в комплект; линейка одежды входит целиком
+     * @minItems 0
+     * @maxItems 200
+     */
+  lineIds: string[];
+}
+
+/**
+ * Договорённый итог за товары заявки
+ */
+export interface AgreeTotalRequest {
+  /**
+     * Сумма за все товары — меньше их нынешней суммы; без доставки и залога
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  total: number;
+  /**
+     * Почему такая сумма — только для продавца
+     * @minLength 0
+     * @maxLength 300
+     */
+  note?: string;
 }
 
 export type PickupPointRequestWorkingDaysItem = typeof PickupPointRequestWorkingDaysItem[keyof typeof PickupPointRequestWorkingDaysItem];
@@ -7712,6 +7974,39 @@ export const SaveCustomerPriceTermRequestScope = {
 } as const;
 
 /**
+ * Ступень оптовой цены
+ */
+export interface WholesaleTier {
+  /** С какого количества оптовых единиц действует; целое, от 1 */
+  from: number;
+  /** Цена одной оптовой единицы */
+  price: number;
+}
+
+/**
+ * Вид оптовой упаковки: единица, вложение и ступени цены
+ */
+export interface WholesalePack {
+  /** Единица из справочника продавца («пресс», «ящик») */
+  unitId: string;
+  /** Сколько розничных единиц в одной упаковке */
+  packQty: number;
+  /** Ступени цены за одну упаковку, по возрастанию «от» */
+  tiers: WholesaleTier[];
+  /**
+     * Возвратная тара этого вида; пусто — тара товара. Срок возврата — общий у товара
+     * @minLength 0
+     * @maxLength 64
+     */
+  tareName?: string;
+  /**
+     * Залог за тару этого вида; пусто — залог товара, 0 — без залога
+     * @minimum 0
+     */
+  tareDeposit?: number;
+}
+
+/**
  * Индивидуальное условие клиента
  */
 export interface SaveCustomerPriceTermRequest {
@@ -7735,6 +8030,28 @@ export interface SaveCustomerPriceTermRequest {
   discountPercent?: number;
   /** Действует до этого дня включительно; пусто — бессрочно */
   validUntil?: string;
+  /** Действует с этого дня; пусто — сразу */
+  validFrom?: string;
+  /** На паузе: хранится, но не действует; пусто — действует */
+  paused?: boolean;
+  /**
+     * Комментарий для сотрудников; клиент его не видит
+     * @minLength 0
+     * @maxLength 300
+     */
+  comment?: string;
+  /**
+     * Цена штуки от количества; пусто — одна цена
+     * @minItems 0
+     * @maxItems 10
+     */
+  steps?: WholesaleTier[];
+  /**
+     * Свои цены упаковок, линеек, кег; вид опта — единица и вложение вместе
+     * @minItems 0
+     * @maxItems 20
+     */
+  packs?: WholesalePack[];
 }
 
 /**
@@ -7748,6 +8065,28 @@ export const CustomerPriceTermDtoScope = {
   CATEGORY: 'CATEGORY',
   ALL: 'ALL',
 } as const;
+
+/**
+ * Способ продажи товара с обычной ценой: к нему ставят цену клиента
+ */
+export interface PriceWayDto {
+  /** Единица опта; пусто — штука в розницу */
+  unitId?: string;
+  /** Название единицы */
+  unit?: string;
+  /** Сколько розничных единиц внутри; пусто — штука */
+  packQty?: number;
+  /** Штук в линейке одежды; пусто — не линейка */
+  linePieces?: number;
+  /** Самый маленький заказ в этих единицах */
+  from: number;
+  /** Обычная цена */
+  price: number;
+  /** Единица товара в розницу */
+  pieceUnit?: string;
+  /** Почём это сейчас для всех, от количества: с распродажей и ступенями опта */
+  now: WholesaleTier[];
+}
 
 /**
  * Индивидуальное условие клиента
@@ -7769,6 +8108,70 @@ export interface CustomerPriceTermDto {
   validUntil?: string;
   /** Срок вышел — условие не действует, но остаётся, чтобы его продлить */
   expired: boolean;
+  /** С какого дня действует; пусто — сразу */
+  validFrom?: string;
+  /** Ещё не началось */
+  upcoming: boolean;
+  /** На паузе — не действует */
+  paused: boolean;
+  /** Комментарий для сотрудников */
+  comment?: string;
+  /** Обычная цена товара — с ней сравнивают цену клиента */
+  itemPrice?: number;
+  /** Цена штуки от количества; пусто — одна цена */
+  steps?: WholesaleTier[];
+  /** Свои цены упаковок, линеек, кег; вид опта — единица и вложение вместе */
+  packs?: WholesalePack[];
+  /** Как продаётся товар: штука и виды опта с обычной ценой; у скидки на раздел — пусто */
+  ways: PriceWayDto[];
+  /** Своя цена выше, чем сейчас для всех: клиент платит её, а продавцу советуем изменить */
+  dearer: boolean;
+}
+
+/**
+ * Товар и его цена для клиента
+ */
+export interface CustomerItemPrice {
+  itemId: string;
+  /**
+     * Цена штуки; пусто — своя цена только на упаковки
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  price?: number;
+  /**
+     * Свои цены упаковок, линеек, кег
+     * @minItems 0
+     * @maxItems 20
+     */
+  packs?: WholesalePack[];
+  /**
+     * Цена штуки от количества
+     * @minItems 0
+     * @maxItems 10
+     */
+  steps?: WholesaleTier[];
+}
+
+/**
+ * Свои цены клиента сразу на несколько товаров; срок и комментарий — общие
+ */
+export interface SaveCustomerItemPricesRequest {
+  /**
+     * @minItems 0
+     * @maxItems 200
+     */
+  items: CustomerItemPrice[];
+  /** Действует с этого дня; пусто — сразу */
+  validFrom?: string;
+  /** Действует до этого дня включительно; пусто — бессрочно */
+  validUntil?: string;
+  /**
+     * Комментарий для сотрудников
+     * @minLength 0
+     * @maxLength 300
+     */
+  comment?: string;
 }
 
 /**
@@ -7869,6 +8272,14 @@ export interface ShopLinkDto {
 }
 
 /**
+ * Ряд, который новые товары раздела получают сами
+ */
+export interface SetSectionSizeRunRequest {
+  /** Готовый ряд; пусто — не подставлять */
+  runId?: string;
+}
+
+/**
  * Сохранение настроек каталога
  */
 export interface SaveCatalogSettingsRequest {
@@ -7902,6 +8313,12 @@ export interface CatalogSettingsDto {
   vatRate?: number;
   /** НДС товаров уже в цене: плательщик с режимом «в цене» — карточка подписывает цену «с НДС»; иначе налог прибавляется сверху */
   vatIncluded: boolean;
+  /** Магазин продаёт товары 18+ или 21+: карточка товара и разделы спрашивают возраст покупателя. Всегда `true`, пока ограничение стоит хоть у одного товара или раздела */
+  ageGoods: boolean;
+  /** У скольких товаров (без архивных) стоит своё ограничение по возрасту; взятое у раздела не считается */
+  ageItems: number;
+  /** У скольких разделов стоит ограничение по возрасту */
+  ageCategories: number;
 }
 
 /**
@@ -7922,6 +8339,14 @@ export const SaveSaleModeRequestSaleMode = {
 export interface SaveSaleModeRequest {
   /** RETAIL — в розницу, WHOLESALE — оптом, BOTH — и так и так */
   saleMode: SaveSaleModeRequestSaleMode;
+}
+
+/**
+ * Есть ли у магазина товары 18+ или 21+
+ */
+export interface SaveAgeGoodsRequest {
+  /** true — карточка товара и разделы спрашивают возраст покупателя */
+  ageGoods: boolean;
 }
 
 /**
@@ -8136,7 +8561,35 @@ export interface BulkItemsResult {
 }
 
 /**
- * Поднять или снизить
+ * Оптовые цены позиции
+ */
+export interface ItemWholesalePrices {
+  /** Идентификатор позиции */
+  id: string;
+  /**
+     * Цены по порядку: ступени основной упаковки, затем ступени каждой из других
+     * @minItems 0
+     * @maxItems 60
+     * @items.minimum 0
+     * @items.maximum 1000000000
+     */
+  prices: number[];
+}
+
+/**
+ * Оптовые цены позиций
+ */
+export interface SetWholesalePricesRequest {
+  /**
+     * Позиция и её оптовые цены, не больше двухсот
+     * @minItems 0
+     * @maxItems 200
+     */
+  prices: ItemWholesalePrices[];
+}
+
+/**
+ * Поднять, снизить или установить одну цену
  */
 export type BulkPriceRequestDirection = typeof BulkPriceRequestDirection[keyof typeof BulkPriceRequestDirection];
 
@@ -8144,6 +8597,7 @@ export type BulkPriceRequestDirection = typeof BulkPriceRequestDirection[keyof t
 export const BulkPriceRequestDirection = {
   UP: 'UP',
   DOWN: 'DOWN',
+  SET: 'SET',
 } as const;
 
 /**
@@ -8167,18 +8621,20 @@ export interface BulkPriceRequest {
      * @maxItems 200
      */
   ids: string[];
-  /** Поднять или снизить */
+  /** Поднять, снизить или установить одну цену */
   direction: BulkPriceRequestDirection;
   /** Шаг в процентах или в единицах валюты продавца */
   unit: BulkPriceRequestUnit;
   /**
-     * Величина шага: процентов — не больше тысячи, в валюте продавца — не больше десяти миллионов её единиц
+     * Величина шага в процентах или в валюте продавца; у `SET` — сама цена
      * @minimum 0
-     * @maximum 10000000
+     * @maximum 1000000000
      */
   amount: number;
   /** Округлить до цены на …90 в сторону изменения */
   roundTo990: boolean;
+  /** Менять оптовые цены вместо розничных; пусто — розничные */
+  wholesale?: boolean;
 }
 
 /**
@@ -8189,8 +8645,10 @@ export interface BulkPriceResult {
   affected: number;
   /** Сколько пропущено: без цены, из учётной системы, чужие, удалённые или с ценой, которая ушла бы в ноль */
   skipped: number;
-  /** Цены изменённых позиций до изменения */
+  /** Розничные цены изменённых позиций до изменения */
   previous: ItemPrice[];
+  /** Оптовые цены изменённых позиций до изменения; меняли розничные — пусто */
+  previousWholesale: ItemWholesalePrices[];
 }
 
 /**
@@ -8253,6 +8711,12 @@ export interface SaveModelVariantsRequest {
      * @maxLength 64
      */
   article?: string;
+  /**
+     * Общий артикул модели. Другим цветам модели, у которых артикула ещё нет, пишется «общий-код цвета» (`LOW-CIT-BLK`), их пустым кодам размеров — «артикул-размер». Заполненные артикулы и цвета с вариантами учётной системы не меняются. Артикул своего цвета присылается в `article`
+     * @minLength 0
+     * @maxLength 40
+     */
+  modelCode?: string;
 }
 
 /**
@@ -8498,6 +8962,18 @@ export interface SizeChartColumn {
 }
 
 /**
+ * Что мерить — для подсказки «Как определить размер?»; пусто — отрасль раздела неизвестна
+ */
+export type SizeChartDtoGuide = typeof SizeChartDtoGuide[keyof typeof SizeChartDtoGuide];
+
+
+export const SizeChartDtoGuide = {
+  CLOTHING: 'CLOTHING',
+  SHOES: 'SHOES',
+  HEADWEAR: 'HEADWEAR',
+} as const;
+
+/**
  * Таблица размеров модели
  */
 export interface SizeChartDto {
@@ -8507,6 +8983,10 @@ export interface SizeChartDto {
   rows: SizeChartRow[];
   /** Код размера позиции, по которой открыта таблица, — его строку подсвечивают; пусто — у позиции нет размера */
   current?: string;
+  /** Сетка одежды — WOMEN, MEN или UNISEX: по ней экран подписывает буквы российским размером, как у клиента; пусто — «Для кого» не указано или это не одежда */
+  grid?: string;
+  /** Что мерить — для подсказки «Как определить размер?»; пусто — отрасль раздела неизвестна */
+  guide?: SizeChartDtoGuide;
 }
 
 /**
@@ -8623,28 +9103,6 @@ export const ItemWholesaleSaleMode = {
   WHOLESALE: 'WHOLESALE',
   BOTH: 'BOTH',
 } as const;
-
-/**
- * Ступень оптовой цены
- */
-export interface WholesaleTier {
-  /** С какого количества оптовых единиц действует; целое, от 1 */
-  from: number;
-  /** Цена одной оптовой единицы */
-  price: number;
-}
-
-/**
- * Вид оптовой упаковки: единица, вложение и ступени цены
- */
-export interface WholesalePack {
-  /** Единица из справочника продавца («пресс», «ящик») */
-  unitId: string;
-  /** Сколько розничных единиц в одной упаковке */
-  packQty: number;
-  /** Ступени цены за одну упаковку, по возрастанию «от» */
-  tiers: WholesaleTier[];
-}
 
 /**
  * Опт товара
@@ -8877,7 +9335,7 @@ export interface CatalogItemDto {
  * Общие поля модели, применённые к остальным её вариантам
  */
 export interface ModelSyncDto {
-  /** Скольким другим вариантам модели применена правка названия, раздела или описания */
+  /** Скольким другим вариантам модели применена правка названия, раздела, описания или первого цвета */
   variantsUpdated: number;
   /** Варианты, которыми владеет учётная система: название у них прежнее — его пишет обмен, и правка отсюда прожила бы до следующей выгрузки. Раздел и описание им применены */
   nameKept: string[];
@@ -12676,6 +13134,20 @@ export const ConfirmationDtoDraftStatus = {
   FAILED: 'FAILED',
 } as const;
 
+/**
+ * Откуда цена строки: TERM — своя цена клиента, MANUAL — договорились в этой заявке; пусто — снимок старше сведения
+ */
+export type ConfirmationLineDtoPriceSource = typeof ConfirmationLineDtoPriceSource[keyof typeof ConfirmationLineDtoPriceSource];
+
+
+export const ConfirmationLineDtoPriceSource = {
+  CATALOG: 'CATALOG',
+  SALE: 'SALE',
+  TERM: 'TERM',
+  MANUAL: 'MANUAL',
+  KIT: 'KIT',
+} as const;
+
 export interface ConfirmationLineDto {
   lineId?: string;
   name?: string;
@@ -12699,6 +13171,10 @@ export interface ConfirmationLineDto {
   lines?: number;
   /** Часть строки привезут с другого склада; пусто — всё есть на месте */
   transfer?: LineTransferNote;
+  /** Откуда цена строки: TERM — своя цена клиента, MANUAL — договорились в этой заявке; пусто — снимок старше сведения */
+  priceSource?: ConfirmationLineDtoPriceSource;
+  /** Комплект строки; пусто — сама по себе */
+  kit?: LineKit;
 }
 
 /**
@@ -13406,6 +13882,56 @@ export interface RestoreContactRequest {
 }
 
 /**
+ * Размер готового ряда
+ */
+export interface SizeRunSize {
+  /**
+     * Размер, как его видит продавец
+     * @minLength 0
+     * @maxLength 64
+     */
+  size: string;
+  /**
+     * Штук этого размера в линейке
+     * @minimum 1
+     * @maximum 999
+     */
+  qty: number;
+}
+
+/**
+ * Новый готовый размерный ряд
+ */
+export interface SaveSizeRunRequest {
+  /**
+     * Название; пробелы по краям обрезаются
+     * @minLength 0
+     * @maxLength 60
+     */
+  name: string;
+  /**
+     * Размеры по порядку, без повторов
+     * @minItems 0
+     * @maxItems 60
+     */
+  sizes: SizeRunSize[];
+}
+
+/**
+ * Готовый размерный ряд
+ */
+export interface SizeRunDto {
+  /** Идентификатор ряда */
+  id: string;
+  /** Название */
+  name: string;
+  /** Размеры по порядку */
+  sizes: SizeRunSize[];
+  /** Разделы, где ряд ставится новым товарам сам */
+  categoryIds: string[];
+}
+
+/**
  * Строки справочника, которые разложить в каталог
  */
 export interface PlaceSectionsRequest {
@@ -13428,7 +13954,7 @@ export interface ImportProblemDto {
   column?: string;
   /** Текст причины, человеческим языком */
   message: string;
-  /** Поле клетки с ошибкой (код ImportColumn); пусто — поле не определить */
+  /** Поле клетки с ошибкой: код ImportColumn или FIELD: и код характеристики раздела; пусто — поле не определить */
   field?: string;
   /** Что сейчас написано в этой клетке файла */
   value?: string;
@@ -13490,7 +14016,7 @@ export interface CreateModelRequest {
   /** Рубрика с полем «Размер» */
   categoryId: string;
   /**
-     * Артикул модели у поставщика; артикул цвета — «артикул-цвет», код размера — «артикул-цвет-размер». Пусто — без артикулов
+     * Общий артикул модели; артикул цвета — «артикул-код цвета» (61251-75-BLK), код размера — «артикул-цвет-размер». Пусто — без артикулов
      * @minLength 0
      * @maxLength 40
      */
@@ -13815,37 +14341,6 @@ export interface ImportUndoDto {
 }
 
 /**
- * Поле, клетку которого правят
- */
-export type CellFixColumn = typeof CellFixColumn[keyof typeof CellFixColumn];
-
-
-export const CellFixColumn = {
-  SKU: 'SKU',
-  NAME: 'NAME',
-  UNIT: 'UNIT',
-  PRICE: 'PRICE',
-  VAT_RATE: 'VAT_RATE',
-  STOCK_QUANTITY: 'STOCK_QUANTITY',
-  EXTERNAL_ID_1C: 'EXTERNAL_ID_1C',
-  CATEGORY: 'CATEGORY',
-  DESCRIPTION: 'DESCRIPTION',
-  BARCODE: 'BARCODE',
-  SALE_MODE: 'SALE_MODE',
-  WHOLESALE_PRICE: 'WHOLESALE_PRICE',
-  WHOLESALE_UNIT: 'WHOLESALE_UNIT',
-  WHOLESALE_PACK_QTY: 'WHOLESALE_PACK_QTY',
-  PURCHASE_PRICE: 'PURCHASE_PRICE',
-  SUPPLIER: 'SUPPLIER',
-  POUR_CONTAINERS: 'POUR_CONTAINERS',
-  POUR_LOSS_PCT: 'POUR_LOSS_PCT',
-  TARE_NAME: 'TARE_NAME',
-  TARE_DEPOSIT: 'TARE_DEPOSIT',
-  TARE_RETURN_DAYS: 'TARE_RETURN_DAYS',
-  TARE_PRICE: 'TARE_PRICE',
-} as const;
-
-/**
  * Исправление клетки файла: строка, поле и новое значение
  */
 export interface CellFix {
@@ -13853,8 +14348,12 @@ export interface CellFix {
   rowNumber: number;
   /** Лист шаблона по структуре; пусто — лист с товарами */
   sheet?: string;
-  /** Поле, клетку которого правят */
-  column: CellFixColumn;
+  /**
+     * Поле, клетку которого правят, — ImportProblemDto.field как есть: код ImportColumn или FIELD: и код характеристики раздела
+     * @minLength 0
+     * @maxLength 200
+     */
+  column: string;
   /**
      * Новое значение клетки
      * @minLength 0
@@ -14106,6 +14605,8 @@ export interface ImportResultDto {
   skippedBarcodes: SkippedBarcodeDto[];
   /** Колонка закупочной цены пропущена: нет права «Закупочные цены» на запись */
   costIgnored: boolean;
+  /** У скольких товаров остаток больше, чем в файле: часть отложена под заказы или лежит на других складах */
+  stockKept: number;
 }
 
 /**
@@ -15130,6 +15631,45 @@ export interface BalancesPageDto {
   levels: BalancesPageDtoLevels;
 }
 
+/**
+ * Упаковка товара
+ */
+export interface ItemArrivalPack {
+  name: string;
+  /** Сколько единиц товара внутри */
+  qty: number;
+}
+
+/**
+ * Размер в линейке
+ */
+export interface ItemArrivalLineSize {
+  itemId: string;
+  label: string;
+  /** Штук этого размера в одной линейке */
+  lineQty: number;
+}
+
+/**
+ * Линейка: размеры одного цвета
+ */
+export interface ItemArrivalLine {
+  /** Одна у всех размеров цвета */
+  key: string;
+  sizes: ItemArrivalLineSize[];
+}
+
+/**
+ * В чём приходит товар
+ */
+export interface ItemArrivalDto {
+  itemId: string;
+  /** Упаковки: основная и другие; линейки здесь нет */
+  packs: ItemArrivalPack[];
+  /** Линейка цвета; пусто — товар идёт не размерным рядом */
+  line?: ItemArrivalLine;
+}
+
 export type StockRequestSummaryDtoStatus = typeof StockRequestSummaryDtoStatus[keyof typeof StockRequestSummaryDtoStatus];
 
 
@@ -16027,6 +16567,8 @@ export interface CardLineDto {
   piecePrice: number;
   /** Сколько полных линеек можно заказать (по самому скудному размеру); пусто — остаток не ведётся */
   availableLines?: number;
+  /** Те же размеры буквами, если продавец завёл ряд и цифрами, и буквами; в штуки не входят */
+  letters?: string[];
 }
 
 /**
@@ -16053,6 +16595,40 @@ export const ShowcaseCardDtoSizeGuide = {
   SHOES: 'SHOES',
   HEADWEAR: 'HEADWEAR',
 } as const;
+
+/**
+ * Объём розлива и тара под него
+ */
+export interface ShowcasePourVolume {
+  /** Тара — товар каталога */
+  containerId: string;
+  /** Название тары */
+  containerName: string;
+  /** Объём */
+  volume: number;
+  /** Цена товара за этот объём, без тары */
+  price: number;
+  /** Цена тары */
+  containerPrice: number;
+  /** Тара закончилась — налить можно только в свою */
+  containerSoldOut: boolean;
+}
+
+/**
+ * Розлив товара в карточке
+ */
+export interface ShowcasePourDto {
+  /** Объёмы от меньшего к большему */
+  volumes: ShowcasePourVolume[];
+  /** Наливаем в тару клиента — только при самовывозе */
+  ownTare: boolean;
+  /** Клиент может вписать другой объём */
+  otherVolume: boolean;
+  /** Наименьший «другой» объём */
+  minVolume: number;
+  /** Шаг «другого» объёма */
+  volumeStep: number;
+}
 
 /**
  * Карточка позиции в кабинете клиента
@@ -16122,6 +16698,10 @@ export interface ShowcaseCardDto {
   sizeChart?: SizeChartDto;
   /** Сетка размеров одежды по полю «Для кого»: WOMEN, MEN или UNISEX — по ней буквенный размер переводится в RUS/INT/EUR; пусто — не одежда или не задано */
   sizeGrid?: string;
+  /** Цена штуки этого клиента от количества; пусто — одна цена */
+  priceSteps?: Tier[];
+  /** Розлив: объёмы, цены и тара; пусто — товар не разливают или в розницу не продают */
+  pour?: ShowcasePourDto;
 }
 
 /**
@@ -16506,6 +17086,17 @@ export interface NotificationDto {
 }
 
 /**
+ * Клиент, которому товар продаётся не по обычной цене, и его условие
+ */
+export interface ItemCustomerTermDto {
+  customerId: string;
+  customerName?: string;
+  customerPhone?: string;
+  /** Условие на товар; у клиента без него — действующая скидка на раздел или весь каталог */
+  term: CustomerPriceTermDto;
+}
+
+/**
  * Сколько клиентов закреплено за сотрудником — колонка «Клиентов» в списке сотрудников
  */
 export interface ManagerCustomersDto {
@@ -16775,7 +17366,36 @@ export const DraftItemPriceDtoSource = {
   SALE: 'SALE',
   TERM: 'TERM',
   MANUAL: 'MANUAL',
+  KIT: 'KIT',
 } as const;
+
+/**
+ * Цена от количества
+ */
+export interface DraftPriceStep {
+  /** От скольких */
+  from: number;
+  /** Цена */
+  price: number;
+  /** Обычная цена, если она другая */
+  usual?: number;
+  /** Цена — по условию клиента */
+  yours: boolean;
+}
+
+/**
+ * Упаковка товара и почём она этому клиенту
+ */
+export interface DraftPackPrices {
+  /** Единица опта */
+  unitId: string;
+  /** Название единицы — как в строке заявки */
+  unit?: string;
+  /** Сколько розничных единиц внутри */
+  packQty: number;
+  /** Цены по возрастанию «от» */
+  steps: DraftPriceStep[];
+}
 
 /**
  * Цена товара для клиента заявки
@@ -16789,6 +17409,12 @@ export interface DraftItemPriceDto {
   source: DraftItemPriceDtoSource;
   /** Обычная цена каталога; пусто — в каталоге цены нет */
   catalogPrice?: number;
+  /** Оптовая цена штуки — первая ступень основной упаковки; пусто — оптом не продаётся */
+  wholesalePrice?: number;
+  /** Цена штуки для этого клиента от количества; пусто — одна цена */
+  steps: DraftPriceStep[];
+  /** Цены упаковок для этого клиента; пусто — оптом не продаётся */
+  packs: DraftPackPrices[];
 }
 
 /**
@@ -16944,6 +17570,47 @@ export interface SameBinCustomerDto {
   customerId: string;
   phone: string;
   name?: string;
+}
+
+/**
+ * Как продаётся товар — для своих цен клиента
+ */
+export interface ItemPriceWaysDto {
+  itemId: string;
+  ways: PriceWayDto[];
+}
+
+/**
+ * Что сделали
+ */
+export type CustomerPriceTermChangeDtoAction = typeof CustomerPriceTermChangeDtoAction[keyof typeof CustomerPriceTermChangeDtoAction];
+
+
+export const CustomerPriceTermChangeDtoAction = {
+  CREATED: 'CREATED',
+  UPDATED: 'UPDATED',
+  DELETED: 'DELETED',
+} as const;
+
+/**
+ * Правка условия клиента: каким оно стало
+ */
+export interface CustomerPriceTermChangeDto {
+  at: string;
+  /** Кто правил; пусто — неизвестно */
+  by?: string;
+  /** Что сделали */
+  action: CustomerPriceTermChangeDtoAction;
+  price?: number;
+  discountPercent?: number;
+  validFrom?: string;
+  validUntil?: string;
+  paused: boolean;
+  comment?: string;
+  /** Цена штуки от количества; пусто — одна цена */
+  steps?: WholesaleTier[];
+  /** Свои цены упаковок, линеек, кег; вид опта — единица и вложение вместе */
+  packs?: WholesalePack[];
 }
 
 /**
@@ -17119,6 +17786,8 @@ export interface CatalogItemRowDto {
   description?: string;
   /** С какого возраста продаётся: значок «21+» на фото; пусто — без ограничения */
   ageLimit?: number;
+  /** Сколько единиц товара в оптовой единице `wholesaleUnitId` — для «доступно оптом N коробок» (SALES.md §14); пусто — опта нет */
+  wholesalePackQty?: number;
 }
 
 /**
@@ -17135,6 +17804,33 @@ export interface PageResponseCatalogItemRowDto {
   items?: CatalogItemRowDto[];
   /** Есть записи сверх totalElements: число посчитано не до конца. Пусто — число точное */
   hasMore?: boolean;
+}
+
+/**
+ * Признак наличия; пусто — продавец скрыл наличие
+ */
+export type ClientStockDtoStock = typeof ClientStockDtoStock[keyof typeof ClientStockDtoStock];
+
+
+export const ClientStockDtoStock = {
+  IN_STOCK: 'IN_STOCK',
+  FROM_OTHER_WAREHOUSE: 'FROM_OTHER_WAREHOUSE',
+  UNKNOWN: 'UNKNOWN',
+  OUT_OF_STOCK: 'OUT_OF_STOCK',
+} as const;
+
+/**
+ * Наличие товара глазами клиента
+ */
+export interface ClientStockDto {
+  /** Признак наличия; пусто — продавец скрыл наличие */
+  stock?: ClientStockDtoStock;
+  /** Свободно без обещанного незакрытым заявкам, в единицах `unit`; пусто — числа клиент не видит */
+  available?: number;
+  /** Единица числа: у товара «только опт» — оптовая */
+  unit: string;
+  /** Одежда только оптом: `available` — полные линейки, здесь — штук в одной; пусто — не линейки */
+  linePieces?: number;
 }
 
 /**
@@ -17232,6 +17928,8 @@ export interface CatalogBoardSummary {
   wholesale: number;
   /** Продаются в розницу (розница или «оба»): число вкладки «В розницу» */
   retail: number;
+  /** Продаются и оптом, и в розницу: число фильтра «Оптом и в розницу» (SALES.md §14) */
+  bothWays: number;
 }
 
 /**
@@ -17248,7 +17946,7 @@ export interface SaleModeImpact {
   retailNoPrice: number;
   /** Начнут продаваться оптом и опт заполнен (упаковка и цена) */
   wholesaleReady: number;
-  /** Начнут продаваться оптом без упаковки и оптовой цены — пойдут поштучно по нынешней цене */
+  /** Нет упаковки и оптовой цены: при «только оптом» клиент их не увидит, при «оба» останутся только в розницу */
   wholesaleIncomplete: number;
 }
 
@@ -19112,6 +19810,7 @@ export const ListSections200Item = {
   PURCHASE_PRICES: 'PURCHASE_PRICES',
   ALL_CONVERSATIONS: 'ALL_CONVERSATIONS',
   CREDIT_APPROVAL: 'CREDIT_APPROVAL',
+  ORDER_PRICES: 'ORDER_PRICES',
 } as const;
 
 export type ListPlatformReferralsParams = {
@@ -19266,6 +19965,10 @@ export const ListBalancesPresence = {
   IN_STOCK: 'IN_STOCK',
   OUT_OF_STOCK: 'OUT_OF_STOCK',
 } as const;
+
+export type ListItemArrivalsParams = {
+itemIds: string[];
+};
 
 export type GetStockRequestQueueParams = {
 status?: GetStockRequestQueueStatus;
@@ -19631,6 +20334,14 @@ lat: number;
 lng: number;
 };
 
+export type GetItemCustomerTermsParams = {
+/**
+ * @minItems 0
+ * @maxItems 200
+ */
+itemIds: string[];
+};
+
 export type GetFileParams = {
 /**
  * Ширина копии снимка, 64…2560: отдаётся самая узкая WebP-копия (320, 800, 1600) не уже запрошенной, нет такой — оригинал. Плитке витрины хватает 480, строке — 160
@@ -19782,6 +20493,14 @@ money?: boolean;
  * Excel вместо PDF
  */
 excel?: boolean;
+};
+
+export type GetItemPriceWaysParams = {
+/**
+ * @minItems 1
+ * @maxItems 200
+ */
+itemIds: string[];
 };
 
 export type GetMessengerContactsParams = {
@@ -19937,6 +20656,10 @@ bySection?: boolean;
  * Вкладка «Оптом» (`WHOLESALE`) или «В розницу» (`RETAIL`): только позиции, которые продаются этим способом — свой режим позиции, без него режим магазина. Пусто или `BOTH` — все
  */
 channel?: GetCatalogBoardChannel;
+/**
+ * Фильтр «Оптом и в розницу» (SALES.md §14): только позиции, которые продаются обоими способами
+ */
+bothWays?: boolean;
 page?: number;
 size?: number;
 };
@@ -39887,6 +40610,497 @@ export const useClearDraftLineTransfer = <TError = ErrorResponse,
       return useMutation(getClearDraftLineTransferMutationOptions(options), queryClient);
     }
 
+export type updateDraftKitResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type updateDraftKitResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateDraftKitResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updateDraftKitResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateDraftKitResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type updateDraftKitResponseSuccess = (updateDraftKitResponse200) & {
+  headers: Headers;
+};
+export type updateDraftKitResponseError = (updateDraftKitResponse400 | updateDraftKitResponse403 | updateDraftKitResponse404 | updateDraftKitResponse500) & {
+  headers: Headers;
+};
+
+export type updateDraftKitResponse = (updateDraftKitResponseSuccess | updateDraftKitResponseError)
+
+export const getUpdateDraftKitUrl = (id: string,
+    kitId: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/kits/${kitId}`
+}
+
+/**
+ * Строки, которых нет в `lineIds`, выходят из комплекта с прежней ценой. Этим же вызовом называют цену, когда состав поменяли (`KIT_PRICE_OUTDATED`).
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Поменять количество в строке комплекта — в `sendBlockers` `KIT_PRICE_OUTDATED`; вызвать метод — блокировки нет.
+ * 2. Негативный 404: чужой `kitId`.
+ * @summary Изменить состав, название или цену комплекта
+ */
+export const updateDraftKit = async (id: string,
+    kitId: string,
+    saveDraftKitRequest: SaveDraftKitRequest, options?: Parameters<typeof apiRequest>[1]): Promise<updateDraftKitResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<updateDraftKitResponse>(getUpdateDraftKitUrl(id,kitId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveDraftKitRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateDraftKitMutationKey = () => ['updateDraftKit'] as const;
+
+export const getUpdateDraftKitMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDraftKit>>, TError,UpdateDraftKitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateDraftKit>>, TError,UpdateDraftKitMutationVariables, TContext> => {
+
+const mutationKey = getUpdateDraftKitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateDraftKit>>, UpdateDraftKitMutationVariables> = (props) => {
+          const {id,kitId,data} = props ?? {};
+
+          return  updateDraftKit(id,kitId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateDraftKitMutationResult = NonNullable<Awaited<ReturnType<typeof updateDraftKit>>>
+    export type UpdateDraftKitMutationBody = SaveDraftKitRequest
+    export type UpdateDraftKitMutationError = ErrorResponse
+    export type UpdateDraftKitMutationVariables = {id: string;kitId: string;data: SaveDraftKitRequest}
+
+    /**
+ * @summary Изменить состав, название или цену комплекта
+ */
+export const useUpdateDraftKit = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateDraftKit>>, TError,UpdateDraftKitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateDraftKit>>,
+        TError,
+        UpdateDraftKitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateDraftKitMutationOptions(options), queryClient);
+    }
+
+export type dropDraftKitResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type dropDraftKitResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type dropDraftKitResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type dropDraftKitResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type dropDraftKitResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type dropDraftKitResponseSuccess = (dropDraftKitResponse200) & {
+  headers: Headers;
+};
+export type dropDraftKitResponseError = (dropDraftKitResponse400 | dropDraftKitResponse403 | dropDraftKitResponse404 | dropDraftKitResponse500) & {
+  headers: Headers;
+};
+
+export type dropDraftKitResponse = (dropDraftKitResponseSuccess | dropDraftKitResponseError)
+
+export const getDropDraftKitUrl = (id: string,
+    kitId: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/kits/${kitId}`
+}
+
+/**
+ * У строк снова цены, что были до комплекта.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Комплект из двух строк по 1000 за 1500 — после вызова `kits` пуст, сумма 2000.
+ * 2. Негативный 404: чужой `kitId`.
+ * @summary Разъединить комплект
+ */
+export const dropDraftKit = async (id: string,
+    kitId: string, options?: Parameters<typeof apiRequest>[1]): Promise<dropDraftKitResponse> => {
+
+  return apiRequest<dropDraftKitResponse>(getDropDraftKitUrl(id,kitId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDropDraftKitMutationKey = () => ['dropDraftKit'] as const;
+
+export const getDropDraftKitMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dropDraftKit>>, TError,DropDraftKitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof dropDraftKit>>, TError,DropDraftKitMutationVariables, TContext> => {
+
+const mutationKey = getDropDraftKitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof dropDraftKit>>, DropDraftKitMutationVariables> = (props) => {
+          const {id,kitId} = props ?? {};
+
+          return  dropDraftKit(id,kitId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DropDraftKitMutationResult = NonNullable<Awaited<ReturnType<typeof dropDraftKit>>>
+
+    export type DropDraftKitMutationError = ErrorResponse
+    export type DropDraftKitMutationVariables = {id: string;kitId: string}
+
+    /**
+ * @summary Разъединить комплект
+ */
+export const useDropDraftKit = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dropDraftKit>>, TError,DropDraftKitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof dropDraftKit>>,
+        TError,
+        DropDraftKitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDropDraftKitMutationOptions(options), queryClient);
+    }
+
+export type agreeDraftTotalResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type agreeDraftTotalResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type agreeDraftTotalResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type agreeDraftTotalResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type agreeDraftTotalResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type agreeDraftTotalResponseSuccess = (agreeDraftTotalResponse200) & {
+  headers: Headers;
+};
+export type agreeDraftTotalResponseError = (agreeDraftTotalResponse400 | agreeDraftTotalResponse403 | agreeDraftTotalResponse404 | agreeDraftTotalResponse500) & {
+  headers: Headers;
+};
+
+export type agreeDraftTotalResponse = (agreeDraftTotalResponseSuccess | agreeDraftTotalResponseError)
+
+export const getAgreeDraftTotalUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/agreed-total`
+}
+
+/**
+ * Одна сумма за все товары заявки, скидка — разница с их суммой. Доставка и залог не входят. Скидка за объём или на первую заявку при этом не действует и вернётся, если договорённость убрать. Поменяли состав — в `sendBlockers` `AGREED_TOTAL_OUTDATED`, пока сумму не назовут снова.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Заявка на 1000, `total: 900` — `discount.kind: AGREED`, `payableTotal` 900.
+ * 2. Негативный 400: сумма не меньше суммы товаров или не у всех строк есть цена.
+ * 3. Негативный 403: сотрудник без права «Менять цену в заявке».
+ * @summary Договориться об итоге
+ */
+export const agreeDraftTotal = async (id: string,
+    agreeTotalRequest: AgreeTotalRequest, options?: Parameters<typeof apiRequest>[1]): Promise<agreeDraftTotalResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<agreeDraftTotalResponse>(getAgreeDraftTotalUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(agreeTotalRequest)
+  }
+);}
+
+
+
+
+
+export const getAgreeDraftTotalMutationKey = () => ['agreeDraftTotal'] as const;
+
+export const getAgreeDraftTotalMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof agreeDraftTotal>>, TError,AgreeDraftTotalMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof agreeDraftTotal>>, TError,AgreeDraftTotalMutationVariables, TContext> => {
+
+const mutationKey = getAgreeDraftTotalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof agreeDraftTotal>>, AgreeDraftTotalMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  agreeDraftTotal(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AgreeDraftTotalMutationResult = NonNullable<Awaited<ReturnType<typeof agreeDraftTotal>>>
+    export type AgreeDraftTotalMutationBody = AgreeTotalRequest
+    export type AgreeDraftTotalMutationError = ErrorResponse
+    export type AgreeDraftTotalMutationVariables = {id: string;data: AgreeTotalRequest}
+
+    /**
+ * @summary Договориться об итоге
+ */
+export const useAgreeDraftTotal = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof agreeDraftTotal>>, TError,AgreeDraftTotalMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof agreeDraftTotal>>,
+        TError,
+        AgreeDraftTotalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAgreeDraftTotalMutationOptions(options), queryClient);
+    }
+
+export type dropDraftTotalResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type dropDraftTotalResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type dropDraftTotalResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type dropDraftTotalResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type dropDraftTotalResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type dropDraftTotalResponseSuccess = (dropDraftTotalResponse200) & {
+  headers: Headers;
+};
+export type dropDraftTotalResponseError = (dropDraftTotalResponse400 | dropDraftTotalResponse403 | dropDraftTotalResponse404 | dropDraftTotalResponse500) & {
+  headers: Headers;
+};
+
+export type dropDraftTotalResponse = (dropDraftTotalResponseSuccess | dropDraftTotalResponseError)
+
+export const getDropDraftTotalUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/agreed-total`
+}
+
+/**
+ * Снова действуют цены строк и прежняя скидка заявки.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Заявка с договорённым итогом — `discount` пуст или прежний, сумма обычная.
+ * 2. Негативный 404: случайный идентификатор в пути.
+ * @summary Убрать договорённый итог
+ */
+export const dropDraftTotal = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<dropDraftTotalResponse> => {
+
+  return apiRequest<dropDraftTotalResponse>(getDropDraftTotalUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDropDraftTotalMutationKey = () => ['dropDraftTotal'] as const;
+
+export const getDropDraftTotalMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dropDraftTotal>>, TError,DropDraftTotalMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof dropDraftTotal>>, TError,DropDraftTotalMutationVariables, TContext> => {
+
+const mutationKey = getDropDraftTotalMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof dropDraftTotal>>, DropDraftTotalMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  dropDraftTotal(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DropDraftTotalMutationResult = NonNullable<Awaited<ReturnType<typeof dropDraftTotal>>>
+
+    export type DropDraftTotalMutationError = ErrorResponse
+    export type DropDraftTotalMutationVariables = {id: string}
+
+    /**
+ * @summary Убрать договорённый итог
+ */
+export const useDropDraftTotal = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof dropDraftTotal>>, TError,DropDraftTotalMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof dropDraftTotal>>,
+        TError,
+        DropDraftTotalMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDropDraftTotalMutationOptions(options), queryClient);
+    }
+
 export type updatePickupPointResponse200 = {
   data: PickupPointDto
   status: 200
@@ -42233,6 +43447,130 @@ export const useDeleteCustomerPriceTerm = <TError = ErrorResponse,
       return useMutation(getDeleteCustomerPriceTermMutationOptions(options), queryClient);
     }
 
+export type saveCustomerItemPricesResponse200 = {
+  data: CustomerPriceTermDto[]
+  status: 200
+}
+
+export type saveCustomerItemPricesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type saveCustomerItemPricesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type saveCustomerItemPricesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type saveCustomerItemPricesResponseSuccess = (saveCustomerItemPricesResponse200) & {
+  headers: Headers;
+};
+export type saveCustomerItemPricesResponseError = (saveCustomerItemPricesResponse400 | saveCustomerItemPricesResponse404 | saveCustomerItemPricesResponse500) & {
+  headers: Headers;
+};
+
+export type saveCustomerItemPricesResponse = (saveCustomerItemPricesResponseSuccess | saveCustomerItemPricesResponseError)
+
+export const getSaveCustomerItemPricesUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/item-prices`
+}
+
+/**
+ * Срок и комментарий общие. У товара уже есть условие — оно заменяется новой ценой и снимается с паузы. Сохраняются либо все, либо ни одной.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Прислать два товара с ценами — оба в ответе.
+ * 2. Негативный 404: один из товаров чужой — не сохранён ни один.
+ * @summary Свои цены сразу на несколько товаров
+ */
+export const saveCustomerItemPrices = async (customerId: string,
+    saveCustomerItemPricesRequest: SaveCustomerItemPricesRequest, options?: Parameters<typeof apiRequest>[1]): Promise<saveCustomerItemPricesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<saveCustomerItemPricesResponse>(getSaveCustomerItemPricesUrl(customerId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveCustomerItemPricesRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveCustomerItemPricesMutationKey = () => ['saveCustomerItemPrices'] as const;
+
+export const getSaveCustomerItemPricesMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCustomerItemPrices>>, TError,SaveCustomerItemPricesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCustomerItemPrices>>, TError,SaveCustomerItemPricesMutationVariables, TContext> => {
+
+const mutationKey = getSaveCustomerItemPricesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCustomerItemPrices>>, SaveCustomerItemPricesMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  saveCustomerItemPrices(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCustomerItemPricesMutationResult = NonNullable<Awaited<ReturnType<typeof saveCustomerItemPrices>>>
+    export type SaveCustomerItemPricesMutationBody = SaveCustomerItemPricesRequest
+    export type SaveCustomerItemPricesMutationError = ErrorResponse
+    export type SaveCustomerItemPricesMutationVariables = {customerId: string;data: SaveCustomerItemPricesRequest}
+
+    /**
+ * @summary Свои цены сразу на несколько товаров
+ */
+export const useSaveCustomerItemPrices = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCustomerItemPrices>>, TError,SaveCustomerItemPricesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCustomerItemPrices>>,
+        TError,
+        SaveCustomerItemPricesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCustomerItemPricesMutationOptions(options), queryClient);
+    }
+
 export type getDebtPlanResponse200 = {
   data: DebtPlanDto
   status: 200
@@ -43098,6 +44436,130 @@ export const useReopenCustomerTask = <TError = ErrorResponse,
       return useMutation(getReopenCustomerTaskMutationOptions(options), queryClient);
     }
 
+export type setSectionSizeRunResponse204 = {
+  data: void
+  status: 204
+}
+
+export type setSectionSizeRunResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setSectionSizeRunResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setSectionSizeRunResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setSectionSizeRunResponseSuccess = (setSectionSizeRunResponse204) & {
+  headers: Headers;
+};
+export type setSectionSizeRunResponseError = (setSectionSizeRunResponse400 | setSectionSizeRunResponse404 | setSectionSizeRunResponse500) & {
+  headers: Headers;
+};
+
+export type setSectionSizeRunResponse = (setSectionSizeRunResponseSuccess | setSectionSizeRunResponseError)
+
+export const getSetSectionSizeRunUrl = (categoryId: string,) => {
+
+
+
+
+  return `/api/catalog/size-runs/sections/${categoryId}`
+}
+
+/**
+ * Новые товары раздела получают ряд сами; заведённые не меняются. Пустой `runId` — не подставлять.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Администратором отправить `{"runId":"…"}` — 204, раздел появится в `categoryIds` ряда.
+ * 2. Негативный 404: случайный раздел или ряд.
+ * @summary Ряд новых товаров раздела
+ */
+export const setSectionSizeRun = async (categoryId: string,
+    setSectionSizeRunRequest: SetSectionSizeRunRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setSectionSizeRunResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setSectionSizeRunResponse>(getSetSectionSizeRunUrl(categoryId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setSectionSizeRunRequest)
+  }
+);}
+
+
+
+
+
+export const getSetSectionSizeRunMutationKey = () => ['setSectionSizeRun'] as const;
+
+export const getSetSectionSizeRunMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSectionSizeRun>>, TError,SetSectionSizeRunMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setSectionSizeRun>>, TError,SetSectionSizeRunMutationVariables, TContext> => {
+
+const mutationKey = getSetSectionSizeRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setSectionSizeRun>>, SetSectionSizeRunMutationVariables> = (props) => {
+          const {categoryId,data} = props ?? {};
+
+          return  setSectionSizeRun(categoryId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetSectionSizeRunMutationResult = NonNullable<Awaited<ReturnType<typeof setSectionSizeRun>>>
+    export type SetSectionSizeRunMutationBody = SetSectionSizeRunRequest
+    export type SetSectionSizeRunMutationError = ErrorResponse
+    export type SetSectionSizeRunMutationVariables = {categoryId: string;data: SetSectionSizeRunRequest}
+
+    /**
+ * @summary Ряд новых товаров раздела
+ */
+export const useSetSectionSizeRun = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setSectionSizeRun>>, TError,SetSectionSizeRunMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setSectionSizeRun>>,
+        TError,
+        SetSectionSizeRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetSectionSizeRunMutationOptions(options), queryClient);
+    }
+
 export type getCatalogSettingsResponse200 = {
   data: CatalogSettingsDto
   status: 200
@@ -43498,6 +44960,141 @@ export const useUpdateSaleMode = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getUpdateSaleModeMutationOptions(options), queryClient);
+    }
+
+export type updateAgeGoodsResponse200 = {
+  data: CatalogSettingsDto
+  status: 200
+}
+
+export type updateAgeGoodsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type updateAgeGoodsResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type updateAgeGoodsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type updateAgeGoodsResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type updateAgeGoodsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type updateAgeGoodsResponseSuccess = (updateAgeGoodsResponse200) & {
+  headers: Headers;
+};
+export type updateAgeGoodsResponseError = (updateAgeGoodsResponse400 | updateAgeGoodsResponse403 | updateAgeGoodsResponse404 | updateAgeGoodsResponse409 | updateAgeGoodsResponse500) & {
+  headers: Headers;
+};
+
+export type updateAgeGoodsResponse = (updateAgeGoodsResponseSuccess | updateAgeGoodsResponseError)
+
+export const getUpdateAgeGoodsUrl = () => {
+
+
+
+
+  return `/api/catalog/settings/age-goods`
+}
+
+/**
+ * Включено — карточка товара и разделы спрашивают возраст покупателя. Выключить нельзя, пока ограничение стоит у товара или раздела: сколько их — в `ageItems` и `ageCategories`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Администратором (`77010000101`) отправить `{"ageGoods":true}` — 200, `ageGoods: true`.
+ * 2. Поставить товару 21+ и отправить `{"ageGoods":false}` — 409 с числом товаров и разделов.
+ * 3. Негативный 400: пустое тело `{}`.
+ * 4. Негативный 403: менеджер (`77010000102`).
+ * @summary Продаёт ли магазин товары 18+ или 21+
+ */
+export const updateAgeGoods = async (saveAgeGoodsRequest: SaveAgeGoodsRequest, options?: Parameters<typeof apiRequest>[1]): Promise<updateAgeGoodsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<updateAgeGoodsResponse>(getUpdateAgeGoodsUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveAgeGoodsRequest)
+  }
+);}
+
+
+
+
+
+export const getUpdateAgeGoodsMutationKey = () => ['updateAgeGoods'] as const;
+
+export const getUpdateAgeGoodsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgeGoods>>, TError,UpdateAgeGoodsMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof updateAgeGoods>>, TError,UpdateAgeGoodsMutationVariables, TContext> => {
+
+const mutationKey = getUpdateAgeGoodsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof updateAgeGoods>>, UpdateAgeGoodsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  updateAgeGoods(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UpdateAgeGoodsMutationResult = NonNullable<Awaited<ReturnType<typeof updateAgeGoods>>>
+    export type UpdateAgeGoodsMutationBody = SaveAgeGoodsRequest
+    export type UpdateAgeGoodsMutationError = ErrorResponse
+    export type UpdateAgeGoodsMutationVariables = {data: SaveAgeGoodsRequest}
+
+    /**
+ * @summary Продаёт ли магазин товары 18+ или 21+
+ */
+export const useUpdateAgeGoods = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof updateAgeGoods>>, TError,UpdateAgeGoodsMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof updateAgeGoods>>,
+        TError,
+        UpdateAgeGoodsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUpdateAgeGoodsMutationOptions(options), queryClient);
     }
 
 export type updateSellerUnitResponse200 = {
@@ -44611,6 +46208,134 @@ export const useSetCatalogPrices = <TError = ErrorResponse | BulkItemsResult,
       return useMutation(getSetCatalogPricesMutationOptions(options), queryClient);
     }
 
+export type setCatalogWholesalePricesResponse200 = {
+  data: BulkItemsResult
+  status: 200
+}
+
+export type setCatalogWholesalePricesResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setCatalogWholesalePricesResponse403 = {
+  data: BulkItemsResult
+  status: 403
+}
+
+export type setCatalogWholesalePricesResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setCatalogWholesalePricesResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setCatalogWholesalePricesResponseSuccess = (setCatalogWholesalePricesResponse200) & {
+  headers: Headers;
+};
+export type setCatalogWholesalePricesResponseError = (setCatalogWholesalePricesResponse400 | setCatalogWholesalePricesResponse403 | setCatalogWholesalePricesResponse404 | setCatalogWholesalePricesResponse500) & {
+  headers: Headers;
+};
+
+export type setCatalogWholesalePricesResponse = (setCatalogWholesalePricesResponseSuccess | setCatalogWholesalePricesResponseError)
+
+export const getSetCatalogWholesalePricesUrl = () => {
+
+
+
+
+  return `/api/catalog/prices/wholesale`
+}
+
+/**
+ * Отмена массового изменения опта. Позиции из учётной системы, чужие, удалённые, уже с этими ценами и те, у которых с тех пор другие ступени или упаковки, пропускаются.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Прислать `prices` из `previousWholesale` ответа `PUT /api/catalog/prices/bulk` — оптовые цены вернутся.
+ * 2. Повторить — `affected=0`.
+ * @summary Вернуть оптовые цены нескольким позициям
+ */
+export const setCatalogWholesalePrices = async (setWholesalePricesRequest: SetWholesalePricesRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setCatalogWholesalePricesResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setCatalogWholesalePricesResponse>(getSetCatalogWholesalePricesUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setWholesalePricesRequest)
+  }
+);}
+
+
+
+
+
+export const getSetCatalogWholesalePricesMutationKey = () => ['setCatalogWholesalePrices'] as const;
+
+export const getSetCatalogWholesalePricesMutationOptions = <TError = ErrorResponse | BulkItemsResult,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCatalogWholesalePrices>>, TError,SetCatalogWholesalePricesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCatalogWholesalePrices>>, TError,SetCatalogWholesalePricesMutationVariables, TContext> => {
+
+const mutationKey = getSetCatalogWholesalePricesMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCatalogWholesalePrices>>, SetCatalogWholesalePricesMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setCatalogWholesalePrices(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCatalogWholesalePricesMutationResult = NonNullable<Awaited<ReturnType<typeof setCatalogWholesalePrices>>>
+    export type SetCatalogWholesalePricesMutationBody = SetWholesalePricesRequest
+    export type SetCatalogWholesalePricesMutationError = ErrorResponse | BulkItemsResult
+    export type SetCatalogWholesalePricesMutationVariables = {data: SetWholesalePricesRequest}
+
+    /**
+ * @summary Вернуть оптовые цены нескольким позициям
+ */
+export const useSetCatalogWholesalePrices = <TError = ErrorResponse | BulkItemsResult,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCatalogWholesalePrices>>, TError,SetCatalogWholesalePricesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCatalogWholesalePrices>>,
+        TError,
+        SetCatalogWholesalePricesMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCatalogWholesalePricesMutationOptions(options), queryClient);
+    }
+
 export type changeCatalogPricesResponse200 = {
   data: BulkPriceResult
   status: 200
@@ -44654,14 +46379,15 @@ export const getChangeCatalogPricesUrl = () => {
 }
 
 /**
- * Шаг в процентах или в единицах валюты продавца; результат округляется до целой её единицы и, если попросили, до цены на …90 в сторону изменения (кроме цен ниже 100). Позиции без цены, из учётной системы, чужие и удалённые, а также те, чья цена ушла бы в ноль, пропускаются и считаются в `skipped`. В ответе — прежние цены изменённых позиций: ими изменение отменяется (`PUT /api/catalog/prices`).
+ * Шаг в процентах или в единицах валюты продавца; результат округляется до целой её единицы и, если попросили, до цены на …90 в сторону изменения (кроме цен ниже 100). Позиции без цены, из учётной системы, чужие и удалённые, а также те, чья цена ушла бы в ноль, пропускаются и считаются в `skipped`. В ответе — прежние цены изменённых позиций: ими изменение отменяется (`PUT /api/catalog/prices`). С `wholesale: true` меняются оптовые цены: `UP` и `DOWN` — у всех ступеней «от N» и всех видов упаковки, `SET` — первая ступень основной упаковки; отмена — `previousWholesale` в `PUT /api/catalog/prices/wholesale`. Товар без опта пропускается.
  *
  * **Как проверить вручную**
  *
  * 1. Позиции по 29 990 и 31 990 (знак валюты продавца), `UP`, `PERCENT`, `10`, `roundTo990: true` — станут 32 990 и 35 190, `affected=2`.
  * 2. Позиция без цены в том же запросе — `skipped=1`.
- * 3. Негативный: под наблюдателем — 403.
- * @summary Поднять или снизить цену нескольких позиций
+ * 3. Опт «от 1 — 8 000, от 10 — 7 500», `wholesale: true`, `DOWN`, `PERCENT`, `10` — станет 7 200 и 6 750, розничная цена прежняя.
+ * 4. Негативный: под наблюдателем — 403.
+ * @summary Поднять, снизить или установить цену нескольких позиций
  */
 export const changeCatalogPrices = async (bulkPriceRequest: BulkPriceRequest, options?: Parameters<typeof apiRequest>[1]): Promise<changeCatalogPricesResponse> => {
 
@@ -44727,7 +46453,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type ChangeCatalogPricesMutationVariables = {data: BulkPriceRequest}
 
     /**
- * @summary Поднять или снизить цену нескольких позиций
+ * @summary Поднять, снизить или установить цену нескольких позиций
  */
 export const useChangeCatalogPrices = <TError = ErrorResponse | BulkPriceResult,
     TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeCatalogPrices>>, TError,ChangeCatalogPricesMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
@@ -74915,6 +76641,135 @@ export const useSubstituteDraftLine = <TError = ErrorResponse,
       return useMutation(getSubstituteDraftLineMutationOptions(options), queryClient);
     }
 
+export type createDraftKitResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type createDraftKitResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createDraftKitResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type createDraftKitResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createDraftKitResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type createDraftKitResponseSuccess = (createDraftKitResponse200) & {
+  headers: Headers;
+};
+export type createDraftKitResponseError = (createDraftKitResponse400 | createDraftKitResponse403 | createDraftKitResponse404 | createDraftKitResponse500) & {
+  headers: Headers;
+};
+
+export type createDraftKitResponse = (createDraftKitResponseSuccess | createDraftKitResponseError)
+
+export const getCreateDraftKitUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/kits`
+}
+
+/**
+ * Цена раскладывается по строкам в долях их прежних цен; сами строки остаются товарами заявки.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Две строки по 1000, `total: 1500` — в `kits` один комплект, сумма заявки 1500.
+ * 2. Негативный 400: одна строка в `lineIds` или строка уже в другом комплекте.
+ * @summary Продать несколько товаров за одну цену
+ */
+export const createDraftKit = async (id: string,
+    saveDraftKitRequest: SaveDraftKitRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createDraftKitResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<createDraftKitResponse>(getCreateDraftKitUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveDraftKitRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateDraftKitMutationKey = () => ['createDraftKit'] as const;
+
+export const getCreateDraftKitMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDraftKit>>, TError,CreateDraftKitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createDraftKit>>, TError,CreateDraftKitMutationVariables, TContext> => {
+
+const mutationKey = getCreateDraftKitMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createDraftKit>>, CreateDraftKitMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  createDraftKit(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateDraftKitMutationResult = NonNullable<Awaited<ReturnType<typeof createDraftKit>>>
+    export type CreateDraftKitMutationBody = SaveDraftKitRequest
+    export type CreateDraftKitMutationError = ErrorResponse
+    export type CreateDraftKitMutationVariables = {id: string;data: SaveDraftKitRequest}
+
+    /**
+ * @summary Продать несколько товаров за одну цену
+ */
+export const useCreateDraftKit = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createDraftKit>>, TError,CreateDraftKitMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createDraftKit>>,
+        TError,
+        CreateDraftKitMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateDraftKitMutationOptions(options), queryClient);
+    }
+
 export type markDraftIssuedResponse200 = {
   data: DraftDetailDto
   status: 200
@@ -82822,6 +84677,264 @@ export const useBanishContactExclusion = <TError = ErrorResponse,
       return useMutation(getBanishContactExclusionMutationOptions(options), queryClient);
     }
 
+export type listSizeRunsResponse200 = {
+  data: SizeRunDto[]
+  status: 200
+}
+
+export type listSizeRunsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listSizeRunsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listSizeRunsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listSizeRunsResponseSuccess = (listSizeRunsResponse200) & {
+  headers: Headers;
+};
+export type listSizeRunsResponseError = (listSizeRunsResponse400 | listSizeRunsResponse404 | listSizeRunsResponse500) & {
+  headers: Headers;
+};
+
+export type listSizeRunsResponse = (listSizeRunsResponseSuccess | listSizeRunsResponseError)
+
+export const getListSizeRunsUrl = () => {
+
+
+
+
+  return `/api/catalog/size-runs`
+}
+
+/**
+ * Все ряды продавца по порядку создания, с разделами, где ряд ставится сам.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти администратором (`77010000101`), вызвать — список; у нового продавца пустой.
+ * @summary Готовые размерные ряды
+ */
+export const listSizeRuns = async ( options?: Parameters<typeof apiRequest>[1]): Promise<listSizeRunsResponse> => {
+
+  return apiRequest<listSizeRunsResponse>(getListSizeRunsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListSizeRunsQueryKey = () => {
+    return [
+    `/api/catalog/size-runs`
+    ] as const;
+    }
+
+
+export const getListSizeRunsQueryOptions = <TData = Awaited<ReturnType<typeof listSizeRuns>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSizeRuns>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListSizeRunsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listSizeRuns>>> = ({ signal }) => listSizeRuns({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listSizeRuns>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListSizeRunsQueryResult = NonNullable<Awaited<ReturnType<typeof listSizeRuns>>>
+export type ListSizeRunsQueryError = ErrorResponse
+
+
+export function useListSizeRuns<TData = Awaited<ReturnType<typeof listSizeRuns>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSizeRuns>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSizeRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listSizeRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSizeRuns<TData = Awaited<ReturnType<typeof listSizeRuns>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSizeRuns>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listSizeRuns>>,
+          TError,
+          Awaited<ReturnType<typeof listSizeRuns>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListSizeRuns<TData = Awaited<ReturnType<typeof listSizeRuns>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSizeRuns>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Готовые размерные ряды
+ */
+
+export function useListSizeRuns<TData = Awaited<ReturnType<typeof listSizeRuns>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listSizeRuns>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListSizeRunsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type createSizeRunResponse200 = {
+  data: SizeRunDto
+  status: 200
+}
+
+export type createSizeRunResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createSizeRunResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createSizeRunResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type createSizeRunResponseSuccess = (createSizeRunResponse200) & {
+  headers: Headers;
+};
+export type createSizeRunResponseError = (createSizeRunResponse400 | createSizeRunResponse404 | createSizeRunResponse500) & {
+  headers: Headers;
+};
+
+export type createSizeRunResponse = (createSizeRunResponseSuccess | createSizeRunResponseError)
+
+export const getCreateSizeRunUrl = () => {
+
+
+
+
+  return `/api/catalog/size-runs`
+}
+
+/**
+ * Не больше 50 (409 `CATALOG_SIZE_RUN_LIMIT`); повтор названия без учёта регистра — 409 `CATALOG_SIZE_RUN_DUPLICATE`; повтор размера — 400 `CATALOG_SIZE_RUN_SIZES_REPEAT`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Администратором отправить `{"name":"Женская 42–46","sizes":[{"size":"42","qty":1},{"size":"44","qty":2}]}` — 200, ряд в списке.
+ * 2. Негативный 409: тот же запрос ещё раз.
+ * @summary Сохранить ряд
+ */
+export const createSizeRun = async (saveSizeRunRequest: SaveSizeRunRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createSizeRunResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<createSizeRunResponse>(getCreateSizeRunUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveSizeRunRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateSizeRunMutationKey = () => ['createSizeRun'] as const;
+
+export const getCreateSizeRunMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSizeRun>>, TError,CreateSizeRunMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createSizeRun>>, TError,CreateSizeRunMutationVariables, TContext> => {
+
+const mutationKey = getCreateSizeRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createSizeRun>>, CreateSizeRunMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  createSizeRun(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateSizeRunMutationResult = NonNullable<Awaited<ReturnType<typeof createSizeRun>>>
+    export type CreateSizeRunMutationBody = SaveSizeRunRequest
+    export type CreateSizeRunMutationError = ErrorResponse
+    export type CreateSizeRunMutationVariables = {data: SaveSizeRunRequest}
+
+    /**
+ * @summary Сохранить ряд
+ */
+export const useCreateSizeRun = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createSizeRun>>, TError,CreateSizeRunMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createSizeRun>>,
+        TError,
+        CreateSizeRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateSizeRunMutationOptions(options), queryClient);
+    }
+
 export type listSellerUnitsResponse200 = {
   data: SellerUnitDto[]
   status: 200
@@ -87163,6 +89276,130 @@ export const useRestoreCatalogBoardItems = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getRestoreCatalogBoardItemsMutationOptions(options), queryClient);
+    }
+
+export type deleteCatalogBoardItemsResponse200 = {
+  data: BulkItemsResult
+  status: 200
+}
+
+export type deleteCatalogBoardItemsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteCatalogBoardItemsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteCatalogBoardItemsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deleteCatalogBoardItemsResponseSuccess = (deleteCatalogBoardItemsResponse200) & {
+  headers: Headers;
+};
+export type deleteCatalogBoardItemsResponseError = (deleteCatalogBoardItemsResponse400 | deleteCatalogBoardItemsResponse404 | deleteCatalogBoardItemsResponse500) & {
+  headers: Headers;
+};
+
+export type deleteCatalogBoardItemsResponse = (deleteCatalogBoardItemsResponseSuccess | deleteCatalogBoardItemsResponseError)
+
+export const getDeleteCatalogBoardItemsUrl = () => {
+
+
+
+
+  return `/api/catalog/board/delete`
+}
+
+/**
+ * Позиции пропадают и из каталога, и из архива, вернуть их нельзя. Артикул, штрихкоды и народные названия освобождаются для новых товаров. Оформленные заявки, склад и отчёты позиции сохраняют. Позиции учётной системы, чужие и уже удалённые пропускаются и считаются в `skipped`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Удалить позицию — её нет ни в списке, ни с `archived=true`.
+ * 2. Вернуть методом восстановления — `affected=0`.
+ * 3. Завести новую с тем же артикулом — 201.
+ * @summary Удалить позиции навсегда
+ */
+export const deleteCatalogBoardItems = async (bulkItemsRequest: BulkItemsRequest, options?: Parameters<typeof apiRequest>[1]): Promise<deleteCatalogBoardItemsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<deleteCatalogBoardItemsResponse>(getDeleteCatalogBoardItemsUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(bulkItemsRequest)
+  }
+);}
+
+
+
+
+
+export const getDeleteCatalogBoardItemsMutationKey = () => ['deleteCatalogBoardItems'] as const;
+
+export const getDeleteCatalogBoardItemsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogBoardItems>>, TError,DeleteCatalogBoardItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogBoardItems>>, TError,DeleteCatalogBoardItemsMutationVariables, TContext> => {
+
+const mutationKey = getDeleteCatalogBoardItemsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCatalogBoardItems>>, DeleteCatalogBoardItemsMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  deleteCatalogBoardItems(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCatalogBoardItemsMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCatalogBoardItems>>>
+    export type DeleteCatalogBoardItemsMutationBody = BulkItemsRequest
+    export type DeleteCatalogBoardItemsMutationError = ErrorResponse
+    export type DeleteCatalogBoardItemsMutationVariables = {data: BulkItemsRequest}
+
+    /**
+ * @summary Удалить позиции навсегда
+ */
+export const useDeleteCatalogBoardItems = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogBoardItems>>, TError,DeleteCatalogBoardItemsMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCatalogBoardItems>>,
+        TError,
+        DeleteCatalogBoardItemsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteCatalogBoardItemsMutationOptions(options), queryClient);
     }
 
 export type archiveCatalogBoardItemsResponse200 = {
@@ -94969,6 +97206,155 @@ export function useCountStockAttention<TData = Awaited<ReturnType<typeof countSt
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getCountStockAttentionQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type listItemArrivalsResponse200 = {
+  data: ItemArrivalDto[]
+  status: 200
+}
+
+export type listItemArrivalsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type listItemArrivalsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type listItemArrivalsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type listItemArrivalsResponseSuccess = (listItemArrivalsResponse200) & {
+  headers: Headers;
+};
+export type listItemArrivalsResponseError = (listItemArrivalsResponse400 | listItemArrivalsResponse404 | listItemArrivalsResponse500) & {
+  headers: Headers;
+};
+
+export type listItemArrivalsResponse = (listItemArrivalsResponseSuccess | listItemArrivalsResponseError)
+
+export const getListItemArrivalsUrl = (params: ListItemArrivalsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["itemIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/stock/arrivals?${stringifiedParams}` : `/api/stock/arrivals`
+}
+
+/**
+ * Упаковки названных товаров (мешок по 25 кг, ящик) и линейка — размерный ряд цвета у одежды: накладная считает ими, а склад — в единицах товара. До 200 позиций за раз.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `GET /api/stock/arrivals?itemIds=…` товара с оптовой коробкой 10 кг — 200, в `packs` коробка, `qty` 10.
+ * 2. Размер одежды, что продаётся линейкой, — в `line` все размеры цвета и штук каждого.
+ * @summary В чём приходят товары
+ */
+export const listItemArrivals = async (params: ListItemArrivalsParams, options?: Parameters<typeof apiRequest>[1]): Promise<listItemArrivalsResponse> => {
+
+  return apiRequest<listItemArrivalsResponse>(getListItemArrivalsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getListItemArrivalsQueryKey = (params?: ListItemArrivalsParams,) => {
+    return [
+    `/api/stock/arrivals`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getListItemArrivalsQueryOptions = <TData = Awaited<ReturnType<typeof listItemArrivals>>, TError = ErrorResponse>(params: ListItemArrivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listItemArrivals>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getListItemArrivalsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof listItemArrivals>>> = ({ signal }) => listItemArrivals(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof listItemArrivals>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type ListItemArrivalsQueryResult = NonNullable<Awaited<ReturnType<typeof listItemArrivals>>>
+export type ListItemArrivalsQueryError = ErrorResponse
+
+
+export function useListItemArrivals<TData = Awaited<ReturnType<typeof listItemArrivals>>, TError = ErrorResponse>(
+ params: ListItemArrivalsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof listItemArrivals>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItemArrivals>>,
+          TError,
+          Awaited<ReturnType<typeof listItemArrivals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListItemArrivals<TData = Awaited<ReturnType<typeof listItemArrivals>>, TError = ErrorResponse>(
+ params: ListItemArrivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listItemArrivals>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof listItemArrivals>>,
+          TError,
+          Awaited<ReturnType<typeof listItemArrivals>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useListItemArrivals<TData = Awaited<ReturnType<typeof listItemArrivals>>, TError = ErrorResponse>(
+ params: ListItemArrivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listItemArrivals>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary В чём приходят товары
+ */
+
+export function useListItemArrivals<TData = Awaited<ReturnType<typeof listItemArrivals>>, TError = ErrorResponse>(
+ params: ListItemArrivalsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof listItemArrivals>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getListItemArrivalsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -107730,6 +110116,291 @@ export function useReverseMapPlace<TData = Awaited<ReturnType<typeof reverseMapP
 
 
 
+export type getItemCustomerTermsResponse200 = {
+  data: ItemCustomerTermDto[]
+  status: 200
+}
+
+export type getItemCustomerTermsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getItemCustomerTermsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getItemCustomerTermsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getItemCustomerTermsResponseSuccess = (getItemCustomerTermsResponse200) & {
+  headers: Headers;
+};
+export type getItemCustomerTermsResponseError = (getItemCustomerTermsResponse400 | getItemCustomerTermsResponse404 | getItemCustomerTermsResponse500) & {
+  headers: Headers;
+};
+
+export type getItemCustomerTermsResponse = (getItemCustomerTermsResponseSuccess | getItemCustomerTermsResponseError)
+
+export const getGetItemCustomerTermsUrl = (params: GetItemCustomerTermsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["itemIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/item-customer-terms?${stringifiedParams}` : `/api/item-customer-terms`
+}
+
+/**
+ * Условия клиентов на товар — все, с паузой и сроком; скидки на раздел и весь каталог — только действующие и только у клиентов без действующей цены на товар. Несколько `itemIds` — варианты одной модели. Продавец без права «Переписка: все» видит своих и ничьих клиентов.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Завести клиенту цену на товар и вызвать — клиент в списке.
+ * 2. Негативный: товар другого арендатора — пустой список.
+ * @summary У кого своя цена на товар
+ */
+export const getItemCustomerTerms = async (params: GetItemCustomerTermsParams, options?: Parameters<typeof apiRequest>[1]): Promise<getItemCustomerTermsResponse> => {
+
+  return apiRequest<getItemCustomerTermsResponse>(getGetItemCustomerTermsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetItemCustomerTermsQueryKey = (params?: GetItemCustomerTermsParams,) => {
+    return [
+    `/api/item-customer-terms`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetItemCustomerTermsQueryOptions = <TData = Awaited<ReturnType<typeof getItemCustomerTerms>>, TError = ErrorResponse>(params: GetItemCustomerTermsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemCustomerTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetItemCustomerTermsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getItemCustomerTerms>>> = ({ signal }) => getItemCustomerTerms(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getItemCustomerTerms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetItemCustomerTermsQueryResult = NonNullable<Awaited<ReturnType<typeof getItemCustomerTerms>>>
+export type GetItemCustomerTermsQueryError = ErrorResponse
+
+
+export function useGetItemCustomerTerms<TData = Awaited<ReturnType<typeof getItemCustomerTerms>>, TError = ErrorResponse>(
+ params: GetItemCustomerTermsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemCustomerTerms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItemCustomerTerms>>,
+          TError,
+          Awaited<ReturnType<typeof getItemCustomerTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetItemCustomerTerms<TData = Awaited<ReturnType<typeof getItemCustomerTerms>>, TError = ErrorResponse>(
+ params: GetItemCustomerTermsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemCustomerTerms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItemCustomerTerms>>,
+          TError,
+          Awaited<ReturnType<typeof getItemCustomerTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetItemCustomerTerms<TData = Awaited<ReturnType<typeof getItemCustomerTerms>>, TError = ErrorResponse>(
+ params: GetItemCustomerTermsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemCustomerTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary У кого своя цена на товар
+ */
+
+export function useGetItemCustomerTerms<TData = Awaited<ReturnType<typeof getItemCustomerTerms>>, TError = ErrorResponse>(
+ params: GetItemCustomerTermsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemCustomerTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetItemCustomerTermsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getDearerCustomerTermsResponse200 = {
+  data: ItemCustomerTermDto[]
+  status: 200
+}
+
+export type getDearerCustomerTermsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getDearerCustomerTermsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getDearerCustomerTermsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getDearerCustomerTermsResponseSuccess = (getDearerCustomerTermsResponse200) & {
+  headers: Headers;
+};
+export type getDearerCustomerTermsResponseError = (getDearerCustomerTermsResponse400 | getDearerCustomerTermsResponse404 | getDearerCustomerTermsResponse500) & {
+  headers: Headers;
+};
+
+export type getDearerCustomerTermsResponse = (getDearerCustomerTermsResponseSuccess | getDearerCustomerTermsResponseError)
+
+export const getGetDearerCustomerTermsUrl = () => {
+
+
+
+
+  return `/api/item-customer-terms/dearer`
+}
+
+/**
+ * Товар подешевел (правкой, загрузкой из Excel или 1С, распродажей), а клиенту осталась прежняя цена. Клиент платит её, как назначил продавец; продавцу советуем изменить.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Клиенту 1100 на товар, в каталоге 1000 — клиент в списке, `term.dearer: true`.
+ * 2. Негативный: условие на паузе — в списке его нет.
+ * @summary Свои цены клиентов выше обычных
+ */
+export const getDearerCustomerTerms = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getDearerCustomerTermsResponse> => {
+
+  return apiRequest<getDearerCustomerTermsResponse>(getGetDearerCustomerTermsUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetDearerCustomerTermsQueryKey = () => {
+    return [
+    `/api/item-customer-terms/dearer`
+    ] as const;
+    }
+
+
+export const getGetDearerCustomerTermsQueryOptions = <TData = Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetDearerCustomerTermsQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getDearerCustomerTerms>>> = ({ signal }) => getDearerCustomerTerms({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetDearerCustomerTermsQueryResult = NonNullable<Awaited<ReturnType<typeof getDearerCustomerTerms>>>
+export type GetDearerCustomerTermsQueryError = ErrorResponse
+
+
+export function useGetDearerCustomerTerms<TData = Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDearerCustomerTerms>>,
+          TError,
+          Awaited<ReturnType<typeof getDearerCustomerTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDearerCustomerTerms<TData = Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getDearerCustomerTerms>>,
+          TError,
+          Awaited<ReturnType<typeof getDearerCustomerTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetDearerCustomerTerms<TData = Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Свои цены клиентов выше обычных
+ */
+
+export function useGetDearerCustomerTerms<TData = Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getDearerCustomerTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetDearerCustomerTermsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type previewHandoverResponse200 = {
   data: HandoverDto
   status: 200
@@ -111277,6 +113948,307 @@ export function useGetSameBinCustomers<TData = Awaited<ReturnType<typeof getSame
 
 
 
+export type getItemPriceWaysResponse200 = {
+  data: ItemPriceWaysDto[]
+  status: 200
+}
+
+export type getItemPriceWaysResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getItemPriceWaysResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getItemPriceWaysResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getItemPriceWaysResponseSuccess = (getItemPriceWaysResponse200) & {
+  headers: Headers;
+};
+export type getItemPriceWaysResponseError = (getItemPriceWaysResponse400 | getItemPriceWaysResponse404 | getItemPriceWaysResponse500) & {
+  headers: Headers;
+};
+
+export type getItemPriceWaysResponse = (getItemPriceWaysResponseSuccess | getItemPriceWaysResponseError)
+
+export const getGetItemPriceWaysUrl = (customerId: string,
+    params: GetItemPriceWaysParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+    const explodeParameters = ["itemIds"];
+
+    if (Array.isArray(value) && explodeParameters.includes(key)) {
+      value.forEach((v) => {
+        normalizedParams.append(key, v === null ? 'null' : String(v));
+      });
+      return;
+    }
+
+
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/customers/${customerId}/price-ways?${stringifiedParams}` : `/api/customers/${customerId}/price-ways`
+}
+
+/**
+ * Штука и виды опта (упаковка, линейка, кега) с обычной ценой — к каждому можно поставить свою цену клиента.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Товар «оптом и в розницу» — в ответе штука и упаковка с их ценами.
+ * 2. Негативный 404: клиент другого арендатора.
+ * @summary Как продаются товары
+ */
+export const getItemPriceWays = async (customerId: string,
+    params: GetItemPriceWaysParams, options?: Parameters<typeof apiRequest>[1]): Promise<getItemPriceWaysResponse> => {
+
+  return apiRequest<getItemPriceWaysResponse>(getGetItemPriceWaysUrl(customerId,params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetItemPriceWaysQueryKey = (customerId: string,
+    params?: GetItemPriceWaysParams,) => {
+    return [
+    `/api/customers/${customerId}/price-ways`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetItemPriceWaysQueryOptions = <TData = Awaited<ReturnType<typeof getItemPriceWays>>, TError = ErrorResponse>(customerId: string,
+    params: GetItemPriceWaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemPriceWays>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetItemPriceWaysQueryKey(customerId,params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getItemPriceWays>>> = ({ signal }) => getItemPriceWays(customerId,params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getItemPriceWays>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetItemPriceWaysQueryResult = NonNullable<Awaited<ReturnType<typeof getItemPriceWays>>>
+export type GetItemPriceWaysQueryError = ErrorResponse
+
+
+export function useGetItemPriceWays<TData = Awaited<ReturnType<typeof getItemPriceWays>>, TError = ErrorResponse>(
+ customerId: string,
+    params: GetItemPriceWaysParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemPriceWays>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItemPriceWays>>,
+          TError,
+          Awaited<ReturnType<typeof getItemPriceWays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetItemPriceWays<TData = Awaited<ReturnType<typeof getItemPriceWays>>, TError = ErrorResponse>(
+ customerId: string,
+    params: GetItemPriceWaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemPriceWays>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItemPriceWays>>,
+          TError,
+          Awaited<ReturnType<typeof getItemPriceWays>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetItemPriceWays<TData = Awaited<ReturnType<typeof getItemPriceWays>>, TError = ErrorResponse>(
+ customerId: string,
+    params: GetItemPriceWaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemPriceWays>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Как продаются товары
+ */
+
+export function useGetItemPriceWays<TData = Awaited<ReturnType<typeof getItemPriceWays>>, TError = ErrorResponse>(
+ customerId: string,
+    params: GetItemPriceWaysParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemPriceWays>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetItemPriceWaysQueryOptions(customerId,params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getCustomerPriceTermHistoryResponse200 = {
+  data: CustomerPriceTermChangeDto[]
+  status: 200
+}
+
+export type getCustomerPriceTermHistoryResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getCustomerPriceTermHistoryResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getCustomerPriceTermHistoryResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getCustomerPriceTermHistoryResponseSuccess = (getCustomerPriceTermHistoryResponse200) & {
+  headers: Headers;
+};
+export type getCustomerPriceTermHistoryResponseError = (getCustomerPriceTermHistoryResponse400 | getCustomerPriceTermHistoryResponse404 | getCustomerPriceTermHistoryResponse500) & {
+  headers: Headers;
+};
+
+export type getCustomerPriceTermHistoryResponse = (getCustomerPriceTermHistoryResponseSuccess | getCustomerPriceTermHistoryResponseError)
+
+export const getGetCustomerPriceTermHistoryUrl = (customerId: string,
+    termId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/price-terms/${termId}/history`
+}
+
+/**
+ * Каким условие становилось после каждой правки, новые сверху, с именем сотрудника.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Завести цену и сменить её — две записи, старая и новая цена.
+ * 2. Негативный 404: чужое условие.
+ * @summary История условия
+ */
+export const getCustomerPriceTermHistory = async (customerId: string,
+    termId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getCustomerPriceTermHistoryResponse> => {
+
+  return apiRequest<getCustomerPriceTermHistoryResponse>(getGetCustomerPriceTermHistoryUrl(customerId,termId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerPriceTermHistoryQueryKey = (customerId: string,
+    termId: string,) => {
+    return [
+    `/api/customers/${customerId}/price-terms/${termId}/history`
+    ] as const;
+    }
+
+
+export const getGetCustomerPriceTermHistoryQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError = ErrorResponse>(customerId: string,
+    termId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerPriceTermHistoryQueryKey(customerId,termId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>> = ({ signal }) => getCustomerPriceTermHistory(customerId,termId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined && termId !== null && termId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerPriceTermHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>>
+export type GetCustomerPriceTermHistoryQueryError = ErrorResponse
+
+
+export function useGetCustomerPriceTermHistory<TData = Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError = ErrorResponse>(
+ customerId: string,
+    termId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPriceTermHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPriceTermHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPriceTermHistory<TData = Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError = ErrorResponse>(
+ customerId: string,
+    termId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPriceTermHistory>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPriceTermHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPriceTermHistory<TData = Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError = ErrorResponse>(
+ customerId: string,
+    termId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary История условия
+ */
+
+export function useGetCustomerPriceTermHistory<TData = Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError = ErrorResponse>(
+ customerId: string,
+    termId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTermHistory>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerPriceTermHistoryQueryOptions(customerId,termId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getCustomerDebtByItemsResponse200 = {
   data: CustomerDebtDto
   status: 200
@@ -113639,6 +116611,142 @@ export function useDownloadModelImportTemplate<TData = Awaited<ReturnType<typeof
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getDownloadModelImportTemplateQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getItemClientStockResponse200 = {
+  data: ClientStockDto
+  status: 200
+}
+
+export type getItemClientStockResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getItemClientStockResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getItemClientStockResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getItemClientStockResponseSuccess = (getItemClientStockResponse200) & {
+  headers: Headers;
+};
+export type getItemClientStockResponseError = (getItemClientStockResponse400 | getItemClientStockResponse404 | getItemClientStockResponse500) & {
+  headers: Headers;
+};
+
+export type getItemClientStockResponse = (getItemClientStockResponseSuccess | getItemClientStockResponseError)
+
+export const getGetItemClientStockUrl = (id: string,) => {
+
+
+
+
+  return `/api/catalog/items/${id}/client-stock`
+}
+
+/**
+ * Тот же расчёт, что у витрины: остаток без обещанного незакрытым заявкам, по настройке показа наличия. Скрытый товар и товар без цены тоже отвечают: карточку ещё заполняют.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Товар с остатком 10 и открытой заявкой на 3 — `available` = 7, как на витрине.
+ * 2. Негативный 404: идентификатор чужого или несуществующего товара.
+ * @summary Наличие товара, каким его видит клиент
+ */
+export const getItemClientStock = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getItemClientStockResponse> => {
+
+  return apiRequest<getItemClientStockResponse>(getGetItemClientStockUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetItemClientStockQueryKey = (id: string,) => {
+    return [
+    `/api/catalog/items/${id}/client-stock`
+    ] as const;
+    }
+
+
+export const getGetItemClientStockQueryOptions = <TData = Awaited<ReturnType<typeof getItemClientStock>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemClientStock>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetItemClientStockQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getItemClientStock>>> = ({ signal }) => getItemClientStock(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getItemClientStock>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetItemClientStockQueryResult = NonNullable<Awaited<ReturnType<typeof getItemClientStock>>>
+export type GetItemClientStockQueryError = ErrorResponse
+
+
+export function useGetItemClientStock<TData = Awaited<ReturnType<typeof getItemClientStock>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemClientStock>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItemClientStock>>,
+          TError,
+          Awaited<ReturnType<typeof getItemClientStock>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetItemClientStock<TData = Awaited<ReturnType<typeof getItemClientStock>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemClientStock>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getItemClientStock>>,
+          TError,
+          Awaited<ReturnType<typeof getItemClientStock>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetItemClientStock<TData = Awaited<ReturnType<typeof getItemClientStock>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemClientStock>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Наличие товара, каким его видит клиент
+ */
+
+export function useGetItemClientStock<TData = Awaited<ReturnType<typeof getItemClientStock>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getItemClientStock>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetItemClientStockQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -123071,6 +126179,115 @@ export const useDeleteCustomerTask = <TError = ErrorResponse,
       return useMutation(getDeleteCustomerTaskMutationOptions(options), queryClient);
     }
 
+export type deleteSizeRunResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteSizeRunResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteSizeRunResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteSizeRunResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deleteSizeRunResponseSuccess = (deleteSizeRunResponse204) & {
+  headers: Headers;
+};
+export type deleteSizeRunResponseError = (deleteSizeRunResponse400 | deleteSizeRunResponse404 | deleteSizeRunResponse500) & {
+  headers: Headers;
+};
+
+export type deleteSizeRunResponse = (deleteSizeRunResponseSuccess | deleteSizeRunResponseError)
+
+export const getDeleteSizeRunUrl = (id: string,) => {
+
+
+
+
+  return `/api/catalog/size-runs/${id}`
+}
+
+/**
+ * Товары, где ряд уже стоит, не меняются; разделы перестают его подставлять.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Администратором удалить ряд из списка — 204.
+ * 2. Повторно — 404.
+ * @summary Удалить ряд
+ */
+export const deleteSizeRun = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<deleteSizeRunResponse> => {
+
+  return apiRequest<deleteSizeRunResponse>(getDeleteSizeRunUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteSizeRunMutationKey = () => ['deleteSizeRun'] as const;
+
+export const getDeleteSizeRunMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSizeRun>>, TError,DeleteSizeRunMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteSizeRun>>, TError,DeleteSizeRunMutationVariables, TContext> => {
+
+const mutationKey = getDeleteSizeRunMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteSizeRun>>, DeleteSizeRunMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  deleteSizeRun(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteSizeRunMutationResult = NonNullable<Awaited<ReturnType<typeof deleteSizeRun>>>
+
+    export type DeleteSizeRunMutationError = ErrorResponse
+    export type DeleteSizeRunMutationVariables = {id: string}
+
+    /**
+ * @summary Удалить ряд
+ */
+export const useDeleteSizeRun = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteSizeRun>>, TError,DeleteSizeRunMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteSizeRun>>,
+        TError,
+        DeleteSizeRunMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteSizeRunMutationOptions(options), queryClient);
+    }
+
 export type deleteItemMediaResponse204 = {
   data: void
   status: 204
@@ -123180,6 +126397,129 @@ export const useDeleteItemMedia = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getDeleteItemMediaMutationOptions(options), queryClient);
+    }
+
+export type deleteCatalogFieldOptionResponse204 = {
+  data: void
+  status: 204
+}
+
+export type deleteCatalogFieldOptionResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type deleteCatalogFieldOptionResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type deleteCatalogFieldOptionResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type deleteCatalogFieldOptionResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type deleteCatalogFieldOptionResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type deleteCatalogFieldOptionResponseSuccess = (deleteCatalogFieldOptionResponse204) & {
+  headers: Headers;
+};
+export type deleteCatalogFieldOptionResponseError = (deleteCatalogFieldOptionResponse400 | deleteCatalogFieldOptionResponse403 | deleteCatalogFieldOptionResponse404 | deleteCatalogFieldOptionResponse409 | deleteCatalogFieldOptionResponse500) & {
+  headers: Headers;
+};
+
+export type deleteCatalogFieldOptionResponse = (deleteCatalogFieldOptionResponseSuccess | deleteCatalogFieldOptionResponseError)
+
+export const getDeleteCatalogFieldOptionUrl = (id: string,
+    code: string,) => {
+
+
+
+
+  return `/api/catalog/fields/${id}/options/${code}`
+}
+
+/**
+ * Убирает один вариант справочника, например ошибочно заведённый цвет. Вариант, который стоит хотя бы у одной живой позиции, не убирается: значение молча пропало бы из карточки. Повторное удаление ошибкой не считается.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти администратором (`77010000101`), завести у раздела поле `COLOR` с вариантами `RED` и `BLUE`, товару поставить `RED`.
+ * 2. Удалить `BLUE` — 204, в полях раздела остался один `RED`; повтор — снова 204.
+ * 3. Негативный 409 `CATALOG_OPTION_IN_USE`: удалить `RED`.
+ * 4. Негативный 403: тот же запрос под менеджером (`77010000102`).
+ * @summary Убрать вариант списка
+ */
+export const deleteCatalogFieldOption = async (id: string,
+    code: string, options?: Parameters<typeof apiRequest>[1]): Promise<deleteCatalogFieldOptionResponse> => {
+
+  return apiRequest<deleteCatalogFieldOptionResponse>(getDeleteCatalogFieldOptionUrl(id,code),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getDeleteCatalogFieldOptionMutationKey = () => ['deleteCatalogFieldOption'] as const;
+
+export const getDeleteCatalogFieldOptionMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogFieldOption>>, TError,DeleteCatalogFieldOptionMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogFieldOption>>, TError,DeleteCatalogFieldOptionMutationVariables, TContext> => {
+
+const mutationKey = getDeleteCatalogFieldOptionMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof deleteCatalogFieldOption>>, DeleteCatalogFieldOptionMutationVariables> = (props) => {
+          const {id,code} = props ?? {};
+
+          return  deleteCatalogFieldOption(id,code,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DeleteCatalogFieldOptionMutationResult = NonNullable<Awaited<ReturnType<typeof deleteCatalogFieldOption>>>
+
+    export type DeleteCatalogFieldOptionMutationError = ErrorResponse
+    export type DeleteCatalogFieldOptionMutationVariables = {id: string;code: string}
+
+    /**
+ * @summary Убрать вариант списка
+ */
+export const useDeleteCatalogFieldOption = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof deleteCatalogFieldOption>>, TError,DeleteCatalogFieldOptionMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof deleteCatalogFieldOption>>,
+        TError,
+        DeleteCatalogFieldOptionMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDeleteCatalogFieldOptionMutationOptions(options), queryClient);
     }
 
 export type deleteCatalogBarcodeResponse204 = {

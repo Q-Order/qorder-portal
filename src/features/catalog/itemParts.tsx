@@ -160,17 +160,19 @@ function CartActionButton({ item, look, className, roomy }: {
     if (added) flyToCart(shot);
   }
 
-  const label = first > 1 ? t('catalog.toCartAmount', { amount: quantityWithUnit(first, item.unit) }) : t('catalog.toCart');
+  // Свободного нет — кнопка неактивна и называет причину.
+  const out = item.stock === 'OUT_OF_STOCK';
+  const label = out ? t('catalog.stock.outOfStock') : first > 1 ? t('catalog.toCartAmount', { amount: quantityWithUnit(first, item.unit) }) : t('catalog.toCart');
   if (look) {
     // Короткая подпись шаблона («В корзину», «Добавить») — только когда
     // кладётся единица: минимум в десять мешков кнопка обязана назвать.
-    const short = first > 1 ? label : look === 'pill' || look === 'link' ? t('design.add') : t('design.toCartShort');
+    const short = out || first > 1 ? label : look === 'pill' || look === 'link' ? t('design.add') : t('design.toCartShort');
     const round = look === 'round' || look === 'roundLight';
     return (
       <button
         type="button"
         onClick={(event) => void add(event)}
-        disabled={isPending}
+        disabled={isPending || out}
         aria-label={round ? label : undefined}
         className={cn(
           'qo-hit flex shrink-0 cursor-pointer items-center justify-center gap-1.5 whitespace-nowrap transition-[transform,background-color,opacity] duration-200',
@@ -199,7 +201,7 @@ function CartActionButton({ item, look, className, roomy }: {
       */
       variant="accent"
       onClick={(event) => void add(event)}
-      disabled={isPending}
+      disabled={isPending || out}
       className={cn('w-full rounded-[var(--radius-tile)]', roomy ? 'h-13 text-lead' : 'h-11 text-base')}
     >
       <ShoppingCart aria-hidden="true" className="size-5" />
@@ -298,9 +300,11 @@ export function inMode<T extends ShowcaseItemDto>(item: T, mode: SaleMode | unde
       price: wholesale.piecePrice,
       oldPrice: oldPiece,
       // При «вашей цене» зачёркнутая — скидка клиента, не распродажа: плашки «Акция» нет (2026-11-15).
-      discountPercent: firstTier.oldPrice && !item.yourPrice ? Math.round((1 - firstTier.price / firstTier.oldPrice) * 100) : undefined,
+      discountPercent: firstTier.oldPrice && !firstTier.yours ? Math.round((1 - firstTier.price / firstTier.oldPrice) * 100) : undefined,
       terms: { ...item.terms, minQuantity: firstTier.from, quantityStep: 1 },
       wholesale: { ...wholesale, retail: false },
+      // Своя цена штуки опт не меняет: «ваша цена» в «Оптом» — только у своей цены упаковки (2026-12-23).
+      yourPrice: firstTier.yours,
     };
   }
   if (!mode || !wholesale?.retail) return item;
@@ -312,9 +316,10 @@ export function inMode<T extends ShowcaseItemDto>(item: T, mode: SaleMode | unde
     unit: wholesale.unit,
     price: first.price,
     oldPrice: first.oldPrice,
-    discountPercent: first.oldPrice && !item.yourPrice ? Math.round((1 - first.price / first.oldPrice) * 100) : undefined,
+    discountPercent: first.oldPrice && !first.yours ? Math.round((1 - first.price / first.oldPrice) * 100) : undefined,
     terms: { ...item.terms, minQuantity: first.from, quantityStep: 1 },
     wholesale: { ...wholesale, retail: false },
+    yourPrice: first.yours,
   };
 }
 
@@ -610,7 +615,9 @@ export function ItemFacts({
   if (!inline && terms?.quantityStep && terms.quantityStep > 1) {
     facts.push({ key: 'step', text: t('catalog.facts.step', { amount: quantityWithUnit(terms.quantityStep, item.unit) }) });
   }
-  if (terms?.ageRestricted) facts.push({ key: 'adult', text: t('catalog.facts.adult', { count: terms.minAge ?? 21 }), warn: true });
+  if (terms?.ageRestricted) facts.push({ key: 'adult', warn: true,
+    // В плитке — коротко: полная фраза обрезалась, про удостоверение сказано в карточке.
+    text: t(inline ? 'catalog.facts.adultShort' : 'catalog.facts.adult', { count: terms.minAge ?? 21 }) });
   if (facts.length === 0) return null;
   if (pills) {
     return (

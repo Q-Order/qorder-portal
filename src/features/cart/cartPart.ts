@@ -14,7 +14,8 @@ export function lineMode(line: CartLineDto): SaleMode {
 
 /** Строка корзины однозначно: у товара «оптом и в розницу» строк две — розничная и оптовая. */
 export function lineKey(line: CartLineDto): string {
-  return `${line.itemId}:${lineMode(line)}`;
+  // Бутылка под розлив живёт вместе с напитком: одна галочка, одна строка.
+  return `${line.pourFor ?? line.itemId}:${lineMode(line)}`;
 }
 
 /** Строка корзины, как её видит клиент: размеры одной линейки одежды — одна строка. */
@@ -28,6 +29,7 @@ export function cartRows(lines: CartLineDto[]): CartRow[] {
   const rows: CartRow[] = [];
   const groups = new Map<string, CartLineDto[]>();
   for (const line of lines) {
+    if (line.pourFor) continue;
     const key = line.line?.key;
     if (!key) { rows.push({ kind: 'one', line }); continue; }
     const group = groups.get(key);
@@ -49,13 +51,13 @@ export function positionCount(lines: CartLineDto[] | undefined): number {
  * (у них есть `mode`); у остальных одна, без режима. Режим не задан — первая строка позиции.
  */
 export function lineOf(cart: CartDto | undefined, itemId: string, mode?: SaleMode): CartLineDto | undefined {
-  return cart?.lines.find((line) => line.itemId === itemId && (mode === undefined || !line.mode || line.mode === mode));
+  return cart?.lines.find((line) => line.itemId === itemId && !line.pourFor && (mode === undefined || !line.mode || line.mode === mode));
 }
 
 /** Позиции, взятые в заявку `mode`: розничная строка не делает товар «взятым» в опте, и наоборот. */
 export function takenIn(cart: CartDto | undefined, mode: SaleMode): Set<string> {
   // Линейка одежды взята целиком: плитка модели — любой её размер — показывает её взятой.
-  return new Set((cart?.lines ?? []).filter((line) => !line.mode || line.mode === mode)
+  return new Set((cart?.lines ?? []).filter((line) => !line.pourFor && (!line.mode || line.mode === mode))
     .flatMap((line) => [line.itemId, ...(line.line?.sizes.map((size) => size.itemId) ?? [])]));
 }
 
@@ -109,7 +111,8 @@ export function useCartPart(active = true) {
   // Часть корзины — со своей скидкой и НДС: сервер считает её так же, как при отправке, и клиент видит
   // скидку заранее (просьба владельца 2026-11-14). В ключе — состав строк: изменилось количество — пересчёт.
   const partial = full !== undefined && (split || some);
-  const params = { mode: split ? mode : undefined, itemIds: some ? picked.map((line) => line.itemId) : undefined };
+  const itemIds = some ? [...new Set(picked.map((line) => line.pourFor ?? line.itemId))] : undefined;
+  const params = { mode: split ? mode : undefined, itemIds };
   const lines = (full?.lines ?? []).map((line) => `${lineKey(line)}=${line.quantity}:${line.total ?? ''}`).join('|');
   const server = useGetPortalCartPart(params, {
     query: {
@@ -124,7 +127,7 @@ export function useCartPart(active = true) {
     cart: !shown || !partial ? shown : counted ?? (some ? subset(shown, picked) : shown),
     shown,
     /** Позиции, отмеченные галочками, — пусто, когда отмечено всё (уходит вся заявка). */
-    itemIds: some ? picked.map((line) => line.itemId) : undefined,
+    itemIds,
     pick,
     part,
     split,

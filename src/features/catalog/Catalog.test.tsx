@@ -397,14 +397,14 @@ describe('витрина кабинета', () => {
 
   /**
    * Поставщик ведёт учёт — обещал держать остаток точным, и его ноль верный:
-   * клиент видит «нет в наличии», а не «уточняется». Заказать всё равно можно —
-   * заявку подтверждает поставщик.
+   * клиент видит «нет в наличии», а не «уточняется», и в корзину такое не кладётся.
    */
   it('при учёте остатков ноль показывается как «Нет в наличии»', async () => {
     stubFetch(catalogRules([{ ...CEMENT, stock: 'OUT_OF_STOCK' }]));
     renderScreen(<CatalogPage />);
 
-    expect(await screen.findByText('Нет в наличии')).toBeInTheDocument();
+    expect((await screen.findAllByText('Нет в наличии')).length).toBeGreaterThan(0);
+    expect(screen.getByRole('button', { name: 'Нет в наличии' })).toBeDisabled();
     expect(screen.queryByText('Уточняется')).not.toBeInTheDocument();
   });
 

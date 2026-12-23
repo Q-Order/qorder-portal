@@ -95,6 +95,9 @@ export function axesOf(variants: ShowcaseVariantDto[]): Axis[] {
 
 const LETTERS = ['XXS', 'XS', 'S', 'M', 'L'];
 
+/** Ось размера: у неё стоит ссылка на таблицу размеров. */
+export const isSizeAxis = (axis: Axis) => !axis.colour && (SIZE.test(axis.name) || SIZE.test(axis.code));
+
 /** Место размера на шкале: число — само число, буквы — по шкале (XL, XXL = 2XL, 3XL…), иначе — нет места. */
 function sizeKey(size: string): number | undefined {
   const text = size.trim().toUpperCase();
@@ -181,13 +184,13 @@ export function VariantPicker({
   const { t } = useTranslation();
   const [system, setSystem, systems] = useSizeSystem(chart);
   const navigate = useNavigate();
-  const axes = axesOf(variants).filter((axis) => !hideSizes || axis.colour || !(SIZE.test(axis.name) || SIZE.test(axis.code)));
+  const axes = axesOf(variants).filter((axis) => !hideSizes || !isSizeAxis(axis));
   const current = variants.find((variant) => variant.itemId === itemId);
   if (axes.length === 0 || !current) return null;
   const mine = valuesOf(current);
   // Размеры таблицей RUS | INT | EUR — когда у продавца есть таблица с INT или EUR (решение владельца
   // 2026-11-14, как состав линейки в «Оптом»); без неё — плашками.
-  const sizeAxis = axes.find((axis) => !axis.colour && (SIZE.test(axis.name) || SIZE.test(axis.code)));
+  const sizeAxis = axes.find(isSizeAxis);
   const sizeRows = new Map((sizeAxis?.options ?? []).map((option) => [option, sizeRow(option, chart, grid)]));
   // Столбец — система, где есть значение хоть у одного размера: из таблицы продавца или по сетке модели.
   // Столбец, повторяющий RUS («S» и «S»), не нужен: тогда остаются плашки.
@@ -212,7 +215,7 @@ export function VariantPicker({
         const chosen = mine.get(axis.code)?.text;
         // Цвет — кружками цвета, а не снимками (решение владельца 2026-11-14).
         const swatches = swatchesOf(axis);
-        const size = !axis.colour && (SIZE.test(axis.name) || SIZE.test(axis.code));
+        const size = isSizeAxis(axis);
         const shown = (option: string) => (size ? sizeIn(chart, option, system) : option);
         return (
           <div key={axis.code} role="group" aria-label={axis.name} className="flex flex-col gap-2.5">

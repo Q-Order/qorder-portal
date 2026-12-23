@@ -347,6 +347,7 @@
   "cart": {
     "sheetTitle": "Basket",
     "panelTitle": "Basket",
+    "regularTotal": "At regular prices",
     "goodsPieces": "Products, {{amount}} pcs",
     "goodsAmount": "Products, {{amount}}",
     "vatRate": "VAT {{rate}}%",
@@ -380,7 +381,8 @@
     "discount": {
       "VOLUME": "Volume discount −{{percent}}%",
       "FIRST_ORDER": "First request discount −{{percent}}%",
-      "retailOnly": "single-piece items only"
+      "retailOnly": "single-piece items only",
+      "AGREED": "Agreed discount"
     },
     "saved": "You save",
     "adult": "The request has {{age}}+ items. Show an ID at pickup.",
@@ -418,7 +420,7 @@
     "clearAll": "Clear cart",
     "clearSure": "Clear for sure?",
     "lineSaving": "you save {{saving}}",
-    "lineSavingWhy": "At the regular price: {{amount}} × {{price}} = {{full}}. You pay {{total}} — {{saving}} less.",
+    "lineSavingWhy": "At the regular price: {{parts}} = {{full}}. You pay {{total}} — {{saving}} less.",
     "lineRow": {
       "title": "{{name}} · size run {{range}}",
       "piece": "{{price}} per pc",
@@ -433,7 +435,6 @@
       "more": "One more size run",
       "unit_one": "size run",
       "unit_other": "size runs",
-      "toCart": "Add a size run",
       "take_one": "Take {{count}} size run",
       "take_other": "Take {{count}} size runs"
     },
@@ -454,6 +455,20 @@
       "returnIn_other": "Please return the containers within {{count}} days",
       "item": "Returnable container “{{name}}”",
       "itemDeposit": "deposit {{amount}} each, refunded when you return it"
+    },
+    "yourPriceHint": "Add {{amount}} more and all will be {{price}} each",
+    "pour": {
+      "own": "My own container",
+      "total": "{{amount}} in total",
+      "inCart": "{{amount}} · change",
+      "changed": "The draught price has changed — check the total",
+      "less": "Less: {{volume}}, {{into}}",
+      "more": "More: {{volume}}, {{into}}"
+    },
+    "kegs": {
+      "changed": "The price has changed — check the total",
+      "less": "Fewer: {{name}}",
+      "more": "More: {{name}}"
     }
   },
   "checkout": {
@@ -652,6 +667,10 @@
       "grand": "Total for the order",
       "from": "from {{amount}}",
       "grandHint": "You will learn the exact amount from the carrier or the seller — the total will be no less."
+    },
+    "ownTare": {
+      "title": "Your own container is for pickup only",
+      "note": "Choose pickup, or replace your container with a bottle on the item page."
     }
   },
   "favorites": {
@@ -755,7 +774,11 @@
       "adult_one": "Sold to people aged {{count}}+ — show an ID at pickup",
       "adult_few": "Sold to people aged {{count}}+ — show an ID at pickup",
       "adult_many": "Sold to people aged {{count}}+ — show an ID at pickup",
-      "adult_other": "Sold to people aged {{count}}+ — show an ID at pickup"
+      "adult_other": "Sold to people aged {{count}}+ — show an ID at pickup",
+      "adultShort_one": "Sold to people aged {{count}}+",
+      "adultShort_few": "Sold to people aged {{count}}+",
+      "adultShort_many": "Sold to people aged {{count}}+",
+      "adultShort_other": "Sold to people aged {{count}}+"
     },
     "age": {
       "no": "No, back to the catalogue",
@@ -1253,7 +1276,8 @@
       "named": "{{what}} — the seller named the cost",
       "namedPrice": "{{what}} — the seller named the cost: {{price}}",
       "delivery": "Delivery: {{name}}",
-      "deliveryPrice": "Delivery: {{name}}, {{price}}"
+      "deliveryPrice": "Delivery: {{name}}, {{price}}",
+      "agreedTotal": "agreed goods total — {{amount}}"
     },
     "transfers": {
       "preparing": "preparing to ship from {{from}}, {{wait}}",
@@ -1262,6 +1286,17 @@
       "eta": "expected by {{date}}",
       "noEta": "the manager will confirm the date",
       "otherWarehouse": "another warehouse"
+    },
+    "price": {
+      "gift": "gift",
+      "TERM": "your price",
+      "MANUAL": "price for this request"
+    },
+    "youSave": "You save",
+    "withDeposit": "Including the deposit",
+    "kit": {
+      "onePrice_one": "{{count}} item, one price for all",
+      "onePrice_other": "{{count}} items, one price for all"
     }
   },
   "templates": {
@@ -1957,7 +1992,34 @@
       "scroll": "Scroll the table sideways →"
     },
     "sizeMissing": "n/a",
-    "sizeSoldOut": "out of stock"
+    "sizeSoldOut": "out of stock",
+    "yourStep": "From {{amount}} — {{price}} each. This is your price too",
+    "pour": {
+      "volume": "How much to pour",
+      "other": "Other",
+      "otherNote": "volume",
+      "typed": "Your volume, {{unit}} — from {{min}}, step {{step}}",
+      "badVolume": "From {{min}} in steps of {{step}}",
+      "into": "What to pour into",
+      "bottleNote": "A new bottle, sold with the drink",
+      "bottleOut": "Sold out",
+      "ownNote": "Bring it with you — pickup only",
+      "noContainer": "There is no bottle that large — choose a smaller volume",
+      "count": "How many of these",
+      "litres": "{{amount}} in total",
+      "drink": "Drink",
+      "sum": "Total",
+      "taken": "In the cart: {{list}}",
+      "addMore": "Add more"
+    },
+    "kegs": {
+      "title": "Which ones and how many — you can mix",
+      "deposit": "+ deposit {{amount}}",
+      "least": "Minimum {{count}}",
+      "tier": "From {{count}} — {{price}} each",
+      "goods": "Goods · {{amount}}",
+      "back": "Deposit, refundable"
+    }
   },
   "design": {
     "toCartShort": "Add to cart",

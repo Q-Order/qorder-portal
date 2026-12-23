@@ -1,14 +1,15 @@
 import { useTranslation } from 'react-i18next';
-import type { PortalOrderDto } from '../../api/generated';
+import type { PortalOrderDto, SnapshotLineDto } from '../../api/generated';
 import type { Currency } from '../../shared/currency';
 import { money } from '../../shared/format';
 import { cn } from '../../ui/cn';
+import { TareDeposit } from '../cart/CartTotals';
 import { paymentPlan } from '../cart/paymentPlan';
 
 /** Из чего сложился итог отправленной редакции: её снимок, подтверждённый клиентом. */
 export type OrderBreakdown = Pick<
   PortalOrderDto, 'goodsTotal' | 'discount' | 'deliveryPrice' | 'loadersPrice' | 'loadersPayee' | 'vatAmount' | 'goodsVatMode'
-  | 'delivery' | 'pickup'
+  | 'delivery' | 'pickup' | 'tare'
 >;
 
 /**
@@ -24,7 +25,9 @@ export type OrderBreakdown = Pick<
  * НДС — последней строкой перед «Итого»: «в т.ч. НДС», когда налог в цене товаров
  * (`goodsVatMode` INCLUDED), иначе «НДС» — прибавлен к итогу сверху.
  */
-export function OrderTotals({ total, breakdown, currency, className }: {
+export function OrderTotals({ total, breakdown, lines = [], currency, className }: {
+  /** Строки заявки — из зачёркнутых цен складывается «Ваша выгода». */
+  lines?: readonly SnapshotLineDto[];
   total: number;
   breakdown?: OrderBreakdown;
   /** Валюта заявки: одна на все строки, включая «Итого» без разбивки. */
@@ -33,6 +36,9 @@ export function OrderTotals({ total, breakdown, currency, className }: {
 }) {
   const { t } = useTranslation();
   const discount = breakdown?.discount && breakdown.discount.amount > 0 ? breakdown.discount : undefined;
+  const saved = (discount?.amount ?? 0) + lines.reduce((sum, line) =>
+    sum + (line.listPrice != null && line.price != null && line.listPrice > line.price ? (line.listPrice - line.price) * line.quantity : 0), 0);
+  const deposit = (breakdown?.tare ?? []).reduce((sum, tare) => sum + tare.amount, 0);
   const directDelivery = breakdown?.delivery?.transportPayee === 'DIRECT';
   // Заказ уже посчитан продавцом: «назовёт при проверке» здесь не бывает — только кому и сколько.
   const plan = paymentPlan({
@@ -80,6 +86,24 @@ export function OrderTotals({ total, breakdown, currency, className }: {
         <span className="font-bold text-ink">{plan.separate.length > 0 ? t('checkout.pay.toSeller') : t('checkout.summary.toPay')}</span>
         <span className="whitespace-nowrap text-lg font-extrabold tracking-[-0.01em] tabular-nums text-ink">{money(total, currency)}</span>
       </div>
+      {breakdown?.tare?.length ? (
+        // Залог — не часть цены: своей строкой и с итогом, сколько отдать сейчас.
+        <div data-testid="order-tare" className="flex flex-col gap-1.5 border-t border-hairline pt-2">
+          <TareDeposit tares={breakdown.tare} />
+          {deposit > 0 ? (
+            <div className="flex items-baseline justify-between gap-2">
+              <span className="font-semibold text-ink">{t('orders.withDeposit')}</span>
+              <span data-testid="order-with-deposit" className="whitespace-nowrap font-bold tabular-nums text-ink">{money(total + deposit, currency)}</span>
+            </div>
+          ) : null}
+        </div>
+      ) : null}
+      {saved > 0 ? (
+        <div data-testid="order-saved" className="flex justify-between gap-2 font-semibold text-ok-ink">
+          <span>{t('orders.youSave')}</span>
+          <span className="tabular-nums">{money(saved, currency)}</span>
+        </div>
+      ) : null}
       {plan.separate.length > 0 ? (
         <div data-testid="order-pay-separately" className="mt-1 flex flex-col gap-1.5 border-t border-hairline pt-2">
           <span className="text-xs font-semibold text-ink">{t('checkout.pay.separately')}</span>

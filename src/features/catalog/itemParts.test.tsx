@@ -14,11 +14,18 @@ describe('условия продажи плашками', () => {
     expect(pill).not.toHaveClass('h-[34px]');
     expect(pill).toHaveClass('min-h-[34px]', 'py-1.5', 'leading-[1.3]');
   });
+
+  it('в плитке каталога про возраст — коротко, без удостоверения', () => {
+    renderScreen(
+      <ItemFacts item={{ unit: 'бутылка', terms: { hit: false, novelty: false, ageRestricted: true, minAge: 18 } }} inline />,
+    );
+    expect(screen.getByText('Продаём с 18 лет')).toBeInTheDocument();
+  });
 });
 
 describe('канал продажи на плитке', () => {
-  const tiers = [{ from: 1, price: 1800 }];
-  const both = { unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: true, tiers };
+  const tiers = [{ from: 1, price: 1800, yours: false }];
+  const both = { unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: true, tiers, more: [] };
   const packsOnly = { ...both, retail: false };
 
   it('без опта — розница, опт без штук — опт, иначе — оба', () => {
@@ -42,7 +49,7 @@ describe('канал продажи на плитке', () => {
 
 describe('метка «Скидка» — опт дешевле розницы', () => {
   const terms = { hit: true, novelty: false, ageRestricted: false };
-  const wholesale = (price: number, retail = true) => ({ unit: 'упаковка', packQty: 10, pieceUnit: 'кг', retail, tiers: [{ from: 1, price }] });
+  const wholesale = (price: number, retail = true) => ({ unit: 'упаковка', packQty: 10, pieceUnit: 'кг', retail, tiers: [{ from: 1, price, yours: false }], more: [] });
 
   it('тем же правилом, что фильтр: лучшая ступень за единицу дешевле обычной розницы', () => {
     expect(isWholesaleDeal({ price: 100, wholesale: wholesale(900) })).toBe(true);
@@ -82,7 +89,7 @@ describe('метка «Скидка» — опт дешевле розницы',
 describe('товар глазами выбранной заявки', () => {
   const terms = { hit: false, novelty: false, ageRestricted: false, minQuantity: 3, quantityStep: 3 };
   const wholesale = { unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: true,
-    tiers: [{ from: 2, price: 1800, oldPrice: 2000 }, { from: 10, price: 1700 }] };
+    tiers: [{ from: 2, price: 1800, oldPrice: 2000, yours: false }, { from: 10, price: 1700, yours: false }], more: [] };
   const cement = { id: 'c', name: 'Цемент', unit: 'мешок', price: 100, oldPrice: 120, discountPercent: 17,
     terms, wholesale, favorite: false, vatIncluded: false } as ShowcaseItemDto;
 
@@ -106,15 +113,18 @@ describe('товар глазами выбранной заявки', () => {
     expect(inMode(packs, 'RETAIL')).toBe(packs);
     // Скидка клиента (2026-11-15): опт приходит уже со скидкой — в «Оптом» цена опта, как у всех.
     const yours = { ...cement, yourPrice: true };
-    expect(inMode(yours, 'WHOLESALE')).toMatchObject({ price: inMode(cement, 'WHOLESALE').price, yourPrice: true });
+    expect(inMode(yours, 'RETAIL').yourPrice).toBe(true);
+    // Своя цена штуки опт не меняет: в «Оптом» — обычная цена упаковки и без «вашей цены» (2026-12-23).
+    expect(inMode(yours, 'WHOLESALE')).toMatchObject({ price: inMode(cement, 'WHOLESALE').price, yourPrice: false });
     // Зачёркнутая при «вашей цене» — скидка клиента, а не распродажа: без процента акции.
-    const discounted = { ...cement, yourPrice: true, wholesale: { ...wholesale, tiers: [{ from: 1, price: 1710, oldPrice: 1800 }] } };
+    const discounted = { ...cement, yourPrice: true, wholesale: { ...wholesale, tiers: [{ from: 1, price: 1710, oldPrice: 1800, yours: true }] } };
     expect(inMode(discounted, 'WHOLESALE').discountPercent).toBeUndefined();
+    expect(inMode(discounted, 'WHOLESALE').yourPrice).toBe(true);
   });
 });
 
 describe('цвета только выбранной заявки', () => {
-  const opt = { unit: 'уп', packQty: 10, pieceUnit: 'шт', retail: false, tiers: [{ from: 1, price: 100 }] };
+  const opt = { unit: 'уп', packQty: 10, pieceUnit: 'шт', retail: false, tiers: [{ from: 1, price: 100, yours: false }], more: [] };
   const both = { ...opt, retail: true };
   const variant = (itemId: string, channel?: 'RETAIL' | 'WHOLESALE' | 'BOTH') => ({ itemId, price: 1, fields: [], channel });
   const item = {

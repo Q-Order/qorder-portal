@@ -2,13 +2,32 @@ import { describe, expect, it } from 'vitest';
 import { render, screen, within } from '@testing-library/react';
 import { MemoryRouter } from 'react-router-dom';
 import type { SnapshotLineDto } from '../../api/generated';
-import { OrderLineGroup, lineTitle, orderRows } from './OrderLineGroup';
+import { OrderKit, OrderLineGroup, lineTitle, orderRows } from './OrderLineGroup';
 import { OrderLink } from './OrderRow';
 import { renderScreen } from '../../test/render';
 import type { PortalOrderDto } from '../../api/generated';
 
 const size = (variantLabel: string, patch: Partial<SnapshotLineDto> = {}) =>
   ({ name: 'Куртка AZA01', variantLabel, quantity: 2, unit: 'шт', price: 10000, amount: 20000, lineKey: 'aza01|black', lines: 2, ...patch }) as SnapshotLineDto;
+
+describe('комплект в заявке', () => {
+  it('строки комплекта вместе: одна цена, прежняя зачёркнута, цен отдельных товаров нет', () => {
+    const kit = { id: 'k1', name: 'Набор №1' };
+    const lines = [
+      { name: 'Рубашка', quantity: 2, unit: 'шт', price: 4000, amount: 8000, listPrice: 5000, kit },
+      { name: 'Носки', quantity: 1, unit: 'шт', price: 500, amount: 500 },
+      { name: 'Ремень', quantity: 1, unit: 'шт', price: 2000, amount: 2000, listPrice: 3000, kit },
+    ] as SnapshotLineDto[];
+    const rows = orderRows(lines);
+    expect(rows.map((row) => row.kind)).toEqual(['kit', 'one']);
+    render(<MemoryRouter><ul><OrderKit name="Набор №1" currency="KZT" rows={rows[0].kind === 'kit' ? rows[0].rows : []} /></ul></MemoryRouter>);
+    const card = screen.getByTestId('order-kit');
+    expect(card).toHaveTextContent(/10\s000/);
+    expect(card.querySelector('s')).toHaveTextContent(/13\s000/);
+    expect(card).toHaveTextContent('2 товара, одна цена за всё');
+    expect(card).not.toHaveTextContent(/4\s000|2\s000/);
+  });
+});
 
 describe('линейка в заявке', () => {
   it('размеры одной линейки — одна строка, прочие строки на своих местах', () => {

@@ -1,6 +1,6 @@
 import { positionCount } from './cartPart';
 import { useTranslation } from 'react-i18next';
-import type { CartDto } from '../../api/generated';
+import type { CartDto, CartTareDto } from '../../api/generated';
 import { decimal, money } from '../../shared/format';
 import { quantityWithUnit } from '../../shared/units';
 import { useSupplierCurrency } from '../../supplier/SupplierCurrency';
@@ -48,13 +48,24 @@ export function GoodsLine({ cart, className }: { cart: CartDto; className?: stri
   const currency = useSupplierCurrency();
   // Сумма досчитывается до новой — видно, что позиция легла в заявку.
   const goods = useCountUp(cart.goodsTotal ?? cart.total);
+  const row = className ?? 'flex justify-between gap-2 text-body text-ink-muted';
+  const saved = cart.saleSavings ?? 0;
   return (
-    <div className={className ?? 'flex justify-between gap-2 text-body text-ink-muted'} data-testid="cart-goods">
-      <span>{goodsLabel(cart, t)}</span>
-      <span data-testid="goods-total" className="tabular-nums text-ink">
-        {money(goods, currency)}
-      </span>
-    </div>
+    <>
+      {/* Своя цена или распродажа: сколько вышло бы без них — иначе «Ваша выгода» взята ниоткуда. */}
+      {saved > 0 ? (
+        <div className={row} data-testid="cart-regular">
+          <span>{t('cart.regularTotal')}</span>
+          <span className="tabular-nums">{money((cart.goodsTotal ?? cart.total) + saved, currency)}</span>
+        </div>
+      ) : null}
+      <div className={row} data-testid="cart-goods">
+        <span>{goodsLabel(cart, t)}</span>
+        <span data-testid="goods-total" className="tabular-nums text-ink">
+          {money(goods, currency)}
+        </span>
+      </div>
+    </>
   );
 }
 
@@ -91,24 +102,28 @@ export function VatLine({ cart }: { cart: CartDto }) {
 
 /** Залог за возвратную тару: в сумму товаров не входит, но платится вместе с ней. */
 export function depositOf(cart: CartDto | undefined): number {
-  return (cart?.lines ?? []).reduce((sum, line) => sum + (line.tare?.amount ?? 0), 0);
+  return (cart?.lines ?? []).reduce((sum, line) => (line.tares ?? []).reduce((all, tare) => all + tare.amount, sum), 0);
 }
 
 /**
- * «Залог за тару · Кег 30 л × 2 — 30 000 ₸» и чем он кончится: залог вернут, когда тару сдадут.
+ * «Залог за тару · Кег 30 л × 2 — 30 000» и чем он кончится: залог вернут, когда тару сдадут.
  * Постоянному клиенту продавца залога нет — строка напоминает только, что тару надо вернуть.
  */
 export function DepositLine({ cart }: { cart: CartDto }) {
+  return <TareDeposit tares={cart.lines.flatMap((line) => line.tares ?? [])} />;
+}
+
+/** То же по готовому списку тары — для отправленной заявки. */
+export function TareDeposit({ tares: all }: { tares: CartTareDto[] }) {
   const { t } = useTranslation();
   const currency = useSupplierCurrency();
   const byName = new Map<string, { qty: number; days?: number }>();
-  for (const line of cart.lines) {
-    if (!line.tare) continue;
-    const was = byName.get(line.tare.name);
-    byName.set(line.tare.name, { qty: (was?.qty ?? 0) + line.tare.qty, days: was?.days ?? line.tare.returnDays });
+  for (const tare of all) {
+    const was = byName.get(tare.name);
+    byName.set(tare.name, { qty: (was?.qty ?? 0) + tare.qty, days: was?.days ?? tare.returnDays });
   }
   if (byName.size === 0) return null;
-  const deposit = depositOf(cart);
+  const deposit = all.reduce((sum, tare) => sum + tare.amount, 0);
   const tares = [...byName].map(([name, { qty }]) => `${name} × ${decimal(qty)}`).join(', ');
   const days = [...byName.values()].map((tare) => tare.days).find((value) => value != null);
   return (

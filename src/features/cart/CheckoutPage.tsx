@@ -159,7 +159,7 @@ export function CheckoutPage() {
           {/* Низ как в макете SimplePicCart: какая заявка и на сколько, затем «Дальше: как получить». */}
           <div className="flex flex-col gap-2.5">
             {/* Скидка на заявку — уже здесь, над итогом: иначе сумма строк не сходилась с итогом без объяснения. */}
-            {(hasVat(checkout.cart) || depositOf(checkout.cart) > 0) && checkout.cart && <GoodsLine cart={checkout.cart} />}
+            {(hasVat(checkout.cart) || depositOf(checkout.cart) > 0 || (checkout.cart?.saleSavings ?? 0) > 0) && checkout.cart && <GoodsLine cart={checkout.cart} />}
             <CartSavings cart={checkout.cart} withTier={false} />
             {hasVat(checkout.cart) && <VatLine cart={checkout.cart} />}
             {checkout.cart && <DepositLine cart={checkout.cart} />}
@@ -442,6 +442,8 @@ function Summary({ checkout, wide }: { checkout: Checkout; wide: boolean }) {
           <li>{t(way === 'PICKUP' ? 'checkout.next.collect' : way === 'DELIVERY' ? 'checkout.next.bring' : 'checkout.next.deliver')}</li>
         </ol>
       </section>
+      {/* Над кнопкой: под ней напоминание читали уже после отправки (просьба владельца 2026-12-22). */}
+      <AdultNotice cart={cart} />
       <Button
         variant="accent"
         size="xl"
@@ -463,7 +465,6 @@ function Summary({ checkout, wide }: { checkout: Checkout; wide: boolean }) {
       {totals.shipping === undefined && !totals.direct && way !== 'PICKUP' && (
         <p className="text-sm text-ink-muted">{t('checkout.summary.shippingNote')}</p>
       )}
-      <AdultNotice cart={cart} />
       {wide && <VolumeHint data={promotions} cart={cart} compact />}
       {/* Крупнее мелкой сноски (просьба владельца 2026-11-06): последняя строка экрана, её читают перед отправкой. */}
       <p className="text-center text-base font-semibold text-ink-muted">{t('checkout.payLaterShort')}</p>

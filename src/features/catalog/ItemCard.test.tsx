@@ -131,6 +131,18 @@ describe('карточка товара', () => {
     expect(calls.some((call) => call.url.includes('/restock-subscriptions/item-1') && call.init?.method === 'PUT')).toBe(true);
   });
 
+  it('позиции нет — вместо «Добавить в корзину» неактивная «Нет в наличии»', async () => {
+    stubFetch([
+      get('/api/portal/catalog/item-1/substitutes', []),
+      { match: (url) => url.includes('/api/portal/restock-subscriptions'), body: [] },
+      ...cardRules({ ...CARD, stock: 'OUT_OF_STOCK' }),
+    ]);
+    renderCard();
+
+    expect(await screen.findByRole('button', { name: 'Нет в наличии' })).toBeDisabled();
+    expect(screen.queryByRole('button', { name: 'Добавить в корзину' })).toBeNull();
+  });
+
   it('позиции нет — выше отзывов «можно заменить» с тем, что есть в наличии', async () => {
     stubFetch([
       get('/api/portal/catalog/item-1/substitutes', [
@@ -337,12 +349,16 @@ describe('карточка товара', () => {
       expect(screen.queryByTestId('card-line')).not.toBeInTheDocument();
       await userEvent.click(screen.getByRole('button', { name: /^Оптом/ }));
       const line = await screen.findByTestId('card-line');
-      expect(line).toHaveTextContent('48');
-      expect(line).toHaveTextContent('2 шт');
       expect(line).toHaveTextContent(/Линейка 3 шт — 300/);
+      // Размер оптом не выбирают: виден только промежуток, состав — подсказкой по нажатию.
+      expect(within(line).queryByRole('button', { name: '48' })).not.toBeInTheDocument();
+      expect(screen.queryByTestId('card-line-table')).not.toBeInTheDocument();
+      await userEvent.click(within(line).getByRole('button', { name: '48–52' }));
+      const table = await screen.findByTestId('card-line-table');
+      expect(table).toHaveTextContent('2 шт');
       // Размера нет — зачёркнут и подписан «нет»: линейка уйдёт без него.
-      expect(within(line).getByText('52')).toHaveClass('line-through');
-      expect(line).toHaveTextContent('нет');
+      expect(within(table).getByText('52')).toHaveClass('line-through');
+      expect(table).toHaveTextContent('нет');
     });
 
     it('одежда оптом: состав линейки — таблицей RUS, INT, EUR и штук; незаполненное продавцом — прочерк', async () => {
@@ -354,6 +370,7 @@ describe('карточка товара', () => {
       renderCard();
 
       await userEvent.click(await screen.findByRole('button', { name: /^Оптом/ }));
+      await userEvent.click(await screen.findByRole('button', { name: '48–50 · M–L' }));
       const table = await screen.findByTestId('card-line-table');
       expect(within(table).getAllByRole('columnheader').map((cell) => cell.textContent)).toEqual(['RUS', 'INT', 'EUR', 'В линейке']);
       const [, first, second] = within(table).getAllByRole('row');
@@ -372,6 +389,7 @@ describe('карточка товара', () => {
       renderCard();
 
       await userEvent.click(await screen.findByRole('button', { name: /^Оптом/ }));
+      await userEvent.click(await screen.findByRole('button', { name: '40–52 · XS–XL' }));
       const [, xs, xl] = within(await screen.findByTestId('card-line-table')).getAllByRole('row');
       expect(xs).toHaveTextContent(/^40\s*XS\s*32\s*1 шт$/);
       expect(xl).toHaveTextContent(/^52\s*XL\s*46\s*1 шт$/);
@@ -420,7 +438,7 @@ describe('карточка товара', () => {
 
       await userEvent.click(within(tiers[1]).getByRole('button'));
       expect(screen.getAllByTestId('line-tier')[1]).toHaveAttribute('aria-current', 'true');
-      expect(screen.getByRole('button', { name: /В корзину линейкой/ })).toHaveTextContent(/180\s000/);
+      expect(screen.getByRole('button', { name: /В корзину ·/ })).toHaveTextContent(/180\s000/);
     });
 
     it('выгода к рознице — по вариантам, которые хватит остатка взять, и с округлением вниз', async () => {
@@ -459,7 +477,7 @@ describe('карточка товара', () => {
       stubFetch(cardRules({ ...CARD, price: 12000, sizeGuide: 'CLOTHING', wholesale: LINE_WHOLESALE, line: line(0) }));
       const { unmount } = renderCard();
       expect(await screen.findByTestId('line-available')).toHaveTextContent('Полной линейки нет в наличии');
-      expect(screen.getByRole('button', { name: /В корзину линейкой/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /В корзину ·/ })).toBeDisabled();
       // Ступень «от 5» не взять — подсказки «ещё 4 линейки — дешевле» нет.
       expect(screen.queryByTestId('line-tiers-next')).not.toBeInTheDocument();
       unmount();
@@ -470,14 +488,14 @@ describe('карточка товара', () => {
       const tiers = screen.getAllByTestId('line-tier');
       expect(within(tiers[1]).getByRole('button')).toBeEnabled();
       expect(within(tiers[2]).getByRole('button')).toBeDisabled();
-      expect(screen.getByRole('button', { name: /В корзину линейкой/ })).toBeEnabled();
+      expect(screen.getByRole('button', { name: /В корзину ·/ })).toBeEnabled();
       unmount2();
 
       // Наличие меньше первой ступени: линейки есть, но минимум опта не набрать — так и сказано.
       stubFetch(cardRules({ ...CARD, price: 12000, sizeGuide: 'CLOTHING', wholesale: { ...LINE_WHOLESALE, tiers: [{ from: 7, price: 60000 }] }, line: line(3) }));
       renderCard();
       expect(await screen.findByTestId('line-available')).toHaveTextContent('Полных линеек в наличии: 3, а оптом — от 7');
-      expect(screen.getByRole('button', { name: /В корзину линейкой/ })).toBeDisabled();
+      expect(screen.getByRole('button', { name: /В корзину ·/ })).toBeDisabled();
     });
 
     it('«Свободно» одежды: в «Оптом» — полными линейками, в «В розницу» — штуками размера', async () => {
@@ -947,6 +965,33 @@ describe('карточка товара', () => {
     for (const absent of [/Талия/, /Бёдра/, /Длина по внутреннему шву/]) {
       expect(within(dialog).queryByRole('button', { name: absent })).not.toBeInTheDocument();
     }
+  });
+
+  /* Заполненная продавцом таблица видна клиенту всегда и одной ссылкой (просьба владельца 2026-12-22). */
+  const sized = (itemId: string, code: string, name: string, value: string) => ({
+    itemId, price: 2500, fields: [{ code, name, type: 'TEXT', value }],
+  });
+  it.each([
+    ['один вариант', { sizeGuide: 'CLOTHING' }],
+    ['варианты только по цвету', { sizeGuide: 'CLOTHING', variants: [sized('item-1', 'COLOR', 'Цвет', 'Белый'), sized('item-2', 'COLOR', 'Цвет', 'Чёрный')] }],
+    ['раздел без отрасли, выбор размера', { variants: [sized('item-1', 'SIZE', 'Размер', 'M'), sized('item-2', 'SIZE', 'Размер', 'L')] }],
+    ['раздел без отрасли, один вариант', {}],
+    ['раздел без отрасли, опт линейкой', {
+      wholesale: { unit: 'линейка', packQty: 2, linePieces: 2, pieceUnit: 'шт', retail: false, tiers: [{ from: 1, price: 5000 }] },
+      line: { pieces: 2, linePrice: 5000, piecePrice: 2500, sizes: [{ label: 'M', quantity: 2, missing: false }] },
+    }],
+  ])('таблица размеров видна: %s', async (_, extra) => {
+    stubFetch(cardRules({
+      ...CARD, ...extra,
+      sizeChart: { current: 'M', sizes: [{ code: 'M', label: 'M' }], rows: [{ measure: 'MAKER', values: { M: '96-А' } }] },
+    }));
+    renderCard();
+
+    // findByRole падает и на двух ссылках сразу — дубля нет.
+    await userEvent.click(await screen.findByRole('button', { name: 'Таблица размеров' }));
+    const dialog = await screen.findByRole('dialog', { name: 'Таблица размеров' });
+    expect(within(dialog).getByText('Размер производителя')).toBeInTheDocument();
+    expect(within(dialog).getByText('96-А')).toBeInTheDocument();
   });
 
   /**

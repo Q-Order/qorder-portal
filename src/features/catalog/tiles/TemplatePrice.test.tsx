@@ -9,7 +9,7 @@ describe('цена в плитке шаблона', () => {
       <TemplatePrice
         item={{
           price: 900, oldPrice: 1000, unit: 'мешок', yourPrice: true,
-          wholesale: { unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: true, tiers: [{ from: 1, price: 1800 }] },
+          wholesale: { unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: true, tiers: [{ from: 1, price: 1800, yours: false }], more: [] },
         }}
         look="plain"
       />,
@@ -38,7 +38,7 @@ describe('цена в плитке шаблона', () => {
         item={{
           price: 100, unit: 'мешок',
           wholesale: { unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: true,
-            tiers: [{ from: 1, price: 1800 }, { from: 10, price: 1700 }] },
+            tiers: [{ from: 1, price: 1800, yours: false }, { from: 10, price: 1700, yours: false }], more: [] },
         }}
         look="plain"
       />,
@@ -54,7 +54,7 @@ describe('цена в плитке шаблона', () => {
       <TemplatePrice
         item={{
           price: 31990, unit: 'шт',
-          wholesale: { unit: 'шт', packQty: 1, pieceUnit: 'шт.', retail: true, tiers: [{ from: 20, price: 24000 }] },
+          wholesale: { unit: 'шт', packQty: 1, pieceUnit: 'шт.', retail: true, tiers: [{ from: 20, price: 24000, yours: false }], more: [] },
         }}
         look="plain"
       />,
@@ -69,7 +69,7 @@ describe('цена в плитке шаблона', () => {
         item={{
           price: 1800, unit: 'упаковка',
           wholesale: { unit: 'упаковка', packQty: 20, pieceUnit: 'мешок', retail: false,
-            tiers: [{ from: 1, price: 1800 }] },
+            tiers: [{ from: 1, price: 1800, yours: false }], more: [] },
         }}
         look="plain"
       />,

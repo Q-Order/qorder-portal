@@ -1,3 +1,4 @@
+import { kegLine } from './kegs';
 import { useEffect, useRef, useState } from 'react';
 import { useTranslation } from 'react-i18next';
 import type { ItemSaleTerms } from '../../api/generated';
@@ -6,7 +7,8 @@ import { lineOf } from './cartPart';
 import type { SaleMode } from './ModeSwitch';
 import { fitQuantity, lessQuantity, stepOf } from './saleTerms';
 import { cn } from '../../ui/cn';
-import { unitFor } from '../../shared/units';
+import { Link } from 'react-router-dom';
+import { quantityWithUnit, unitFor } from '../../shared/units';
 
 interface QuantityFieldProps {
   itemId: string;
@@ -82,6 +84,18 @@ export function QuantityField({ itemId, unit, variant = 'card', terms, perPack =
   const less = () => schedule(lessQuantity(current, terms));
 
   const card = variant === 'card';
+
+  // Розлив — это объёмы и бутылки, а не число литров: меняют его в карточке, где видно, во что наливают.
+  // И кеги — видами: «+» по литрам подменил бы выбранные.
+  if (line && (line.pour || kegLine(line))) {
+    return (
+      <Link to={`/catalog/${encodeURIComponent(itemId)}`} data-testid="pour-change"
+        className={cn('flex h-13 w-full items-center justify-center rounded-[var(--radius-tile)] bg-accent-soft px-2 text-caption font-bold text-accent-ink',
+          'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent', className)}>
+        {t('cart.pour.inCart', { amount: quantityWithUnit(line.quantity, unit) })}
+      </Link>
+    );
+  }
 
   return (
     /*

@@ -66,7 +66,7 @@ export function PastOrders() {
         const kind = kindOf(order);
         // Линейка одежды — одним названием с цветом, а не именем каждого размера.
         const names = orderRows(order.submitted)
-          .map((row) => (row.kind === 'line' ? lineTitle(row.rows).title : row.line.name)).join(', ');
+          .map((row) => (row.kind === 'line' ? lineTitle(row.rows).title : row.kind === 'kit' ? row.name : row.line.name)).join(', ');
         return (
           <Card key={order.id} data-testid="past-order" className="flex flex-col gap-2.5 p-4">
             <div className="flex items-start justify-between gap-3">

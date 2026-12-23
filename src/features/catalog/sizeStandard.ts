@@ -54,3 +54,25 @@ export function standardSize(label: string, grid: SizeGrid | undefined): Standar
   if (rows.length === 0) return undefined;
   return { rus: span(rows.map((row) => row[0])), intl: span(rows.map((row) => row[1])), eur: span(rows.map((row) => row[2])) };
 }
+
+const LADDER = ['XXS', 'XS', 'S', 'M', 'L', 'XL', 'XXL', 'XXXL', '4XL'];
+const stepOf = (letter: string) => LADDER.indexOf(ALIASES[letter.trim().toUpperCase()] ?? letter.trim().toUpperCase());
+
+/**
+ * Продавец завёл один ряд и цифрами, и буквами: буква каждой цифры — по стандартной сетке, но только из букв
+ * продавца («60» при ряде до 3XL — 3XL). Пол товара не указан — берётся сетка, где совпало больше его букв.
+ * Нечего сопоставить — пусто.
+ */
+export function lettersOf(numbers: string[], letters: string[], grid: SizeGrid | undefined): (string | undefined)[] {
+  const own = letters.filter((letter) => stepOf(letter) >= 0).sort((a, b) => stepOf(a) - stepOf(b));
+  if (own.length === 0) return numbers.map(() => undefined);
+  const steps = (one: SizeGrid) => numbers.map((label) => (standardSize(label, one)?.intl.split('–') ?? []).map(stepOf));
+  // Сколько разных букв продавца нашлось; поровну — где больше цифр получили букву.
+  const hits = (one: SizeGrid) => {
+    const found = steps(one).flat().filter((step) => own.some((letter) => stepOf(letter) === step));
+    return new Set(found).size * 100 + found.length;
+  };
+  const best = grid ?? (hits('MEN') > hits('WOMEN') ? 'MEN' : 'WOMEN');
+  const nearest = (step: number) => own.reduce((a, b) => (Math.abs(stepOf(b) - step) < Math.abs(stepOf(a) - step) ? b : a));
+  return steps(best).map((found) => (found.length > 0 ? span(found.map(nearest)) : undefined));
+}

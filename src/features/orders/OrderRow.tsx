@@ -6,7 +6,7 @@ import { PhoneLine } from '../shell/PhoneLine';
 import { LineAnswers, offerChangedIn } from './LineAnswers';
 import { DeclineDialog } from './DeclineDialog';
 import { PackContents, packMembers } from '../catalog/PackContents';
-import { OrderLineGroup, orderRows } from './OrderLineGroup';
+import { OrderKit, OrderLineGroup, orderRows } from './OrderLineGroup';
 import { Link } from 'react-router-dom';
 import { Check, ChevronDown, ChevronRight, MapPin, MessageCircleQuestion, RotateCcw, Star } from '../../ui/icons';
 import { useTranslation } from 'react-i18next';
@@ -152,15 +152,20 @@ export function OrderLink({ order, unread }: { order: PortalOrderDto; unread?: U
  * мельче после неё, рядом процент: серые «~~29 990~~ 26 991» вплотную читались как две цены (2026-12-11).
  */
 export function LinePrice({ line, currency }: { line: SnapshotLineDto; currency?: Currency }) {
+  const { t } = useTranslation();
   if (line.price === undefined) return null;
+  if (line.price === 0) return <>{' · '}<span className="font-semibold text-sale-ink">{t('orders.price.gift')}</span></>;
   const old = line.listPrice !== undefined && line.listPrice > line.price ? line.listPrice : undefined;
   if (old === undefined) return <> × {money(line.price, currency)}</>;
+  // Чья это цена — словами: «ваша цена» останется и дальше, «для этой заявки» — разовая.
+  const whose = line.priceSource === 'TERM' || line.priceSource === 'MANUAL' ? t(`orders.price.${line.priceSource}`) : null;
   return (
     <>
       {' × '}
       <span className="font-semibold text-sale-ink">{money(line.price, currency)}</span>{' '}
       <s data-testid="order-line-old-price" className="text-2xs text-ink-faint">{money(old, currency)}</s>{' '}
       <span className="rounded bg-sale-soft px-1 text-2xs font-semibold text-sale-ink">−{Math.round((1 - line.price / old) * 100)}%</span>
+      {whose ? <span className="text-2xs font-semibold text-sale-ink"> {whose}</span> : null}
     </>
   );
 }
@@ -305,6 +310,7 @@ function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: O
           <ul className="m-0 flex list-none flex-col p-0">
             {orderRows(lines).map((row) => {
               if (row.kind === 'line') return <OrderLineGroup key={row.key} rows={row.rows} currency={order.currency} />;
+              if (row.kind === 'kit') return <OrderKit key={row.key} name={row.name} rows={row.rows} currency={order.currency} />;
               const { line, index } = row;
               return (
               <li key={`${line.name}-${index}`} className="flex items-center gap-3 border-0 border-b border-solid border-hairline py-2 text-sm">
@@ -336,6 +342,7 @@ function OrderDetails({ order, kind, variant }: { order: PortalOrderDto; kind: O
           {/* Разбивка — у отправленного состава; предложенный продавцом идёт одним итогом. */}
           <OrderTotals
             total={totalOf(order)}
+            lines={lines}
             breakdown={lines === order.submitted ? order : undefined}
             currency={order.currency}
             className="pt-1"
@@ -404,7 +411,7 @@ function RateItems({ order }: { order: PortalOrderDto }) {
   const listId = useId();
   const reviews = useCurrentShop()?.reviews;
   // Линейка одежды — один товар: оценивают модель, а не каждый её размер.
-  const lines = orderRows(linesOf(order)).map((row) => (row.kind === 'line' ? row.rows[0] : row.line));
+  const lines = orderRows(linesOf(order)).flatMap((row) => (row.kind === 'line' ? row.rows[0] : row.kind === 'kit' ? row.rows : row.line));
   // Отзывы выключены у магазина (R-17) — оценивать товар негде.
   if (!reviews || !lines.some((line) => line.itemId)) return null;
 

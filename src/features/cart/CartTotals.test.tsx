@@ -26,6 +26,15 @@ describe('итоги корзины', () => {
     expect(screen.getByTestId('cart-goods')).toHaveTextContent('Товары, 5 шт.');
   });
 
+  it('с выгодой видно, сколько вышло бы по обычным ценам; без выгоды строки нет', () => {
+    const own = cart([line('шт', 5, 100)]);
+    const { unmount } = render(<GoodsLine cart={{ ...own, saleSavings: 120 }} />);
+    expect(screen.getByTestId('cart-regular')).toHaveTextContent(/По обычным ценам\s*620/);
+    unmount();
+    render(<GoodsLine cart={own} />);
+    expect(screen.queryByTestId('cart-regular')).not.toBeInTheDocument();
+  });
+
   it('оптовая строка целыми упаковками считается упаковками, а не штуками', () => {
     const socks = { ...line('шт', 40, 3000), mode: 'WHOLESALE', split: { packs: 4, packUnit: 'упаковка', packQty: 10, packPrice: 30000, rest: 0 } } as CartLineDto;
     render(<GoodsLine cart={cart([socks])} />);
@@ -79,7 +88,7 @@ describe('итоги корзины', () => {
   });
 
   it('залог за кеги — отдельной строкой, сроком возврата и вне суммы товаров', () => {
-    const keg = (qty: number) => ({ ...line('л', qty * 30, 800), tare: { name: 'Кег 30 л', qty, deposit: 15000, amount: qty * 15000, returnDays: 14 } }) as CartLineDto;
+    const keg = (qty: number) => ({ ...line('л', qty * 30, 800), tares: [{ name: 'Кег 30 л', qty, deposit: 15000, amount: qty * 15000, returnDays: 14 }] }) as CartLineDto;
     const kegs = cart([keg(2), keg(1)]);
     render(<DepositLine cart={kegs} />);
     const deposit = screen.getByTestId('cart-deposit');
@@ -91,7 +100,7 @@ describe('итоги корзины', () => {
   });
 
   it('постоянному клиенту — без залога, но тару вернуть', () => {
-    const balloon = { ...line('шт', 2, 5000), tare: { name: 'Баллон', qty: 2, deposit: 0, amount: 0 } } as CartLineDto;
+    const balloon = { ...line('шт', 2, 5000), tares: [{ name: 'Баллон', qty: 2, deposit: 0, amount: 0 }] } as CartLineDto;
     render(<DepositLine cart={cart([balloon])} />);
     expect(screen.getByTestId('cart-deposit')).toHaveTextContent('Возвратная тара: Баллон × 2без залогаТару нужно вернуть');
   });

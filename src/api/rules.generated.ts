@@ -187,6 +187,7 @@ export const rules = {
     producedAt: { required: false },
     expiresOn: { required: false },
     expiresAt: { required: false },
+    packName: { required: false, maxLength: 64 },
   },
   SaveDocumentRequest: {
     type: { required: true },
@@ -371,6 +372,12 @@ export const rules = {
   SetWholesaleLinesRequest: {
 
   },
+  PackPart: {
+
+  },
+  PourPart: {
+    containerId: { required: false },
+  },
   SetCartLineRequest: {
     mode: { required: false },
   },
@@ -406,6 +413,7 @@ export const rules = {
     unit: { required: false },
     catalogItemId: { required: false },
     availabilityStatus: { required: false },
+    priceNote: { required: false, maxLength: 300 },
   },
   UpdateDraftRequest: {
     customerName: { required: false },
@@ -429,6 +437,12 @@ export const rules = {
   },
   SetDraftLineTransferRequest: {
 
+  },
+  SaveDraftKitRequest: {
+    name: { required: true, maxLength: 100, example: "Набор №1" },
+  },
+  AgreeTotalRequest: {
+    note: { required: false, maxLength: 300, example: "постоянный клиент" },
   },
   PickupPointRequest: {
     name: { required: true, maxLength: 255, example: "Склад на Рыскулова" },
@@ -485,6 +499,23 @@ export const rules = {
     itemId: { required: false },
     categoryId: { required: false },
     validUntil: { required: false },
+    validFrom: { required: false },
+    comment: { required: false, maxLength: 300 },
+  },
+  WholesalePack: {
+    unitId: { required: true },
+    tareName: { required: false, maxLength: 64, example: "Кег 50 л" },
+  },
+  WholesaleTier: {
+
+  },
+  CustomerItemPrice: {
+    itemId: { required: true },
+  },
+  SaveCustomerItemPricesRequest: {
+    validFrom: { required: false },
+    validUntil: { required: false },
+    comment: { required: false, maxLength: 300 },
   },
   DebtInstallmentRequest: {
     dueDate: { required: true, example: "2026-11-20" },
@@ -498,11 +529,17 @@ export const rules = {
   SetShopShowcaseRequest: {
 
   },
+  SetSectionSizeRunRequest: {
+    runId: { required: false },
+  },
   SaveCatalogSettingsRequest: {
 
   },
   SaveSaleModeRequest: {
     saleMode: { required: true, example: "BOTH" },
+  },
+  SaveAgeGoodsRequest: {
+
   },
   SaveSellerUnitRequest: {
     name: { required: true, maxLength: 64, example: "ящик" },
@@ -525,6 +562,12 @@ export const rules = {
   SetPricesRequest: {
 
   },
+  ItemWholesalePrices: {
+    id: { required: true },
+  },
+  SetWholesalePricesRequest: {
+
+  },
   BulkPriceRequest: {
     direction: { required: true },
     unit: { required: true },
@@ -536,6 +579,7 @@ export const rules = {
   },
   SaveModelVariantsRequest: {
     article: { required: false, maxLength: 64, example: "LOW-CIT" },
+    modelCode: { required: false, maxLength: 40, example: "LOW-CIT" },
   },
   SaveSizeChartRequest: {
 
@@ -578,12 +622,6 @@ export const rules = {
     storageLocation: { required: false, maxLength: 255, example: "Склад · ряд 2, полка 3" },
     article: { required: false, maxLength: 64, example: "LOW-CIT" },
     ageRule: { required: false },
-  },
-  WholesalePack: {
-    unitId: { required: true },
-  },
-  WholesaleTier: {
-
   },
   SetItemVisibilityRequest: {
 
@@ -1061,6 +1099,12 @@ export const rules = {
   RestoreContactRequest: {
 
   },
+  SaveSizeRunRequest: {
+    name: { required: true, maxLength: 60, example: "Женская 42–52" },
+  },
+  SizeRunSize: {
+    size: { required: true, maxLength: 64, example: "44" },
+  },
   PlaceSectionsRequest: {
 
   },
@@ -1091,7 +1135,7 @@ export const rules = {
   },
   CellFix: {
     sheet: { required: false },
-    column: { required: true },
+    column: { required: true, maxLength: 200, example: "FIELD:SIZE" },
     value: { required: true, maxLength: 1000, example: "9500" },
   },
   ColumnMapping: {

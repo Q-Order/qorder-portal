@@ -67,7 +67,7 @@ export function useCheckout(initialDelivery?: SubmitOrderDelivery) {
   // «корзина пуста» на повторе — заявка, скорее всего, ушла, а ответ потерялся.
   // Раньше на такие отказы экран молчал, и человек не знал, ушла ли заявка.
   // «Часть ушла» — те же позиции отправлены с другой вкладки: заявки нет, корзина перечитывается.
-  const [failed, setFailed] = useState<'error' | 'maybeSent' | 'partlySent' | null>(null);
+  const [failed, setFailed] = useState<'error' | 'maybeSent' | 'partlySent' | 'ownTare' | null>(null);
   const options = useDeliveryOptions();
   // Товары — до скидки на заявку: скидка стоит отдельной строкой ниже,
   // и сумма к оплате складывается у человека на глазах.
@@ -99,7 +99,8 @@ export function useCheckout(initialDelivery?: SubmitOrderDelivery) {
         const code = info?.code as string | undefined;
         setFailed(code === 'CART_STALE' || code === 'TENANT_INTAKE_CLOSED' ? null
           : code === 'PORTAL_CART_EMPTY' ? 'maybeSent'
-            : code === 'PORTAL_CART_CHANGED' ? 'partlySent' : 'error');
+            : code === 'PORTAL_CART_CHANGED' ? 'partlySent'
+              : code === 'PORTAL_POUR_OWN_TARE_PICKUP' ? 'ownTare' : 'error');
         if (code === 'PORTAL_CART_CHANGED') void queryClient.invalidateQueries({ queryKey: getGetPortalCartQueryKey() });
         if (info?.code === 'CART_STALE') {
           setStale(info);

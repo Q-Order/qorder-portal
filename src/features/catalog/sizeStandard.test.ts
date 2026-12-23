@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { standardSize } from './sizeStandard';
+import { lettersOf, standardSize } from './sizeStandard';
 
 describe('стандартные размеры RUS / INT / EUR', () => {
   it('женская сетка: EUR = RUS − 6; буква с двумя размерами — диапазоном', () => {
@@ -24,5 +24,21 @@ describe('стандартные размеры RUS / INT / EUR', () => {
     expect(standardSize('48', undefined)).toBeUndefined();
     expect(standardSize('Единый', 'WOMEN')).toBeUndefined();
     expect(standardSize('128', 'MEN')).toBeUndefined();
+  });
+});
+
+describe('ряд и цифрами, и буквами', () => {
+  const LETTERS = ['XS', 'S', 'M', 'L', 'XL', 'XXL', '3XL'];
+
+  it('пол не указан — сетка, где совпало больше; за краем ряда — последняя буква продавца', () => {
+    expect(lettersOf(['40', '42', '44', '46', '48', '50', '52', '54', '56', '58', '60'], LETTERS, undefined))
+      .toEqual(['XS', 'S', 'M', 'M', 'L', 'L', 'XL', 'XXL', 'XXL', '3XL', '3XL']);
+    expect(lettersOf(['44', '46', '48', '50', '52', '54', '56'], LETTERS, undefined)).toEqual(LETTERS);
+  });
+
+  it('указан пол — его сетка; букв нет или размер не из сетки — пусто', () => {
+    expect(lettersOf(['48'], LETTERS, 'WOMEN')).toEqual(['L']);
+    expect(lettersOf(['48'], [], 'WOMEN')).toEqual([undefined]);
+    expect(lettersOf(['110'], LETTERS, 'MEN')).toEqual([undefined]);
   });
 });

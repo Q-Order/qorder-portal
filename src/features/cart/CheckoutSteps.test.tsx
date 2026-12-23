@@ -62,6 +62,18 @@ describe('оформление по шагам на телефоне', () => {
     expect(await screen.findByText(/заявка отправлена/i)).toBeInTheDocument();
   });
 
+  it('напоминание «товары 18+» — над кнопкой отправки', async () => {
+    const adult = { ...cart.lines[0], terms: { hit: false, novelty: false, ageRestricted: true, minAge: 18 } };
+    stubFetch([get('/api/portal/cart', { ...cart, lines: [adult] }), get('/api/portal/delivery', pickupOnly)]);
+    renderScreen(<CheckoutPage />);
+
+    await userEvent.click(await screen.findByRole('button', { name: /дальше/i }));
+    await userEvent.click(screen.getByRole('button', { name: /дальше/i }));
+    const notice = screen.getByText(/В заявке есть товары 18\+/);
+    const send = screen.getByRole('button', { name: /отправить заявку/i });
+    expect(notice.compareDocumentPosition(send) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy();
+  });
+
   it('из двух точек ни одна не выбрана — «Дальше» ждёт точку', async () => {
     stubFetch([
       get('/api/portal/cart', cart),

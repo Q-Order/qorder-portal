@@ -430,7 +430,7 @@ describe('выгода в корзине', () => {
       total: 200000, terms: { hit: false, novelty: false, ageRestricted: false } };
     const cart: CartDto = {
       creditLimitExceeded: false,
-      lines: [retail, { ...retail, itemId: 'b', quantity: 60, total: 5400, split: { packs: 3, packUnit: 'упаковка', packQty: 20, packPrice: 1800, rest: 0 } }],
+      lines: [retail, { ...retail, itemId: 'b', quantity: 60, total: 5400, split: { packs: 3, packUnit: 'упаковка', packQty: 20, packPrice: 1800, rest: 0, more: [], yours: false, packFrom: 1 } }],
       total: 199400, skipped: [], goodsTotal: 205400, volumeGoods: 200000, saleSavings: 0, ageConfirmed: false, vatPayer: true, vatIncluded: false,
       discount: { kind: 'VOLUME', percent: 3, amount: 6000 },
     };

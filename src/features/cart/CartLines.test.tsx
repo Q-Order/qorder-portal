@@ -165,13 +165,23 @@ describe('строки корзины', () => {
       expect(rows).toHaveTextContent(/1\s800 ₸ \/ упаковка \(20 мешков\)/);
       expect(rows).toHaveTextContent(/^1\s800 ₸ \/ упаковка \(20 мешков\)100 ₸ \/ мешок$/);
       expect(rows).not.toHaveTextContent('×');
-      expect(within(row).getByTestId('line-saving')).toHaveTextContent(/^выгода 400 ₸$/);
+      // Опт по обычной цене — не выгода: в итоге её тоже нет.
+      expect(within(row).queryByTestId('line-saving')).not.toBeInTheDocument();
+      expect(within(row).queryByText(/Добавьте ещё/)).not.toBeInTheDocument();
+    });
+
+    it('выгода — от обычной цены упаковки и штуки, как в итоге корзины', async () => {
+      const yours = { ...packs, price: 90, listPrice: 100, total: 3650, split: { ...packs.split, packPrice: 1600, packListPrice: 1800, yours: true } };
+      stubFetch([get('/api/portal/cart', { ...cart, lines: [yours] })]);
+      renderScreen(<CartLines />);
+
+      const [row] = await screen.findAllByTestId('cart-line');
+      expect(within(row).getByTestId('line-saving')).toHaveTextContent(/^выгода 450 ₸$/);
       expect(within(row).queryByTestId('line-saving-why')).not.toBeInTheDocument();
       // Из чего выгода — по нажатию.
       await userEvent.click(within(row).getByTestId('line-saving'));
       expect(within(row).getByTestId('line-saving-why'))
-        .toHaveTextContent(/По обычной цене: 45 мешков × 100 ₸ = 4\s500 ₸\. У вас 4\s100 ₸ — на 400 ₸ меньше\./);
-      expect(within(row).queryByText(/Добавьте ещё/)).not.toBeInTheDocument();
+        .toHaveTextContent(/2 упаковки × 1\s800 ₸ \+ 5 мешков × 100 ₸ = 4\s100 ₸\. У вас 3\s650 ₸ — на 450 ₸ меньше\./);
     });
 
     it('в сверке при оформлении — «45 мешков = 2 упаковки … + 5 мешков × 100 ₸»', async () => {

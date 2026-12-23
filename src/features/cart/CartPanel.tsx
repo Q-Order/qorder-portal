@@ -145,7 +145,8 @@ export function CartPanel({ active = true }: { active?: boolean }) {
             он сложился, раскрывается нажатием на неё.
           */}
           {/* С залогом расклад тоже сразу: «Товары + залог = Итого», иначе сумма не сходится с ценами. */}
-          {cart && (hasVat(cart) || depositOf(cart) > 0) ? (
+          {/* С выгодой — тоже: своя цена клиента видна без нажатия (макет «Цены клиента», 2026-12-22). */}
+          {cart && (hasVat(cart) || depositOf(cart) > 0 || (cart.saleSavings ?? 0) > 0) ? (
             <div className="flex flex-col gap-2.5" data-testid="cart-breakdown">
               <GoodsLine cart={cart} />
               <CartSavings cart={cart} withTier={false} />

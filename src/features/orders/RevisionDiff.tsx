@@ -57,6 +57,8 @@ function describe(change: SnapshotDiffDto, currency: Currency | undefined, t: TF
       return t('orders.diff.quantity', { name: change.name, was: decimal(change.was ?? 0), now: decimal(change.now ?? 0) });
     case 'PRICE_CHANGED':
       return t('orders.diff.price', { name: change.name, was: money(change.was ?? 0, currency), now: money(change.now ?? 0, currency) });
+    case 'TOTAL_AGREED':
+      return t('orders.diff.agreedTotal', { amount: price ?? '' });
     case 'PRICE_NAMED': {
       // Сервер называет грузчиков русским словом — это метка строки, а не подпись.
       const what = change.name === 'Грузчики' ? t('checkout.summary.loaders') : t('orders.diff.delivery', { name: change.name });

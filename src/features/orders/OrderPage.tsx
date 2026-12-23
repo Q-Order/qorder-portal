@@ -54,7 +54,7 @@ import { useCurrentShop } from '../shell/Shops';
 import { OrderStages, OrderTransfers, hasStages } from './OrderStages';
 import { kindOf } from './myOrdersModel';
 import { LinePrice, Pill } from './OrderRow';
-import { OrderLineGroup, orderRows } from './OrderLineGroup';
+import { OrderKit, OrderLineGroup, orderRows } from './OrderLineGroup';
 import { isAboutOrder } from '../shell/messageCounts';
 
 /** Поставщик принял заявку: дальше она только движется к выдаче. */
@@ -526,6 +526,12 @@ function Revision({ title, lines, total, testId, breakdown, currency, diff = [],
           if (row.kind === 'line') {
             return <OrderLineGroup key={row.key} rows={row.rows} currency={currency} offered={row.rows.some((one) => changeOf(one))} />;
           }
+          if (row.kind === 'kit') {
+            return (
+              <OrderKit key={row.key} name={row.name} rows={row.rows} currency={currency} offered={row.rows.some((one) => changeOf(one))}
+                note={(one) => <LineNotes line={one} stock={stock} />} />
+            );
+          }
           const { line, index } = row;
           const amount = line.amount ?? (line.price === undefined ? undefined : line.price * line.quantity);
           const change = changeOf(line);
@@ -555,23 +561,7 @@ function Revision({ title, lines, total, testId, breakdown, currency, diff = [],
                   {line.unit ? quantityWithUnit(line.quantity, line.unit) : decimal(line.quantity)}
                   <LinePrice line={line} currency={currency} />{packNote(line, t)}
                 </span>
-                <LineStock line={line} stock={stock} />
-                {/* Сейчас нет, но продавец ждёт к дате склада — клиент соглашается ждать или отказывается. */}
-                {line.expectedOn ? (
-                  <span data-testid="order-line-expected" className="text-xs font-semibold text-sale-ink">
-                    {t('orders.expectedOn', {
-                      date: dayMonth(line.expectedOn),
-                    })}
-                  </span>
-                ) : null}
-                {/* Часть строки привезут с другого склада — клиент соглашается на это вместе с предложением. */}
-                {line.transfer ? (
-                  <span data-testid="order-line-transfer" className="text-xs font-semibold text-ink-muted">
-                    {line.transfer.eta
-                      ? t('orders.transferNote', { date: dayMonth(line.transfer.eta) })
-                      : t('orders.transferNoteNoEta')}
-                  </span>
-                ) : null}
+                <LineNotes line={line} stock={stock} />
               </span>
               {amount === undefined ? null : (
                 <b className="shrink-0 whitespace-nowrap font-bold tabular-nums text-ink">{money(amount, currency)}</b>
@@ -582,8 +572,34 @@ function Revision({ title, lines, total, testId, breakdown, currency, diff = [],
       </ul>
 
       <div className="my-2 h-px bg-hairline" />
-      <OrderTotals total={total} breakdown={breakdown} currency={currency} />
+      <OrderTotals total={total} breakdown={breakdown} lines={lines} currency={currency} />
     </Card>
+  );
+}
+
+/** О товаре строки: наличие, «будет к дате», «привезут с другого склада». */
+function LineNotes({ line, stock }: { line: SnapshotLineDto; stock: PortalLineStockDto[] }) {
+  const { t } = useTranslation();
+  return (
+    <>
+      <LineStock line={line} stock={stock} />
+      {/* Сейчас нет, но продавец ждёт к дате склада — клиент соглашается ждать или отказывается. */}
+      {line.expectedOn ? (
+        <span data-testid="order-line-expected" className="text-xs font-semibold text-sale-ink">
+          {t('orders.expectedOn', {
+            date: dayMonth(line.expectedOn),
+          })}
+        </span>
+      ) : null}
+      {/* Часть строки привезут с другого склада — клиент соглашается на это вместе с предложением. */}
+      {line.transfer ? (
+        <span data-testid="order-line-transfer" className="text-xs font-semibold text-ink-muted">
+          {line.transfer.eta
+            ? t('orders.transferNote', { date: dayMonth(line.transfer.eta) })
+            : t('orders.transferNoteNoEta')}
+        </span>
+      ) : null}
+    </>
   );
 }
 

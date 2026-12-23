@@ -1,14 +1,17 @@
 import { lineOf, linesIn, takenIn } from '../cart/cartPart';
-import { useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ReactNode } from 'react';
 import { PackContents, packMembers } from './PackContents';
 import { sizeRow } from './sizeSystem';
-import type { SizeGrid as ClothingGrid } from './sizeStandard';
+import { sizeRuns } from './sizeRun';
+import { lettersOf, type SizeGrid as ClothingGrid } from './sizeStandard';
 import { ModelArticles } from './ModelArticles';
+import { soldByKegs } from '../cart/kegs';
+import { KegPurchase } from './KegPurchase';
 import { packsOnly, splitOf, tierFor, toPieces } from '../cart/wholesale';
 import * as Dialog from '@radix-ui/react-dialog';
 import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useTranslation } from 'react-i18next';
-import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, MessageCircle, Package, Ruler, ShieldCheck, Star, Store, Tag, Truck, X } from '../../ui/icons';
+import { ArrowLeft, ArrowRight, Check, CheckCircle2, ChevronRight, Info, MessageCircle, Package, Ruler, ShieldCheck, Star, Store, Tag, Truck, X } from '../../ui/icons';
 import { useQueryClient, type QueryClient } from '@tanstack/react-query';
 import {
   getPortalCatalogItem,
@@ -34,14 +37,15 @@ import { useLockOrderMode } from './OrderModeSwitch';
 import { useOrderMode } from '../cart/orderMode';
 import { announceAdded } from '../cart/cartDrawer';
 import { useAddToCart } from '../cart/ageGate';
-import { firstQuantity, fitQuantity, lessQuantity, stepOf } from '../cart/saleTerms';
+import { PourPurchase } from './PourPurchase';
+import { firstQuantity, fitQuantity, lessQuantity, stepOf, soldOut } from '../cart/saleTerms';
 import { FavoriteButton } from '../favorites/FavoriteButton';
 import { RestockButton } from './RestockButton';
 import { ReviewsBlock } from '../reviews/ReviewsBlock';
 import { PageHelp } from '../shell/HelpGuide';
 import { MediaGallery } from './MediaGallery';
 import { sizeRowsOf } from './SizeGrid';
-import { COLOUR, VariantPicker, axesOf, colourOf, valuesOf } from './VariantPicker';
+import { COLOUR, VariantPicker, axesOf, isSizeAxis, colourOf, valuesOf } from './VariantPicker';
 import { SizeChartTable } from './SizeChartTable';
 import { StockNote } from './StockNote';
 import { ItemBadges, ItemFacts } from './CatalogPage';
@@ -54,6 +58,9 @@ import { RotateCcw } from '../../ui/icons';
 import { fromQuantity, quantityWithUnit, unitPer } from '../../shared/units';
 import { intlLocale } from '../../i18n';
 import { Button } from '../../ui/Button';
+import { Sheet } from '../../ui/Sheet';
+import { useDismiss } from '../../ui/useDismiss';
+import { useWideScreen } from '../../ui/useWideScreen';
 import { Skeleton } from '../../ui/Skeleton';
 import { flyToCart } from '../../ui/flyToCart';
 import { useGoBack } from '../../ui/sectionBack';
@@ -338,6 +345,13 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
   const priced = perPiece(view);
   // Одежда оптом — линейкой: размер не выбирают, состав линейки — описанием (решение владельца 2026-11-14).
   const line = (mode.value ?? only) === 'WHOLESALE' ? item.line : undefined;
+  const hideSizes = !!item.line && (mode.value ?? (item.wholesale?.retail ? undefined : 'WHOLESALE')) === 'WHOLESALE';
+  const variants = item.variants ?? [];
+  // Есть ли в выборе варианта строка размера — ссылка на таблицу стоит в ней.
+  const sizePicked = !hideSizes && variants.some((variant) => variant.itemId === item.id) && axesOf(variants).some(isSizeAxis);
+  // Заполненная продавцом таблица видна всегда, даже если отрасль раздела неизвестна (просьба владельца 2026-12-22).
+  const sizeGuide = item.sizeGuide || item.sizeChart
+    ? <SizeGuide kind={item.sizeGuide} onAsk={ask} chart={item.sizeChart} grid={gridOf(item)} /> : null;
 
   // Подложка пилюли — единственное, что решается здесь; чем «наличие
   // уточняется» отличается от «нет в наличии», знает StockNote.
@@ -447,9 +461,15 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
           )}
         </div>
         <PressNote press={priced.press} className="text-sm" />
-        {item.yourPrice ? (
+        {view.yourPrice ? (
           <p data-testid="item-your-price" className="text-sm font-semibold text-accent">{t('catalog.yourPriceNote')}</p>
         ) : null}
+        {/* Своя цена от количества — только у штук: у упаковок свои ступени ниже. */}
+        {view.wholesale && !view.wholesale.retail ? null : (item.priceSteps ?? []).map((step) => (
+          <p key={step.from} data-testid="your-price-step" className="text-sm font-semibold text-accent">
+            {t('item.yourStep', { amount: quantityWithUnit(step.from, item.unit), price: money(step.price, currency) })}
+          </p>
+        ))}
       </div>
 
       {/* Акция того вида, в котором смотрят карточку: у «только опт» — оптовая, даже если каталог в «В розницу». */}
@@ -478,17 +498,20 @@ function Decision({ item, categoryName }: { item: ShowcaseCardDto; categoryName?
             itemId={item.id}
             variants={item.variants}
             grid={gridOf(item)}
-            sizeAction={item.sizeGuide && <SizeGuide kind={item.sizeGuide} onAsk={ask} chart={item.sizeChart} grid={gridOf(item)} />}
+            sizeAction={sizeGuide}
             chart={item.sizeChart}
-            hideSizes={!!item.line && (mode.value ?? (item.wholesale?.retail ? undefined : 'WHOLESALE')) === 'WHOLESALE'}
+            hideSizes={hideSizes}
           />
         )}
         {line ? (
           <LineInfo line={line} currency={currency} chart={item.sizeChart} grid={gridOf(item)} retail={!!item.wholesale?.retail}
-            guide={item.sizeGuide && <SizeGuide kind={item.sizeGuide} onAsk={ask} chart={item.sizeChart} grid={gridOf(item)} />} />
+            guide={sizeGuide} />
         ) : null}
+        {/* Выбирать размер не из чего (один вариант, разница только в цвете) — таблица продавца всё равно видна. */}
+        {item.sizeChart && !line && !sizePicked ? <div>{sizeGuide}</div> : null}
         {item.pack ? <PackContents label={t('pack.inPress')} members={packMembers(item.pack)} /> : null}
-        {item.terms?.tare ? <TareNote tare={item.terms.tare} currency={currency} /> : null}
+        {/* Кеги говорят о залоге сами, а в розницу кега не уходит — там о ней ни слова. */}
+        {item.terms?.tare && !item.wholesale ? <TareNote tare={item.terms.tare} currency={currency} /> : null}
         <Purchase item={item} mode={mode.value} />
       </div>
 
@@ -644,11 +667,52 @@ function LineInfo({ line, currency, guide, chart, grid, retail }: {
   line: CardLineDto; currency: Currency | undefined; guide?: ReactNode; chart?: SizeChartDto; grid?: ClothingGrid; retail: boolean;
 }) {
   const { t } = useTranslation();
+  const [open, setOpen] = useState(false);
+  const wide = useWideScreen();
+  const box = useRef<HTMLDivElement>(null);
+  const close = useCallback(() => setOpen(false), []);
+  useDismiss(open && wide, close, box);
   // Таблицей сразу в трёх системах — RUS, INT, EUR (просьба владельца 2026-11-14). Столбца, где нет
   // ни одного значения ни у продавца, ни по сетке, нет.
-  const rows = line.sizes.map((size) => sizeRow(size.label, chart, grid));
+  // Продавец завёл ряд и цифрами, и буквами — буква стоит рядом со своей цифрой, а не отдельной строкой.
+  const letters = lettersOf(line.sizes.map((size) => size.label), line.letters ?? [], grid);
+  const rows = line.sizes.map((size, at) => {
+    const row = sizeRow(size.label, chart, grid);
+    return letters[at] ? { ...row, INT: letters[at] } : row;
+  });
   const systems = (['RUS', 'INT', 'EUR'] as const).filter((system) => system === 'RUS' || rows.some((row) => row[system]));
   const cell = 'px-2.5 py-1.5 text-center whitespace-nowrap';
+  const runs = sizeRuns(line.sizes.map((size) => size.label), rows);
+  const table = (
+    <div className="overflow-x-auto rounded-[var(--radius-small)] bg-surface shadow-[0_0_0_1px_var(--color-hairline)]">
+      <table className="w-full border-collapse text-sm tabular-nums" data-testid="card-line-table">
+        <caption className="sr-only">{t('item.line.tableCaption', { systems: systems.join(', ') })}</caption>
+        <thead>
+          <tr className="bg-sunk text-caption font-bold text-ink-muted">
+            {systems.map((system) => <th key={system} scope="col" className={cell}>{system}</th>)}
+            <th scope="col" className={cn(cell, 'text-right')}>{t('item.line.inLine')}</th>
+          </tr>
+        </thead>
+        <tbody>
+          {line.sizes.map((size, row) => (
+            <tr key={size.label} className={cn('border-t border-hairline', size.missing ? 'text-ink-subtle' : 'text-ink')}>
+              {systems.map((system, index) => {
+                const value = rows[row][system] ?? '—';
+                return index === 0 ? (
+                  <th key={system} scope="row" className={cn(cell, 'font-extrabold', size.missing && 'line-through')}>{value}</th>
+                ) : (
+                  <td key={system} className={cn(cell, size.missing && 'line-through')}>{value}</td>
+                );
+              })}
+              <td className={cn(cell, 'text-right font-semibold')}>
+                {size.missing ? t('item.line.missing') : t('item.line.pieces', { count: size.quantity })}
+              </td>
+            </tr>
+          ))}
+        </tbody>
+      </table>
+    </div>
+  );
   return (
     <section aria-label={t('item.line.title')} data-testid="card-line"
       className="flex flex-col gap-2 rounded-[var(--radius-control)] bg-sunk p-3">
@@ -656,34 +720,21 @@ function LineInfo({ line, currency, guide, chart, grid, retail }: {
         <h2 className="text-body font-bold text-ink">{t('item.line.title')}</h2>
         {guide}
       </div>
-      <div className="overflow-x-auto rounded-[var(--radius-small)] bg-surface shadow-[0_0_0_1px_var(--color-hairline)]">
-        <table className="w-full border-collapse text-sm tabular-nums" data-testid="card-line-table">
-          <caption className="sr-only">{t('item.line.tableCaption', { systems: systems.join(', ') })}</caption>
-          <thead>
-            <tr className="bg-sunk text-caption font-bold text-ink-muted">
-              {systems.map((system) => <th key={system} scope="col" className={cell}>{system}</th>)}
-              <th scope="col" className={cn(cell, 'text-right')}>{t('item.line.inLine')}</th>
-            </tr>
-          </thead>
-          <tbody>
-            {line.sizes.map((size, row) => (
-              <tr key={size.label} className={cn('border-t border-hairline', size.missing ? 'text-ink-subtle' : 'text-ink')}>
-                {systems.map((system, index) => {
-                  const value = rows[row][system] ?? '—';
-                  return index === 0 ? (
-                    <th key={system} scope="row" className={cn(cell, 'font-extrabold', size.missing && 'line-through')}>{value}</th>
-                  ) : (
-                    <td key={system} className={cn(cell, size.missing && 'line-through')}>{value}</td>
-                  );
-                })}
-                <td className={cn(cell, 'text-right font-semibold')}>
-                  {size.missing ? t('item.line.missing') : t('item.line.pieces', { count: size.quantity })}
-                </td>
-              </tr>
-            ))}
-          </tbody>
-        </table>
+      {/* Размер оптом не выбирают: ряд — одной кнопкой «40–56 · XS–XXL», нажатие открывает подсказку с составом.
+          Числа и буквы двумя кнопками открывали одну и ту же таблицу (владелец, 2026-12-22). */}
+      <div ref={box} className="relative flex flex-wrap gap-2">
+        {runs.length > 0 ? (
+          <button type="button" aria-haspopup="dialog" aria-expanded={open} onClick={() => setOpen((was) => !was)}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-[var(--radius-control)] border border-solid border-line bg-surface px-3.5 text-body font-bold text-ink hover:border-ink/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent">
+            {runs.join(' · ')}
+            <Info aria-hidden="true" className="size-4 text-ink-muted" />
+          </button>
+        ) : null}
+        {wide && open ? (
+          <div role="dialog" aria-label={t('item.line.title')} className="qo-menu absolute left-0 top-full z-30 mt-2 w-full">{table}</div>
+        ) : null}
       </div>
+      {wide ? null : <Sheet open={open} onOpenChange={setOpen} title={t('item.line.title')}>{table}</Sheet>}
       <p className="m-0 text-sm text-ink">
         {t('item.line.price', { pieces: line.pieces, price: money(line.linePrice, currency) })}
       </p>
@@ -693,14 +744,15 @@ function LineInfo({ line, currency, guide, chart, grid, retail }: {
   );
 }
 
-function SizeGuide({ kind, onAsk, chart, grid }: { kind: SizeGuideKind; onAsk: () => void; chart?: SizeChartDto; grid?: ClothingGrid }) {
+function SizeGuide({ kind, onAsk, chart, grid }: { kind?: SizeGuideKind; onAsk: () => void; chart?: SizeChartDto; grid?: ClothingGrid }) {
   const { t } = useTranslation();
   const [open, setOpen] = useState(false);
   // Мелкая схема рядом с текстом читается с трудом: нажатая мерка показывает
   // свою крупно. Крупной бывает одна за раз — иначе окно ушло бы в прокрутку.
   const [enlarged, setEnlarged] = useState<MeasureStep | null>(null);
   // У куртки с таблицей «грудь, талия, рост» не учим мерить бёдра и шаговый шов (QA 2026-11-14).
-  const steps: readonly MeasureStep[] = kind === 'CLOTHING' && chart
+  // Раздел без отрасли: что мерить, неизвестно — в окне только таблица продавца.
+  const steps: readonly MeasureStep[] = !kind ? [] : kind === 'CLOTHING' && chart
     ? STEPS.CLOTHING.filter((step) => chart.rows.some((row) => STEP_OF_MEASURE[row.measure] === step))
     : STEPS[kind];
   return (
@@ -738,13 +790,13 @@ function SizeGuide({ kind, onAsk, chart, grid }: { kind: SizeGuideKind; onAsk: (
           {/* Таблица размеров модели от продавца — над «как определить размер» (2026-11-14). */}
           {chart ? <SizeChartTable chart={chart} grid={grid} /> : null}
           {chart && steps.length > 0 ? <h3 className="m-0 mt-2 text-lead font-extrabold text-ink">{t('item.sizeChart.howTo')}</h3> : null}
-          {steps.length > 0 ? <p id="size-guide-text" className="text-body leading-normal text-ink-muted">{t(`item.sizeGuide.${INTRO[kind]}`)}</p> : null}
+          {kind && steps.length > 0 ? <p id="size-guide-text" className="text-body leading-normal text-ink-muted">{t(`item.sizeGuide.${INTRO[kind]}`)}</p> : null}
           {/*
             Окно с раскрытой меркой обязано помещаться без прокрутки: строки
             разделяет их собственная подсветка, а не промежуток, и крупная
             схема ровно такая, чтобы уложиться в экран ноутбука.
           */}
-          <ul className="flex flex-col gap-1">
+          {kind ? <ul className="flex flex-col gap-1">
             {steps.map((step) => (
               <li key={step}>
                 <button
@@ -761,7 +813,7 @@ function SizeGuide({ kind, onAsk, chart, grid }: { kind: SizeGuideKind; onAsk: (
                 </button>
               </li>
             ))}
-          </ul>
+          </ul> : null}
           <p className="rounded-[var(--radius-control)] bg-sunk px-3.5 py-3 text-sm font-semibold text-ink">{t('item.sizeGuide.doubt')}</p>
           <Button
             size="lg"
@@ -881,6 +933,8 @@ function Purchase({ item, mode }: { item: ShowcaseCardDto; mode?: SaleMode }) {
   const lineTier = item.wholesale?.linePieces && (mode === 'WHOLESALE' || !item.wholesale.retail)
     ? item.wholesale.tiers[0] : undefined;
   if (lineTier) return <LinePurchase item={item} from={lineTier.from} />;
+  if (soldByKegs(item, mode)) return <KegPurchase item={item} mode={mode} bar={PHONE_BAR} />;
+  if (item.pour && mode !== 'WHOLESALE') return <PourPurchase item={item} pour={item.pour} bar={PHONE_BAR} />;
   return <PiecePurchase item={item} mode={mode} />;
 }
 
@@ -929,7 +983,7 @@ function LinePurchase({ item, from }: { item: ShowcaseCardDto; from: number }) {
             const added = await add(item, wanted, 'WHOLESALE');
             if (added) flyToCart(shot);
           }}>
-          {t('cart.lines.toCart')} · {money(choices.find((one) => one.lines === wanted)?.sum ?? linePrice * wanted, currency)}
+          {t('catalog.toCart')} · {money(choices.find((one) => one.lines === wanted)?.sum ?? linePrice * wanted, currency)}
         </Button>
       )}
     </div>
@@ -1185,6 +1239,15 @@ function PiecePurchase({ item, mode }: { item: ShowcaseCardDto; mode?: SaleMode 
     );
   }
 
+  // Свободного нет — брать нечего: вместо счётчика и суммы неактивная кнопка с причиной, рядом с ценой — «Сообщить о поступлении».
+  if (item.stock === 'OUT_OF_STOCK') {
+    return (
+      <Button variant="accent" size="xl" disabled className="h-13 w-full rounded-[1rem] text-body lg:h-12">
+        {t('catalog.stock.outOfStock')}
+      </Button>
+    );
+  }
+
   return (
     <div className="flex flex-col gap-3">
       {wholesale && <WholesaleTerms item={item} wholesale={wholesale} pieces={pieces} packs={split?.packs ?? 0} mode={mode} onPick={pick} />}
@@ -1304,6 +1367,7 @@ function WholesaleTerms({ item, wholesale, pieces, packs, mode, onPick }: {
                   ) : tier.oldPrice !== undefined ? (
                     <s className="text-caption text-ink-faint">{money(tier.oldPrice, currency)}</s>
                   ) : null}
+                  {tier.yours ? <span data-testid="tier-yours" className="text-caption font-semibold text-accent">{t('catalog.yourPrice')}</span> : null}
                 </span>
               </button>
             </li>
@@ -1323,7 +1387,16 @@ function WholesaleTerms({ item, wholesale, pieces, packs, mode, onPick }: {
                   <span className="text-lead font-extrabold text-ink">{money(Math.round(pack.tiers[0].price / pack.packQty), currency)}</span>
                   <span className="whitespace-nowrap text-caption text-ink-muted">{t('catalog.priceNote.perUnit', { unit: unitPer(wholesale.pieceUnit) })}</span>
                 </span>
-                <span className="whitespace-nowrap text-caption text-ink-muted">{t('item.wholesale.packPrice', { price: money(pack.tiers[0].price, currency), unit: unitPer(pack.unit) })}</span>
+                <span className="flex flex-wrap justify-end gap-x-1.5 text-caption text-ink-muted">
+                  {pack.tiers[0].yours && pack.tiers[0].oldPrice !== undefined ? <s className="text-ink-faint">{money(pack.tiers[0].oldPrice, currency)}</s> : null}
+                  <span className="whitespace-nowrap">{t('item.wholesale.packPrice', { price: money(pack.tiers[0].price, currency), unit: unitPer(pack.unit) })}</span>
+                </span>
+                {pack.tiers[0].yours ? <span data-testid="tier-yours" className="text-caption font-semibold text-accent">{t('catalog.yourPrice')}</span> : null}
+                {pack.tiers.slice(1).filter((tier) => tier.yours).map((tier) => (
+                  <span key={tier.from} className="text-caption font-semibold text-accent">
+                    {t('item.yourStep', { amount: quantityWithUnit(tier.from, pack.unit), price: money(tier.price, currency) })}
+                  </span>
+                ))}
               </span>
             </button>
           </li>
@@ -1822,6 +1895,7 @@ function SimilarCard({ entry: item }: { entry: ShowcaseItemDto }) {
   // Цена и метки выбранной заявки; в корзину кладётся сама позиция.
   const entry = inMode(item, orderMode);
   const inCart = takenIn(cart, orderMode).has(entry.id);
+  const out = soldOut(item, orderMode);
 
   return (
     <div
@@ -1865,8 +1939,8 @@ function SimilarCard({ entry: item }: { entry: ShowcaseItemDto }) {
         ) : (
           <button
             type="button"
-            disabled={isPending}
-            aria-label={t('item.similarAddAria', { name: entry.name })}
+            disabled={isPending || out}
+            aria-label={out ? undefined : t('item.similarAddAria', { name: entry.name })}
             onClick={() => void add(item)}
             className={cn(
               'flex h-11 w-full items-center justify-center gap-2 rounded-[var(--radius-control)] bg-accent-soft text-body font-bold text-accent-ink',
@@ -1874,7 +1948,7 @@ function SimilarCard({ entry: item }: { entry: ShowcaseItemDto }) {
               'focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-accent',
             )}
           >
-            {t('item.similarAdd')}
+            {t(out ? 'catalog.stock.outOfStock' : 'item.similarAdd')}
           </button>
         )}
       </div>

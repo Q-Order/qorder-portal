@@ -1,4 +1,6 @@
 import { useSyncExternalStore } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { litresOf } from './pour';
 import { useTranslation } from 'react-i18next';
 import * as Dialog from '@radix-ui/react-dialog';
 import { useQueryClient } from '@tanstack/react-query';
@@ -6,10 +8,13 @@ import {
   getGetPortalCartQueryKey,
   useConfirmPortalAge,
   type ItemSaleTerms,
+  type PackPart,
+  type PourPart,
   type ShowcaseWholesaleDto,
 } from '../../api/generated';
 import type { SaleMode } from './ModeSwitch';
 import { useOrderMode } from './orderMode';
+import { kegRequest, soldByKegs } from './kegs';
 import { toPieces } from './wholesale';
 import { cartOf, useCart, useSetCartLine, useWholesaleLines } from './useCart';
 import { firstQuantity } from './saleTerms';
@@ -134,19 +139,44 @@ export function useAddToCart() {
   const lines = useWholesaleLines();
   // Товар «оптом и в розницу» ложится в ту заявку, в которой клиент сейчас («Оптом / В розницу»).
   const [orderMode] = useOrderMode();
+  const navigate = useNavigate();
+
+  /** Спрашиваем, если подтверждённого возраста не хватает: подтвердивший 18 для 21+ отвечает ещё раз. */
+  async function oldEnough(item: { name: string; terms?: ItemSaleTerms }) {
+    const age = item.terms?.minAge ?? 21;
+    return !item.terms?.ageRestricted || (cart?.confirmedAge ?? (cart?.ageConfirmed ? 21 : 0)) >= age || askAge(item.name, age);
+  }
+
+  /** Розлив: состав строки целиком — объёмы, сколько и во что. */
+  async function pour(item: { id: string; name: string; terms?: ItemSaleTerms }, parts: PourPart[]) {
+    if (!await oldEnough(item)) return false;
+    return setLine.mutateAsync({ itemId: item.id, data: { quantity: litresOf(parts), mode: 'RETAIL', pour: parts } })
+      .then((response) => { if (response.status === 200) announceAdded(item.name); return response.status === 200; }, () => false);
+  }
+
+  /** Кеги: сколько каких — виды корзина не подбирает. */
+  async function kegs(item: { id: string; name: string; terms?: ItemSaleTerms }, parts: PackPart[]) {
+    if (!await oldEnough(item)) return false;
+    return setLine.mutateAsync({ itemId: item.id, data: kegRequest(parts, 'WHOLESALE') })
+      .then((response) => { if (response.status === 200) announceAdded(item.name); return response.status === 200; }, () => false);
+  }
 
   async function add(
     item: { id: string; name: string; terms?: ItemSaleTerms; wholesale?: ShowcaseWholesaleDto },
     quantity?: number,
     mode?: SaleMode,
   ) {
-    // Спрашиваем, если подтверждённого возраста не хватает: подтвердивший 18 для 21+ отвечает ещё раз.
-    const age = item.terms?.minAge ?? 21;
-    if (item.terms?.ageRestricted && (cart?.confirmedAge ?? (cart?.ageConfirmed ? 21 : 0)) < age) {
-      const adult = await askAge(item.name, age);
-      if (!adult) return false;
-    }
+    if (!await oldEnough(item)) return false;
     const chosen = mode ?? (item.wholesale?.retail ? orderMode : undefined);
+    // Разливное выбирают в карточке: объём и во что налить плитка не спросит.
+    if (quantity === undefined && chosen !== 'WHOLESALE' && item.terms?.pourOwnTare != null) {
+      navigate(`/catalog/${encodeURIComponent(item.id)}`);
+      return false;
+    }
+    // С плитки — первая ступень основной кеги; какие ещё взять, выбирают в карточке.
+    if (quantity === undefined && item.wholesale && soldByKegs(item, chosen)) {
+      return kegs(item, [{ packQty: item.wholesale.packQty, count: item.wholesale.tiers[0]?.from ?? 1 }]);
+    }
     // Одежда оптом — линейкой размеров, а не штуками (решение владельца 2026-11-14): первая ступень линеек.
     if (item.wholesale?.linePieces && (chosen === 'WHOLESALE' || !item.wholesale.retail)) {
       lines.mutate(
@@ -168,5 +198,5 @@ export function useAddToCart() {
     return true;
   }
 
-  return { add, isPending: setLine.isPending || lines.isPending };
+  return { add, pour, kegs, isPending: setLine.isPending || lines.isPending };
 }

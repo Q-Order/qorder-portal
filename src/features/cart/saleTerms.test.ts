@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { firstQuantity, fitQuantity, lessQuantity, stepOf } from './saleTerms';
+import { firstQuantity, fitQuantity, lessQuantity, stepOf, soldOut } from './saleTerms';
 
 const bottles = { hit: false, novelty: false, ageRestricted: false, quantityStep: 6 };
 const sacks = { hit: false, novelty: false, ageRestricted: false, minQuantity: 10 };
@@ -31,5 +31,16 @@ describe('минимум и кратность', () => {
 
   it('ноль убирает строку', () => {
     expect(fitQuantity(0, bottles)).toBe(0);
+  });
+});
+
+describe('распроданное', () => {
+  const line = { linePieces: 6, retail: true } as never;
+  it('не кладут; линейку оптом по штукам не судят', () => {
+    expect(soldOut({ stock: 'OUT_OF_STOCK' }, undefined)).toBe(true);
+    expect(soldOut({ stock: 'UNKNOWN' }, undefined)).toBe(false);
+    expect(soldOut({}, undefined)).toBe(false);
+    expect(soldOut({ stock: 'OUT_OF_STOCK', wholesale: line }, 'WHOLESALE')).toBe(false);
+    expect(soldOut({ stock: 'OUT_OF_STOCK', wholesale: line }, 'RETAIL')).toBe(true);
   });
 });
