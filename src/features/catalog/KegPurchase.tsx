@@ -4,7 +4,7 @@ import { useTranslation } from 'react-i18next';
 import type { ShowcaseCardDto } from '../../api/generated';
 import { useAddToCart } from '../cart/ageGate';
 import { lineOf } from '../cart/cartPart';
-import { kegLine, kegName, kegRequest, kegsOf, kegTier, stepKeg, type Keg } from '../cart/kegs';
+import { kegFits, kegLine, kegName, kegRequest, kegsOf, kegTier, stepKeg, type Keg } from '../cart/kegs';
 import type { SaleMode } from '../cart/ModeSwitch';
 import { cartOf, useCart, useSetCartLine } from '../cart/useCart';
 import { money } from '../../shared/format';
@@ -14,6 +14,7 @@ import { Button } from '../../ui/Button';
 import { cn } from '../../ui/cn';
 import { flyToCart } from '../../ui/flyToCart';
 import { Row, STEP } from './PourPurchase';
+import { RestockButton } from './RestockButton';
 
 /**
  * Кеги (макет «Кеги у клиента», вариант А, выбор владельца 2026-12-23): у каждого вида своя цена, залог и счётчик.
@@ -66,6 +67,12 @@ export function KegPurchase({ item, mode, bar }: { item: ShowcaseCardDto; mode?:
               </div>
               <div className="flex items-center gap-2.5">
                 <span className="flex min-w-0 flex-1 flex-col text-caption text-ink-muted">
+                  {keg.full ? (
+                    <span data-testid="keg-full" className={cn('font-semibold', keg.full.available ? 'text-accent-ink' : 'text-unclear-ink')}>
+                      {!keg.full.available ? t('item.kegs.fullNone') : keg.full.count == null ? t('item.kegs.fullSome')
+                        : t('item.kegs.fullCount', { count: keg.full.count })}
+                    </span>
+                  ) : null}
                   <span>{money(Math.round(tier.price / keg.packQty), currency)} {t('catalog.priceNote.perUnit', { unit: unitPer(unit) })}</span>
                   <span>{keg.deposit > 0 ? t('item.kegs.deposit', { amount: money(keg.deposit, currency) }) : t('cart.tare.free')}</span>
                   {tier.yours ? <span className="font-semibold text-accent">{t('catalog.yourPrice')}</span> : null}
@@ -77,9 +84,11 @@ export function KegPurchase({ item, mode, bar }: { item: ShowcaseCardDto; mode?:
                 <button type="button" className={STEP} disabled={count === 0 || setLine.isPending} onClick={() => step(keg, -1)}
                   aria-label={t('cart.kegs.less', { name })}>−</button>
                 <b aria-live="polite" className="w-8 text-center text-base font-semibold tabular-nums text-ink">{count}</b>
-                <button type="button" className={STEP} disabled={soldOut || setLine.isPending} onClick={() => step(keg, 1)}
+                <button type="button" className={STEP} disabled={soldOut || setLine.isPending || !kegFits(keg.full, stepKeg(keg.tiers[0].from, count, 1))} onClick={() => step(keg, 1)}
                   aria-label={t('cart.kegs.more', { name })}>+</button>
               </div>
+              {/* Весь товар кончился — кнопка одна, под карточкой; здесь — когда нет только этого объёма. */}
+              {keg.full && !keg.full.available && !soldOut ? <span><RestockButton itemId={item.id} packQty={keg.packQty} /></span> : null}
             </li>
           );
         })}

@@ -1,9 +1,9 @@
-import type { CartLineDto, ItemSaleTerms, PackPart, ShowcaseWholesaleDto } from '../../api/generated';
+import type { CartLineDto, FullKegsDto, ItemSaleTerms, PackPart, ShowcaseWholesaleDto } from '../../api/generated';
 import type { SaleMode } from './ModeSwitch';
 import { tierFor } from './wholesale';
 
 /** Вид тары в карточке: кег 30 л — цена по ступеням и свой залог. */
-export type Keg = { unit: string; packQty: number; tiers: ShowcaseWholesaleDto['tiers']; deposit: number };
+export type Keg = { unit: string; packQty: number; tiers: ShowcaseWholesaleDto['tiers']; deposit: number; full?: FullKegsDto };
 
 type Item = { terms?: ItemSaleTerms; wholesale?: ShowcaseWholesaleDto };
 
@@ -18,8 +18,8 @@ export function kegsOf(item: Item): Keg[] {
   if (!wholesale) return [];
   const deposit = terms?.tare?.deposit ?? 0;
   return [
-    { unit: wholesale.unit, packQty: wholesale.packQty, tiers: wholesale.tiers, deposit },
-    ...(wholesale.more ?? []).map((pack) => ({ unit: pack.unit, packQty: pack.packQty, tiers: pack.tiers, deposit: pack.tareDeposit ?? deposit })),
+    { unit: wholesale.unit, packQty: wholesale.packQty, tiers: wholesale.tiers, deposit, full: wholesale.full },
+    ...(wholesale.more ?? []).map((pack) => ({ unit: pack.unit, packQty: pack.packQty, tiers: pack.tiers, deposit: pack.tareDeposit ?? deposit, full: pack.full })),
   ].filter((keg) => keg.tiers.length > 0).sort((a, b) => a.packQty - b.packQty);
 }
 
@@ -32,13 +32,16 @@ export function stepKeg(least: number, count: number, delta: 1 | -1): number {
   return count - 1 < least ? 0 : count - 1;
 }
 
+/** Хватит ли полных на столько: продавец их не считал или числа не показывает — не мешаем. */
+export const kegFits = (full: FullKegsDto | undefined, count: number) => !full || (full.available && (full.count == null || count <= full.count));
+
 /** Строка корзины, взятая кегами, — её состав; у остальных пусто. Розничный остаток — значит, не кеги. */
-export function kegLine(line: CartLineDto | undefined): { unit: string; packQty: number; count: number; price: number; from: number }[] | undefined {
+export function kegLine(line: CartLineDto | undefined): { unit: string; packQty: number; count: number; price: number; from: number; full?: FullKegsDto }[] | undefined {
   const split = line?.split;
   if (!split || !line.tares?.length || split.rest > 0) return undefined;
   return [
-    { unit: split.packUnit, packQty: split.packQty, count: split.packs, price: split.packPrice, from: split.packFrom },
-    ...(split.more ?? []).map((part) => ({ unit: part.packUnit, packQty: part.packQty, count: part.packs, price: part.packPrice, from: part.packFrom })),
+    { unit: split.packUnit, packQty: split.packQty, count: split.packs, price: split.packPrice, from: split.packFrom, full: split.full },
+    ...(split.more ?? []).map((part) => ({ unit: part.packUnit, packQty: part.packQty, count: part.packs, price: part.packPrice, from: part.packFrom, full: part.full })),
   ].filter((part) => part.count > 0).sort((a, b) => a.packQty - b.packQty);
 }
 

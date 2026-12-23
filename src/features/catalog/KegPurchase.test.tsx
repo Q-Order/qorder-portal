@@ -3,7 +3,7 @@ import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import type { CartLineDto, ShowcaseCardDto } from '../../api/generated';
 import { CartLines } from '../cart/CartLines';
-import { kegLine, kegRequest, kegsOf, soldByKegs, stepKeg } from '../cart/kegs';
+import { kegFits, kegLine, kegRequest, kegsOf, soldByKegs, stepKeg } from '../cart/kegs';
 import { KegPurchase } from './KegPurchase';
 import { renderScreen } from '../../test/render';
 import { get, method, stubFetch } from '../../test/http';
@@ -40,6 +40,16 @@ describe('правила кег', () => {
   });
 });
 
+describe('полные кеги', () => {
+  it('не считали или без числа — не мешаем; сосчитали — не больше полных', () => {
+    expect(kegFits(undefined, 99)).toBe(true);
+    expect(kegFits({ available: true }, 99)).toBe(true);
+    expect(kegFits({ available: true, count: 2 }, 2)).toBe(true);
+    expect(kegFits({ available: true, count: 2 }, 3)).toBe(false);
+    expect(kegFits({ available: false }, 1)).toBe(false);
+  });
+});
+
 describe('кеги на экране', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -47,6 +57,33 @@ describe('кеги на экране', () => {
     await waitFor(() => expect(calls.some((call) => call.init?.method === 'PUT')).toBe(true));
     return JSON.parse(String(calls.find((call) => call.init?.method === 'PUT')?.init?.body));
   }
+
+  it('полная 30 л одна: вторую не прибавить; 50 л нет — «Сообщить, когда будет» про этот объём', async () => {
+    const wholesale = item.wholesale!;
+    const counted = { ...item, wholesale: { ...wholesale, full: { available: true, count: 1 },
+      more: [{ ...wholesale.more[0], full: { available: false, count: 0 } }, wholesale.more[1]] } } as ShowcaseCardDto;
+    const { calls } = stubFetch([get('/api/portal/cart', empty), get('/api/portal/restock-subscriptions/drink/packs', []),
+      method('PUT', '/api/portal/restock-subscriptions/drink', null)]);
+    renderScreen(<KegPurchase item={counted} mode="WHOLESALE" bar="" />);
+    expect((await screen.findAllByTestId('keg-full')).map((node) => node.textContent)).toEqual(['есть 1', 'полных сейчас нет']);
+    const more = screen.getByRole('button', { name: /Прибавить: Кег · 30/ });
+    await userEvent.click(more);
+    expect(more).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Прибавить: Кег · 50/ })).toBeDisabled();
+    expect(screen.getByRole('button', { name: /Прибавить: Кег · 20/ })).toBeEnabled();
+    const notify = screen.getByRole('button', { name: 'Сообщить, когда будет' });
+    await waitFor(() => expect(notify).toBeEnabled());
+    await userEvent.click(notify);
+    await waitFor(() => expect(calls.some((call) => call.url.includes('/restock-subscriptions/drink?packQty=50') && call.init?.method === 'PUT')).toBe(true));
+  });
+
+  it('в корзине набрано больше, чем полных, — сказано сколько есть, прибавить нельзя', async () => {
+    const over = { ...line, split: { ...line.split!, packs: 3, full: { available: true, count: 2 } } } as CartLineDto;
+    stubFetch([get('/api/portal/cart', { ...full, lines: [over] })]);
+    renderScreen(<CartLines editable />);
+    expect(await screen.findByText('Полных только 2 — уберите лишние')).toBeInTheDocument();
+    expect(screen.getByRole('button', { name: /Прибавить: Кег · 30/ })).toBeDisabled();
+  });
 
   it('2 кеги по 30 л — товар 48 000, залог 30 000, итого 78 000; уходят виды', async () => {
     const { calls } = stubFetch([method('PUT', '/api/portal/cart/lines/drink', full), get('/api/portal/cart', empty)]);

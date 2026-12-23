@@ -468,7 +468,8 @@
     "kegs": {
       "changed": "The price has changed — check the total",
       "less": "Fewer: {{name}}",
-      "more": "More: {{name}}"
+      "more": "More: {{name}}",
+      "only": "Only {{count}} full — remove the extra"
     }
   },
   "checkout": {
@@ -859,7 +860,8 @@
     },
     "restock": {
       "notify": "Notify me when available",
-      "waiting": "We'll let you know"
+      "waiting": "We'll let you know",
+      "notifyKeg": "Tell me when it’s back"
     },
     "filters": {
       "reset": "Clear filters",
@@ -917,6 +919,37 @@
     "videoOf": "Video: {{name}}"
   },
   "orders": {
+    "tare": {
+      "title": "Containers to return",
+      "due": "by {{date}}",
+      "wasDue": "was due by {{date}}",
+      "deposit": "deposit {{sum}}",
+      "open": "Return empties",
+      "change": "Change",
+      "cancel": "Cancel",
+      "sent": "The seller has your request",
+      "told": {
+        "COURIER": "The driver will collect them with the next delivery.",
+        "SELF": "You will bring them yourself."
+      },
+      "what": "What are you returning?",
+      "have": "you have {{count}} · deposit {{deposit}} each",
+      "haveFree": "you have {{count}} · no deposit",
+      "less": "Less: {{name}}",
+      "more": "More: {{name}}",
+      "how": "How will you hand them over?",
+      "way": {
+        "COURIER": "The driver collects them",
+        "SELF": "I will bring them"
+      },
+      "wayHint": {
+        "COURIER": "With the next delivery",
+        "SELF": "To the shop, during opening hours"
+      },
+      "refund": "Deposit returned to you",
+      "send": "Tell the seller",
+      "failed": "That did not work. Please try again."
+    },
     "lineRow": {
       "pieces": "{{pieces}} pcs",
       "piecesAt": "{{pieces}} pcs × {{price}}"
@@ -1293,11 +1326,13 @@
       "MANUAL": "price for this request"
     },
     "youSave": "You save",
-    "withDeposit": "Including the deposit",
+    "withDeposit": "Total to pay",
     "kit": {
       "onePrice_one": "{{count}} item, one price for all",
       "onePrice_other": "{{count}} items, one price for all"
-    }
+    },
+    "depositBack": "Refund for empties: {{tares}}",
+    "depositOwed": "We will refund you"
   },
   "templates": {
     "title": "Templates",
@@ -2018,7 +2053,10 @@
       "least": "Minimum {{count}}",
       "tier": "From {{count}} — {{price}} each",
       "goods": "Goods · {{amount}}",
-      "back": "Deposit, refundable"
+      "back": "Deposit, refundable",
+      "fullCount": "{{count}} full in stock",
+      "fullSome": "full ones in stock",
+      "fullNone": "no full ones right now"
     }
   },
   "design": {

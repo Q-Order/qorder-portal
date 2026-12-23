@@ -344,6 +344,7 @@ export const PermissionDtoSection = {
   ALL_CONVERSATIONS: 'ALL_CONVERSATIONS',
   CREDIT_APPROVAL: 'CREDIT_APPROVAL',
   ORDER_PRICES: 'ORDER_PRICES',
+  PRICE_APPROVAL: 'PRICE_APPROVAL',
 } as const;
 
 /**
@@ -358,6 +359,24 @@ export const PermissionDtoLevel = {
 } as const;
 
 /**
+ * Сколько сотрудник уступает сам
+ */
+export interface PriceLimitDto {
+  /**
+     * Процент от цены, которую клиент заплатил бы без торга
+     * @minimum 0
+     * @maximum 100
+     */
+  percent: number;
+  /** Больше предела — с разрешения; false — нельзя совсем */
+  canAsk: boolean;
+  /** Подарки и цена ниже закупочной — без разрешения, если скидка в пределе */
+  belowCost: boolean;
+  /** Без причины цену не снизить */
+  reasonRequired: boolean;
+}
+
+/**
  * Право на раздел
  */
 export interface PermissionDto {
@@ -365,6 +384,8 @@ export interface PermissionDto {
   section: PermissionDtoSection;
   /** Полный доступ включает просмотр */
   level: PermissionDtoLevel;
+  /** Только у ORDER_PRICES: сколько роль уступает сама. Пусто — без предела */
+  priceLimit?: PriceLimitDto;
 }
 
 /**
@@ -2458,6 +2479,205 @@ export interface WarehouseKeeperDto {
   warehouseIds: string[];
 }
 
+/**
+ * Объём и сколько полных
+ */
+export interface SetFullPack {
+  /**
+     * Объём одной кеги
+     * @minimum 0
+     */
+  packQty: number;
+  /**
+     * Полных закрытых
+     * @minimum 0
+     * @maximum 100000
+     */
+  closed: number;
+}
+
+/**
+ * Сколько полных закрытых кег каждого объёма лежит на складе; литры не меняются
+ */
+export interface SetFullPacksRequest {
+  itemId: string;
+  warehouseId: string;
+  /**
+     * Объёмы, которые сосчитали; остальные не меняются
+     * @minItems 1
+     * @maxItems 20
+     */
+  packs: SetFullPack[];
+}
+
+/**
+ * Вид места хранения; пусто — «Не размещено»
+ */
+export type CellQuantityDtoKind = typeof CellQuantityDtoKind[keyof typeof CellQuantityDtoKind];
+
+
+export const CellQuantityDtoKind = {
+  RACK: 'RACK',
+  STACK: 'STACK',
+  FLOOR: 'FLOOR',
+} as const;
+
+/**
+ * Сколько товара в ячейке
+ */
+export interface CellQuantityDto {
+  cellId?: string;
+  address?: string;
+  quantity?: number;
+  /** Вид места хранения; пусто — «Не размещено» */
+  kind?: CellQuantityDtoKind;
+  /** Код места хранения: стеллажа, штабеля, площадки */
+  unitCode?: string;
+  /** Полка (ярус) стеллажа, от 1 */
+  level?: number;
+  /** Место на полке или на площадке, от 1 */
+  position?: number;
+}
+
+/**
+ * Полные закрытые кеги одного объёма на складе
+ */
+export interface FullPackDto {
+  warehouseId: string;
+  /** Название упаковки */
+  name: string;
+  /** Объём одной, в единицах товара */
+  packQty: number;
+  /** Полных закрытых; пусто — не считали, и по остатку не понять */
+  closed?: number;
+  /** Из них отложено под заказы */
+  reserved: number;
+}
+
+/**
+ * Можно ли продать: IN_STOCK — в наличии, LOW — мало (не больше порога из карточки), OUT — нет
+ */
+export type ItemBalanceDtoLevel = typeof ItemBalanceDtoLevel[keyof typeof ItemBalanceDtoLevel];
+
+
+export const ItemBalanceDtoLevel = {
+  IN_STOCK: 'IN_STOCK',
+  LOW: 'LOW',
+  OUT: 'OUT',
+} as const;
+
+export type LotDtoStatus = typeof LotDtoStatus[keyof typeof LotDtoStatus];
+
+
+export const LotDtoStatus = {
+  OK: 'OK',
+  EXPIRING: 'EXPIRING',
+  EXPIRED: 'EXPIRED',
+} as const;
+
+/**
+ * Партия товара на складе: даты, сколько лежит, состояние срока
+ */
+export interface LotDto {
+  lotId: string;
+  /** Изготовлена — дата */
+  producedOn?: string;
+  /** Изготовлена — момент (у сроков в часах) */
+  producedAt?: string;
+  /** Годен до — дата, последний годный день */
+  expiresOn?: string;
+  /** Годен до — момент (у сроков в часах) */
+  expiresAt?: string;
+  quantity: number;
+  status: LotDtoStatus;
+  /** Поставщик партии; пусто — партия без поставщика (по сроку годности) */
+  supplierId?: string;
+  /** Название поставщика */
+  supplierName?: string;
+  /** Закупочная цена единицы; только с правом «Закупочные цены» */
+  unitCost?: number;
+  /** Последний приход в партию */
+  receivedAt?: string;
+  /** Характеристики партии от поставщика словами; только в карточке товара */
+  attributes?: string;
+}
+
+export interface WarehouseBalanceDto {
+  warehouseId?: string;
+  warehouseName?: string;
+  sellable?: boolean;
+  onHand?: number;
+  reserved?: number;
+  available?: number;
+  cells?: CellQuantityDto[];
+  lots?: LotDto[];
+  untracked?: number;
+}
+
+export interface ItemBalanceDto {
+  itemId?: string;
+  name?: string;
+  sku?: string;
+  unit?: string;
+  photoUrl?: string;
+  available?: number;
+  warehouses?: WarehouseBalanceDto[];
+  /** Можно ли продать: IN_STOCK — в наличии, LOW — мало (не больше порога из карточки), OUT — нет */
+  level: ItemBalanceDtoLevel;
+}
+
+export interface ReservedForOrderDto {
+  orderId?: string;
+  orderNumber?: string;
+  warehouseName?: string;
+  quantity?: number;
+}
+
+export type MovementDtoKind = typeof MovementDtoKind[keyof typeof MovementDtoKind];
+
+
+export const MovementDtoKind = {
+  RECEIPT: 'RECEIPT',
+  ADJUSTMENT: 'ADJUSTMENT',
+  INVENTORY: 'INVENTORY',
+  TRANSFER_OUT: 'TRANSFER_OUT',
+  TRANSFER_IN: 'TRANSFER_IN',
+  SALE: 'SALE',
+  SYNC_1C: 'SYNC_1C',
+  CONFLICT_RESOLVED: 'CONFLICT_RESOLVED',
+  OPENING: 'OPENING',
+  CELL_MOVE: 'CELL_MOVE',
+  RETURN: 'RETURN',
+  LOT_ASSIGN: 'LOT_ASSIGN',
+} as const;
+
+export interface MovementDto {
+  id?: string;
+  createdAt?: string;
+  itemId?: string;
+  itemName?: string;
+  warehouseName?: string;
+  kind?: MovementDtoKind;
+  quantity?: number;
+  onHandAfter?: number;
+  documentNumber?: number;
+  orderId?: string;
+  orderNumber?: string;
+  author?: string;
+  reason?: string;
+  /** Ячейка: куда легло или откуда списано; у переноса — откуда */
+  cellAddress?: string;
+  /** Куда перенесено — только у переноса между ячейками */
+  targetCellAddress?: string;
+}
+
+export interface ItemStockDto {
+  item?: ItemBalanceDto;
+  reservations?: ReservedForOrderDto[];
+  recent?: MovementDto[];
+  fullPacks?: FullPackDto[];
+}
+
 export interface LineInput {
   itemId: string;
   /** @minimum 0 */
@@ -3103,6 +3323,10 @@ export const PushPreferencesDtoMutedItem = {
   CUSTOMER_SERVED_BY_COLLEAGUE: 'CUSTOMER_SERVED_BY_COLLEAGUE',
   CREDIT_OVERRIDE_ALLOWED: 'CREDIT_OVERRIDE_ALLOWED',
   CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
+  PRICE_PERMISSION_REQUESTED: 'PRICE_PERMISSION_REQUESTED',
+  PRICE_PERMISSION_ALLOWED: 'PRICE_PERMISSION_ALLOWED',
+  PRICE_PERMISSION_DECLINED: 'PRICE_PERMISSION_DECLINED',
+  TARE_RETURN_ASKED: 'TARE_RETURN_ASKED',
 } as const;
 
 /**
@@ -4292,6 +4516,85 @@ export interface TemplateScheduleRequest {
 }
 
 /**
+ * COURIER — заберёт водитель, SELF — привезу сам
+ */
+export type TareReturnAskRequestWay = typeof TareReturnAskRequestWay[keyof typeof TareReturnAskRequestWay];
+
+
+export const TareReturnAskRequestWay = {
+  COURIER: 'COURIER',
+  SELF: 'SELF',
+} as const;
+
+/**
+ * Сколько какой тары: {"Кег 30 л": 2}; больше, чем у клиента, не примется
+ */
+export type TareReturnAskRequestItems = {[key: string]: number};
+
+/**
+ * Клиент хочет сдать пустую тару
+ */
+export interface TareReturnAskRequest {
+  /** COURIER — заберёт водитель, SELF — привезу сам */
+  way: TareReturnAskRequestWay;
+  /** Сколько какой тары: {"Кег 30 л": 2}; больше, чем у клиента, не примется */
+  items: TareReturnAskRequestItems;
+}
+
+/**
+ * Вид тары у клиента
+ */
+export interface PortalCustomerTareRow {
+  name: string;
+  /** Сколько у клиента */
+  atClient: number;
+  /** Залог за одну */
+  deposit: number;
+  /** Залог клиента у продавца за эту тару: больше не вернётся */
+  held: number;
+  /** Вернуть до; пусто — без срока */
+  dueAt?: string;
+}
+
+/**
+ * COURIER — заберёт водитель, SELF — привезёт сам
+ */
+export type TareReturnAskWay = typeof TareReturnAskWay[keyof typeof TareReturnAskWay];
+
+
+export const TareReturnAskWay = {
+  COURIER: 'COURIER',
+  SELF: 'SELF',
+} as const;
+
+/**
+ * Сколько какой тары, не больше, чем у клиента: {"Кег 30 л": 2}
+ */
+export type TareReturnAskItems = {[key: string]: number};
+
+/**
+ * Клиент просит принять пустую тару
+ */
+export interface TareReturnAsk {
+  /** COURIER — заберёт водитель, SELF — привезёт сам */
+  way: TareReturnAskWay;
+  /** Сколько какой тары, не больше, чем у клиента: {"Кег 30 л": 2} */
+  items: TareReturnAskItems;
+  /** Когда попросил */
+  askedAt: string;
+}
+
+/**
+ * Тара продавца у клиента и просьба её принять
+ */
+export interface PortalCustomerTare {
+  /** По видам тары; пусто — сдавать нечего */
+  rows: PortalCustomerTareRow[];
+  /** Открытая просьба; пусто — не просил или пустые уже приняли */
+  ask?: TareReturnAsk;
+}
+
+/**
  * Подписка на сообщения об акциях
  */
 export interface PromoSubscriptionRequest {
@@ -4335,6 +4638,16 @@ export interface CustomerFieldDto {
   unit?: string;
   /** Цвет выбранного варианта у OPTION, #RRGGBB, если продавец его задал: кабинет рисует им кружок цвета. У прочих типов и без цвета пусто */
   hex?: string;
+}
+
+/**
+ * Есть ли полные закрытые кеги этого объёма
+ */
+export interface FullKegsDto {
+  /** Есть хоть одна полная */
+  available: boolean;
+  /** Сколько; пусто — магазин не показывает точное количество или они на другом складе */
+  count?: number;
 }
 
 /**
@@ -4441,6 +4754,8 @@ export interface ItemTare {
      * @minimum 0
      */
   price?: number;
+  /** Тара чужая: пришла от поставщика, пустую надо вернуть ему */
+  fromSupplier?: boolean;
 }
 
 /**
@@ -4643,6 +4958,8 @@ export interface ShowcaseWholesalePack {
   tareName?: string;
   /** Залог за одну тару; 0 — без залога, пусто — без возвратной тары */
   tareDeposit?: number;
+  /** Полные кеги этого объёма; пусто — их не считали */
+  full?: FullKegsDto;
 }
 
 /**
@@ -4665,6 +4982,8 @@ export interface ShowcaseWholesaleDto {
   piecePrice?: number;
   /** Другие виды упаковки со своей ценой (пресс, ящик); корзина делит количество сама — сперва крупные */
   more: ShowcaseWholesalePack[];
+  /** Полные кеги основного объёма; пусто — не возвратная тара или их не считали */
+  full?: FullKegsDto;
 }
 
 /**
@@ -5345,6 +5664,10 @@ export interface PortalOrderTare {
   amount: number;
   /** За сколько дней вернуть; пусто — без срока */
   returnDays?: number;
+  /** Пустых клиент сдаёт с этой заявкой */
+  back: number;
+  /** Залог, который за них вернётся */
+  refund: number;
 }
 
 /**
@@ -5593,6 +5916,8 @@ export interface CartSplitPart {
   yours: boolean;
   /** От скольки упаковок этого вида продаётся — первая ступень */
   packFrom: number;
+  /** Полные кеги этого объёма; пусто — их не считали */
+  full?: FullKegsDto;
 }
 
 /**
@@ -5619,6 +5944,8 @@ export interface CartSplitDto {
   yours: boolean;
   /** От скольки упаковок этого вида продаётся — первая ступень */
   packFrom: number;
+  /** Полные кеги этого объёма; пусто — не возвратная тара или их не считали */
+  full?: FullKegsDto;
 }
 
 /**
@@ -6370,6 +6697,12 @@ export interface LinePatch {
      * @maxLength 300
      */
   priceNote?: string;
+  /**
+     * Продать упаковкой: сколько розничных единиц внутри (кега 30 л — 30), единица строки — название упаковки, количество — в упаковках. Ноль — вернуть в розницу; пусто — как было
+     * @minimum 0
+     * @maximum 1000000
+     */
+  packQty?: number;
 }
 
 export interface UpdateDraftRequest {
@@ -6625,6 +6958,7 @@ export const DraftDetailDtoSendBlockersItem = {
   PRICE_DIFFERS_FROM_TERMS: 'PRICE_DIFFERS_FROM_TERMS',
   AGREED_TOTAL_OUTDATED: 'AGREED_TOTAL_OUTDATED',
   KIT_PRICE_OUTDATED: 'KIT_PRICE_OUTDATED',
+  PRICE_NOT_ALLOWED: 'PRICE_NOT_ALLOWED',
 } as const;
 
 /**
@@ -7001,6 +7335,18 @@ export interface OfferChangeDto {
 }
 
 /**
+ * Как цена разделена по товарам
+ */
+export type DraftKitDtoSplit = typeof DraftKitDtoSplit[keyof typeof DraftKitDtoSplit];
+
+
+export const DraftKitDtoSplit = {
+  PROPORTIONAL: 'PROPORTIONAL',
+  EQUAL: 'EQUAL',
+  MANUAL: 'MANUAL',
+} as const;
+
+/**
  * Несколько товаров заявки за одну цену
  */
 export interface DraftKitDto {
@@ -7014,6 +7360,67 @@ export interface DraftKitDto {
   goods: number;
   /** Состав поменяли после договорённости: пока цену не назовут снова, клиенту не отправить */
   outdated: boolean;
+  /** Как цена разделена по товарам */
+  split: DraftKitDtoSplit;
+}
+
+/**
+ * PRICE — своя цена строки, GIFT — подарок, KIT — комплект, TOTAL — договорённый итог
+ */
+export type PriceConcessionDtoKind = typeof PriceConcessionDtoKind[keyof typeof PriceConcessionDtoKind];
+
+
+export const PriceConcessionDtoKind = {
+  PRICE: 'PRICE',
+  GIFT: 'GIFT',
+  KIT: 'KIT',
+  TOTAL: 'TOTAL',
+} as const;
+
+/**
+ * FREE — в пределе сотрудника, NEEDED — нужно разрешение, ASKED — попросили и ждём, ALLOWED — разрешили, DECLINED — отказали, цена вернулась прежней
+ */
+export type PriceConcessionDtoStatus = typeof PriceConcessionDtoStatus[keyof typeof PriceConcessionDtoStatus];
+
+
+export const PriceConcessionDtoStatus = {
+  FREE: 'FREE',
+  NEEDED: 'NEEDED',
+  ASKED: 'ASKED',
+  ALLOWED: 'ALLOWED',
+  DECLINED: 'DECLINED',
+} as const;
+
+/**
+ * Уступка в заявке: продаём дешевле цены клиента
+ */
+export interface PriceConcessionDto {
+  id: string;
+  /** PRICE — своя цена строки, GIFT — подарок, KIT — комплект, TOTAL — договорённый итог */
+  kind: PriceConcessionDtoKind;
+  /** FREE — в пределе сотрудника, NEEDED — нужно разрешение, ASKED — попросили и ждём, ALLOWED — разрешили, DECLINED — отказали, цена вернулась прежней */
+  status: PriceConcessionDtoStatus;
+  /** Строка заявки; только у PRICE и GIFT */
+  lineId?: string;
+  /** Комплект; только у KIT */
+  kitId?: string;
+  /** Товар или комплект; у итога пусто */
+  title?: string;
+  quantity?: number;
+  /** Сколько клиент заплатил бы без торга */
+  baseAmount: number;
+  /** За сколько продаём */
+  amount: number;
+  /** Скидка в процентах */
+  percent: number;
+  reason?: string;
+  /** Кто просит разрешение */
+  askedByName?: string;
+  askedAt?: string;
+  /** Кто разрешил или отказал */
+  decidedByName?: string;
+  /** Что ответил решавший */
+  comment?: string;
 }
 
 export interface DraftDetailDto {
@@ -7086,6 +7493,10 @@ export interface DraftDetailDto {
   closedByName?: string;
   /** Комплекты: строки, проданные за одну цену */
   kits: DraftKitDto[];
+  /** Уступки: что продаём дешевле цены клиента и что с разрешением */
+  concessions: PriceConcessionDto[];
+  /** Сколько смотрящий сотрудник уступает сам; пусто — без предела */
+  priceLimit?: PriceLimitDto;
 }
 
 /**
@@ -7161,6 +7572,10 @@ export interface DraftTareRow {
   atClient: number;
   /** За сколько дней вернуть; пусто — без срока */
   returnDays?: number;
+  /** Клиент просит забрать пустых с доставкой; пусто — не просил */
+  asked?: number;
+  /** Залог, который вернётся за сданные пустые, — тот, что взяли за самые старые */
+  refund: number;
 }
 
 /**
@@ -7175,6 +7590,8 @@ export interface DraftTareDto {
   depositBack: number;
   /** Залог сверху к оплате: отдали − вернули; минус — продавец возвращает клиенту */
   net: number;
+  /** Сколько залога уже оплачено с заказом; минус — вернули клиенту; пусто — не оплачен */
+  depositPaid?: number;
 }
 
 /**
@@ -7227,6 +7644,32 @@ export interface DraftLinePlanDto {
 }
 
 /**
+ * Доля товара в цене комплекта, вписанная продавцом
+ */
+export interface KitShareRequest {
+  /** Строка заявки; у линейки одежды — любой её размер, сумма делится на всю линейку */
+  lineId: string;
+  /**
+     * Сумма за всё количество строки
+     * @minimum 0
+     * @maximum 1000000000
+     */
+  amount: number;
+}
+
+/**
+ * Как делить цену по товарам; пусто — как было, у нового комплекта — по ценам товаров. Поровну — только товары в одинаковых единицах
+ */
+export type SaveDraftKitRequestSplit = typeof SaveDraftKitRequestSplit[keyof typeof SaveDraftKitRequestSplit];
+
+
+export const SaveDraftKitRequestSplit = {
+  PROPORTIONAL: 'PROPORTIONAL',
+  EQUAL: 'EQUAL',
+  MANUAL: 'MANUAL',
+} as const;
+
+/**
  * Комплект заявки: состав и цена за всё
  */
 export interface SaveDraftKitRequest {
@@ -7248,6 +7691,64 @@ export interface SaveDraftKitRequest {
      * @maxItems 200
      */
   lineIds: string[];
+  /**
+     * Почему такая цена — только для продавца; пусто — прежняя причина
+     * @minLength 0
+     * @maxLength 300
+     */
+  note?: string;
+  /** Как делить цену по товарам; пусто — как было, у нового комплекта — по ценам товаров. Поровну — только товары в одинаковых единицах */
+  split?: SaveDraftKitRequestSplit;
+  /**
+     * Суммы товаров при `split: MANUAL`: вместе они равны `total`. Пусто — прежние доли, пересчитанные на новую цену
+     * @minItems 0
+     * @maxItems 200
+     */
+  shares?: KitShareRequest[];
+}
+
+/**
+ * Новый клиент заявки и что делать с договорённостями: не названное здесь остаётся как есть
+ */
+export interface ChangeDraftCustomerRequest {
+  /** Клиент из списка; пусто — назван телефон */
+  customerId?: string;
+  /**
+     * Телефон клиента; с новым номером клиент заводится
+     * @pattern 7\d{10}
+     */
+  phone?: string;
+  /**
+     * Как зовут; записанное раньше не меняется
+     * @minLength 0
+     * @maxLength 255
+     */
+  name?: string;
+  /**
+     * Магазин клиента; записанный раньше не меняется
+     * @minLength 0
+     * @maxLength 255
+     */
+  shop?: string;
+  /**
+     * БИН или ИИН; записанный раньше не меняется
+     * @pattern ^\d{12}$
+     */
+  bin?: string;
+  /**
+     * Строки, чью свою цену или подарок заменить ценой нового клиента
+     * @minItems 0
+     * @maxItems 200
+     */
+  resetLineIds?: string[];
+  /**
+     * Комплекты, которые разъединить и посчитать по ценам нового клиента
+     * @minItems 0
+     * @maxItems 200
+     */
+  resetKitIds?: string[];
+  /** Убрать договорённый итог */
+  resetTotal?: boolean;
 }
 
 /**
@@ -7892,6 +8393,26 @@ export interface SetCustomerManagerRequest {
 }
 
 /**
+ * BY_QUANTITY — по количеству, как в карточке товара; ALWAYS — оптовая цена с первой штуки; NEVER — только розничные цены
+ */
+export type CustomerWholesaleRuleDtoRule = typeof CustomerWholesaleRuleDtoRule[keyof typeof CustomerWholesaleRuleDtoRule];
+
+
+export const CustomerWholesaleRuleDtoRule = {
+  BY_QUANTITY: 'BY_QUANTITY',
+  ALWAYS: 'ALWAYS',
+  NEVER: 'NEVER',
+} as const;
+
+/**
+ * Когда клиент платит по оптовым ценам
+ */
+export interface CustomerWholesaleRuleDto {
+  /** BY_QUANTITY — по количеству, как в карточке товара; ALWAYS — оптовая цена с первой штуки; NEVER — только розничные цены */
+  rule: CustomerWholesaleRuleDtoRule;
+}
+
+/**
  * Постоянный клиент: тару отдаём без залога, только учёт
  */
 export interface TareNoDepositRequest {
@@ -8055,6 +8576,32 @@ export interface SaveCustomerPriceTermRequest {
 }
 
 /**
+ * Условие и его новые значения
+ */
+export interface ChangedTerm {
+  termId: string;
+  term: SaveCustomerPriceTermRequest;
+}
+
+/**
+ * Правка нескольких условий клиента одним сохранением
+ */
+export interface SaveCustomerPriceTermsRequest {
+  /**
+     * Изменённые условия
+     * @minItems 0
+     * @maxItems 200
+     */
+  changed: ChangedTerm[];
+  /**
+     * Убранные условия
+     * @minItems 0
+     * @maxItems 200
+     */
+  removed: string[];
+}
+
+/**
  * ITEM — товар, CATEGORY — категория с подкатегориями, ALL — весь каталог
  */
 export type CustomerPriceTermDtoScope = typeof CustomerPriceTermDtoScope[keyof typeof CustomerPriceTermDtoScope];
@@ -8089,6 +8636,20 @@ export interface PriceWayDto {
 }
 
 /**
+ * Линейка опта одежды: размеры одного цвета продаются вместе, отдельными товарами их не показывают
+ */
+export interface SizeLineDto {
+  /** Одинаков у всех размеров линейки */
+  key: string;
+  /** Чем линейка отличается от других у этой модели, без размера; пусто — ничем */
+  variant?: string;
+  /** Размерный ряд */
+  sizes: string;
+  /** Штук в линейке */
+  pieces: number;
+}
+
+/**
  * Индивидуальное условие клиента
  */
 export interface CustomerPriceTermDto {
@@ -8100,6 +8661,8 @@ export interface CustomerPriceTermDto {
   itemName?: string;
   /** Артикул товара — различает размеры и цвета одной модели с общим названием */
   itemSku?: string;
+  /** Цвет и размер, которыми товар отличается от других вариантов модели: «Чёрный · 54»; пусто — вариантов нет */
+  variant?: string;
   categoryId?: string;
   /** Название категории; пусто — категория удалена */
   categoryName?: string;
@@ -8126,6 +8689,10 @@ export interface CustomerPriceTermDto {
   ways: PriceWayDto[];
   /** Своя цена выше, чем сейчас для всех: клиент платит её, а продавцу советуем изменить */
   dearer: boolean;
+  /** Линейка опта, в которую входит размер: её цена одна на все размеры; пусто — не линейка */
+  line?: SizeLineDto;
+  /** Когда меняли: у размеров одной линейки действует цена, записанная последней */
+  updatedAt: string;
 }
 
 /**
@@ -10544,6 +11111,17 @@ export interface QuickReceiptLine {
      * @minimum 0
      */
   unitCost?: number;
+  /**
+     * В чём пришло; количество всё равно в единицах товара
+     * @minLength 0
+     * @maxLength 64
+     */
+  packName?: string;
+  /**
+     * Сколько единиц товара в одной упаковке
+     * @minimum 0
+     */
+  packQty?: number;
 }
 
 /**
@@ -10577,158 +11155,6 @@ export interface WriteOffLotRequest {
      * @maxLength 512
      */
   reason?: string;
-}
-
-/**
- * Вид места хранения; пусто — «Не размещено»
- */
-export type CellQuantityDtoKind = typeof CellQuantityDtoKind[keyof typeof CellQuantityDtoKind];
-
-
-export const CellQuantityDtoKind = {
-  RACK: 'RACK',
-  STACK: 'STACK',
-  FLOOR: 'FLOOR',
-} as const;
-
-/**
- * Сколько товара в ячейке
- */
-export interface CellQuantityDto {
-  cellId?: string;
-  address?: string;
-  quantity?: number;
-  /** Вид места хранения; пусто — «Не размещено» */
-  kind?: CellQuantityDtoKind;
-  /** Код места хранения: стеллажа, штабеля, площадки */
-  unitCode?: string;
-  /** Полка (ярус) стеллажа, от 1 */
-  level?: number;
-  /** Место на полке или на площадке, от 1 */
-  position?: number;
-}
-
-/**
- * Можно ли продать: IN_STOCK — в наличии, LOW — мало (не больше порога из карточки), OUT — нет
- */
-export type ItemBalanceDtoLevel = typeof ItemBalanceDtoLevel[keyof typeof ItemBalanceDtoLevel];
-
-
-export const ItemBalanceDtoLevel = {
-  IN_STOCK: 'IN_STOCK',
-  LOW: 'LOW',
-  OUT: 'OUT',
-} as const;
-
-export type LotDtoStatus = typeof LotDtoStatus[keyof typeof LotDtoStatus];
-
-
-export const LotDtoStatus = {
-  OK: 'OK',
-  EXPIRING: 'EXPIRING',
-  EXPIRED: 'EXPIRED',
-} as const;
-
-/**
- * Партия товара на складе: даты, сколько лежит, состояние срока
- */
-export interface LotDto {
-  lotId: string;
-  /** Изготовлена — дата */
-  producedOn?: string;
-  /** Изготовлена — момент (у сроков в часах) */
-  producedAt?: string;
-  /** Годен до — дата, последний годный день */
-  expiresOn?: string;
-  /** Годен до — момент (у сроков в часах) */
-  expiresAt?: string;
-  quantity: number;
-  status: LotDtoStatus;
-  /** Поставщик партии; пусто — партия без поставщика (по сроку годности) */
-  supplierId?: string;
-  /** Название поставщика */
-  supplierName?: string;
-  /** Закупочная цена единицы; только с правом «Закупочные цены» */
-  unitCost?: number;
-  /** Последний приход в партию */
-  receivedAt?: string;
-  /** Характеристики партии от поставщика словами; только в карточке товара */
-  attributes?: string;
-}
-
-export interface WarehouseBalanceDto {
-  warehouseId?: string;
-  warehouseName?: string;
-  sellable?: boolean;
-  onHand?: number;
-  reserved?: number;
-  available?: number;
-  cells?: CellQuantityDto[];
-  lots?: LotDto[];
-  untracked?: number;
-}
-
-export interface ItemBalanceDto {
-  itemId?: string;
-  name?: string;
-  sku?: string;
-  unit?: string;
-  photoUrl?: string;
-  available?: number;
-  warehouses?: WarehouseBalanceDto[];
-  /** Можно ли продать: IN_STOCK — в наличии, LOW — мало (не больше порога из карточки), OUT — нет */
-  level: ItemBalanceDtoLevel;
-}
-
-export interface ReservedForOrderDto {
-  orderId?: string;
-  orderNumber?: string;
-  warehouseName?: string;
-  quantity?: number;
-}
-
-export type MovementDtoKind = typeof MovementDtoKind[keyof typeof MovementDtoKind];
-
-
-export const MovementDtoKind = {
-  RECEIPT: 'RECEIPT',
-  ADJUSTMENT: 'ADJUSTMENT',
-  INVENTORY: 'INVENTORY',
-  TRANSFER_OUT: 'TRANSFER_OUT',
-  TRANSFER_IN: 'TRANSFER_IN',
-  SALE: 'SALE',
-  SYNC_1C: 'SYNC_1C',
-  CONFLICT_RESOLVED: 'CONFLICT_RESOLVED',
-  OPENING: 'OPENING',
-  CELL_MOVE: 'CELL_MOVE',
-  RETURN: 'RETURN',
-  LOT_ASSIGN: 'LOT_ASSIGN',
-} as const;
-
-export interface MovementDto {
-  id?: string;
-  createdAt?: string;
-  itemId?: string;
-  itemName?: string;
-  warehouseName?: string;
-  kind?: MovementDtoKind;
-  quantity?: number;
-  onHandAfter?: number;
-  documentNumber?: number;
-  orderId?: string;
-  orderNumber?: string;
-  author?: string;
-  reason?: string;
-  /** Ячейка: куда легло или откуда списано; у переноса — откуда */
-  cellAddress?: string;
-  /** Куда перенесено — только у переноса между ячейками */
-  targetCellAddress?: string;
-}
-
-export interface ItemStockDto {
-  item?: ItemBalanceDto;
-  reservations?: ReservedForOrderDto[];
-  recent?: MovementDto[];
 }
 
 export interface AssignLotRequest {
@@ -10837,6 +11263,8 @@ export interface AdjustRequest {
      * @maxLength 512
      */
   reason?: string;
+  /** Закончилась кега, и она повреждена: в пустые не идёт, сразу списана */
+  tareBroken?: boolean;
 }
 
 export type StockLineAnswerRequestAnswer = typeof StockLineAnswerRequestAnswer[keyof typeof StockLineAnswerRequestAnswer];
@@ -12700,6 +13128,20 @@ export interface InvoiceVatDto {
 }
 
 /**
+ * Строка залога в счёте — после итога за товар
+ */
+export interface InvoiceTare {
+  /** Тара */
+  name: string;
+  /** Сколько штук */
+  qty: number;
+  /** Залог; минус — возврат за сданные пустые */
+  amount: number;
+  /** За сколько дней вернуть; пусто — без срока */
+  returnDays?: number;
+}
+
+/**
  * Счёт на оплату по подтверждённому заказу
  */
 export interface InvoiceDto {
@@ -12738,6 +13180,8 @@ export interface InvoiceDto {
   loadersVatMode?: InvoiceDtoLoadersVatMode;
   /** НДС товаров по заказу: INCLUDED — цены строк уже с налогом («в т.ч.»), ON_TOP — сверху */
   goodsVatMode: InvoiceDtoGoodsVatMode;
+  /** Залог за тару — после итога за товар; в total, НДС и счёт-фактуру не входит. Пусто — без залога */
+  tare: InvoiceTare[];
 }
 
 /**
@@ -12746,6 +13190,22 @@ export interface InvoiceDto {
 export interface InvoiceSentDto {
   whatsapp?: boolean;
   cabinet?: boolean;
+}
+
+/**
+ * Залог за тару в заказе. В сумму заказа и в продажи не входит
+ */
+export interface OrderDeposit {
+  /** Тары уходит с заказом, штук */
+  out: number;
+  /** Залог за неё */
+  depositOut: number;
+  /** Пустых клиент сдаёт, штук */
+  back: number;
+  /** Залог, который за них возвращается */
+  depositBack: number;
+  /** Сколько залога ещё ждём; минус — продавец вернёт клиенту; 0 — рассчитались */
+  due: number;
 }
 
 export interface LinkUnmatchedLineRequest {
@@ -13346,6 +13806,65 @@ export interface ContactExclusionDto {
 }
 
 /**
+ * PRICE — своя цена строки, GIFT — подарок, KIT — комплект, TOTAL — договорённый итог
+ */
+export type DraftCustomerAgreementDtoKind = typeof DraftCustomerAgreementDtoKind[keyof typeof DraftCustomerAgreementDtoKind];
+
+
+export const DraftCustomerAgreementDtoKind = {
+  PRICE: 'PRICE',
+  GIFT: 'GIFT',
+  KIT: 'KIT',
+  TOTAL: 'TOTAL',
+} as const;
+
+/**
+ * Договорённость: у строки — цена единицы, у комплекта и итога — сумма
+ */
+export interface DraftCustomerAgreementDto {
+  /** PRICE — своя цена строки, GIFT — подарок, KIT — комплект, TOTAL — договорённый итог */
+  kind: DraftCustomerAgreementDtoKind;
+  /** Строка или комплект; у итога пусто */
+  id?: string;
+  /** Товар или комплект; у итога пусто */
+  title?: string;
+  /** Если оставить */
+  current: number;
+  /** По ценам нового клиента */
+  usual: number;
+}
+
+/**
+ * Цена единицы сейчас и у нового клиента
+ */
+export interface DraftCustomerPreviewLineDto {
+  lineId: string;
+  name: string;
+  quantity?: number;
+  unit?: string;
+  before?: number;
+  after?: number;
+}
+
+/**
+ * Что станет с заявкой, если сменить клиента; сама заявка не меняется
+ */
+export interface DraftCustomerPreviewDto {
+  /** Сумма товаров сейчас, со скидкой; пусто — цена есть не у всех строк */
+  before?: number;
+  /** Сумма товаров у нового клиента */
+  after?: number;
+  /** Строки заявки; строки комплекта — без цен, цена у них общая */
+  lines: DraftCustomerPreviewLineDto[];
+  /** О чём договорились с прежним покупателем: оставить или посчитать заново */
+  agreements: DraftCustomerAgreementDto[];
+  /** Адрес прежнего клиента уберётся, доставку выбрать заново */
+  deliveryDropped: boolean;
+  /** Список уже отправлен прежнему клиенту: запрос отменится */
+  offerCancelled: boolean;
+}
+
+/**
  * Решение по ответу клиента: принять, клиент отказался, вернуть на правку
  */
 export type CustomerDecisionRequestDecision = typeof CustomerDecisionRequestDecision[keyof typeof CustomerDecisionRequestDecision];
@@ -13383,6 +13902,29 @@ export interface CreditOverrideRequest {
 export interface CreditDecisionRequest {
   /** true — согласен отпустить в долг (под реализацию), false — только за оплату */
   approve: boolean;
+}
+
+/**
+ * Ответ на просьбу о скидке
+ */
+export interface DecideConcessionRequest {
+  approve: boolean;
+  /**
+     * Сумма, которую видел решающий: поменялась — ответ не принимается
+     * @minimum 0
+     */
+  amount: number;
+  /**
+     * Дать меньше: своя сумма за то же самое, между просимой и ценой клиента
+     * @minimum 0
+     */
+  counterAmount?: number;
+  /**
+     * Что ответить продавцу
+     * @minLength 0
+     * @maxLength 300
+     */
+  comment?: string;
 }
 
 export interface AssignDraftRequest {
@@ -13808,16 +14350,36 @@ export interface CreateCustomerTasksRequest {
 }
 
 /**
- * Сколько каждой тары отправили; больше, чем на складе, не уйдёт
+ * Сколько каждой тары; больше, чем пустых на складе, не спишется
  */
-export type TareSentRequestSent = {[key: string]: number};
+export type TareWriteOffRequestOff = {[key: string]: number};
 
 /**
- * Пустая тара ушла со склада: поставщику или на заправку
+ * Почему
  */
-export interface TareSentRequest {
-  /** Сколько каждой тары отправили; больше, чем на складе, не уйдёт */
-  sent: TareSentRequestSent;
+export type TareWriteOffRequestReason = typeof TareWriteOffRequestReason[keyof typeof TareWriteOffRequestReason];
+
+
+export const TareWriteOffRequestReason = {
+  DAMAGED: 'DAMAGED',
+  LOST: 'LOST',
+  OTHER: 'OTHER',
+} as const;
+
+/**
+ * Списать пустую тару со склада
+ */
+export interface TareWriteOffRequest {
+  /** Сколько каждой тары; больше, чем пустых на складе, не спишется */
+  off: TareWriteOffRequestOff;
+  /** Почему */
+  reason: TareWriteOffRequestReason;
+  /**
+     * Пояснение
+     * @minLength 0
+     * @maxLength 200
+     */
+  note?: string;
 }
 
 /**
@@ -13829,6 +14391,8 @@ export interface TareCustomer {
   phone: string;
   rows: CustomerTareRow[];
   held: number;
+  /** Просит принять пустые; пусто — не просил или уже приняли */
+  ask?: TareReturnAsk;
 }
 
 /**
@@ -13840,14 +14404,61 @@ export interface TareEmpty {
 }
 
 /**
+ * Где сейчас одна тара продавца
+ */
+export interface TarePlace {
+  name: string;
+  /** Полных на складах; пусто — не считали */
+  full?: number;
+  /** Открыты и ещё не закончились */
+  opened: number;
+  /** Пустых на складах */
+  empty: number;
+  /** У клиентов */
+  atClients: number;
+  /** Всего; несосчитанные полные не входят */
+  total: number;
+  /** Тара чужая: всю её («Всего») надо вернуть поставщику */
+  fromSupplier: boolean;
+}
+
+/**
  * Тара у всех клиентов: у кого сколько, их залог у продавца, кто держит дольше срока
  */
 export interface TareCustomersDto {
   customers: TareCustomer[];
   /** Залог всех клиентов у продавца — не выручка, вернётся при возврате */
   held: number;
-  /** Пустая тара на складе: сданная клиентами минус отправленная */
+  /** Пустая тара на складе: сданная клиентами и опустевшая на складе минус отправленная и списанная */
   empties: TareEmpty[];
+  /** Где тара продавца: по строке на каждую */
+  places: TarePlace[];
+}
+
+/**
+ * Сколько каждой тары отправили; больше, чем на складе, не уйдёт
+ */
+export type TareSentRequestSent = {[key: string]: number};
+
+/**
+ * Кому ушли; пусто — не указано
+ */
+export type TareSentRequestTo = typeof TareSentRequestTo[keyof typeof TareSentRequestTo];
+
+
+export const TareSentRequestTo = {
+  SUPPLIER: 'SUPPLIER',
+  REFILL: 'REFILL',
+} as const;
+
+/**
+ * Пустая тара ушла со склада: поставщику или на заправку
+ */
+export interface TareSentRequest {
+  /** Сколько каждой тары отправили; больше, чем на складе, не уйдёт */
+  sent: TareSentRequestSent;
+  /** Кому ушли; пусто — не указано */
+  to?: TareSentRequestTo;
 }
 
 /**
@@ -16110,6 +16721,10 @@ export const PortalNotificationDtoKind = {
   CUSTOMER_SERVED_BY_COLLEAGUE: 'CUSTOMER_SERVED_BY_COLLEAGUE',
   CREDIT_OVERRIDE_ALLOWED: 'CREDIT_OVERRIDE_ALLOWED',
   CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
+  PRICE_PERMISSION_REQUESTED: 'PRICE_PERMISSION_REQUESTED',
+  PRICE_PERMISSION_ALLOWED: 'PRICE_PERMISSION_ALLOWED',
+  PRICE_PERMISSION_DECLINED: 'PRICE_PERMISSION_DECLINED',
+  TARE_RETURN_ASKED: 'TARE_RETURN_ASKED',
 } as const;
 
 /**
@@ -17062,6 +17677,10 @@ export const NotificationDtoKind = {
   CUSTOMER_SERVED_BY_COLLEAGUE: 'CUSTOMER_SERVED_BY_COLLEAGUE',
   CREDIT_OVERRIDE_ALLOWED: 'CREDIT_OVERRIDE_ALLOWED',
   CREDIT_OVERRIDE_DECLINED: 'CREDIT_OVERRIDE_DECLINED',
+  PRICE_PERMISSION_REQUESTED: 'PRICE_PERMISSION_REQUESTED',
+  PRICE_PERMISSION_ALLOWED: 'PRICE_PERMISSION_ALLOWED',
+  PRICE_PERMISSION_DECLINED: 'PRICE_PERMISSION_DECLINED',
+  TARE_RETURN_ASKED: 'TARE_RETURN_ASKED',
 } as const;
 
 /**
@@ -17094,6 +17713,38 @@ export interface ItemCustomerTermDto {
   customerPhone?: string;
   /** Условие на товар; у клиента без него — действующая скидка на раздел или весь каталог */
   term: CustomerPriceTermDto;
+}
+
+/**
+ * BY_QUANTITY — по количеству, как в карточке товара; ALWAYS — оптовая цена с первой штуки; NEVER — только розничные цены
+ */
+export type OfferCustomerDtoRule = typeof OfferCustomerDtoRule[keyof typeof OfferCustomerDtoRule];
+
+
+export const OfferCustomerDtoRule = {
+  BY_QUANTITY: 'BY_QUANTITY',
+  ALWAYS: 'ALWAYS',
+  NEVER: 'NEVER',
+} as const;
+
+/**
+ * Клиент, которому продают не по обычным ценам
+ */
+export interface OfferCustomerDto {
+  id: string;
+  name?: string;
+  company?: string;
+  phone?: string;
+  /** Товаров со своей ценой */
+  items: number;
+  /** Разделов со скидкой */
+  categories: number;
+  /** Скидка на всё, %; пусто — нет */
+  allPercent?: number;
+  /** Сколько своих цен выше, чем для всех */
+  dearer: number;
+  /** BY_QUANTITY — по количеству, как в карточке товара; ALWAYS — оптовая цена с первой штуки; NEVER — только розничные цены */
+  rule: OfferCustomerDtoRule;
 }
 
 /**
@@ -17356,6 +18007,56 @@ export interface MessagePreviewDto {
 }
 
 /**
+ * SET — уступили, DROPPED — вернули цену, ASKED — попросили разрешение, WITHDRAWN — отозвали просьбу, ALLOWED — разрешили, DECLINED — отказали
+ */
+export type PriceEventDtoAction = typeof PriceEventDtoAction[keyof typeof PriceEventDtoAction];
+
+
+export const PriceEventDtoAction = {
+  SET: 'SET',
+  DROPPED: 'DROPPED',
+  ASKED: 'ASKED',
+  WITHDRAWN: 'WITHDRAWN',
+  ALLOWED: 'ALLOWED',
+  DECLINED: 'DECLINED',
+} as const;
+
+/**
+ * PRICE — своя цена строки, GIFT — подарок, KIT — комплект, TOTAL — договорённый итог
+ */
+export type PriceEventDtoKind = typeof PriceEventDtoKind[keyof typeof PriceEventDtoKind];
+
+
+export const PriceEventDtoKind = {
+  PRICE: 'PRICE',
+  GIFT: 'GIFT',
+  KIT: 'KIT',
+  TOTAL: 'TOTAL',
+} as const;
+
+/**
+ * Запись истории цен заявки
+ */
+export interface PriceEventDto {
+  at: string;
+  /** Кто; пусто — имя неизвестно */
+  actorName?: string;
+  /** SET — уступили, DROPPED — вернули цену, ASKED — попросили разрешение, WITHDRAWN — отозвали просьбу, ALLOWED — разрешили, DECLINED — отказали */
+  action: PriceEventDtoAction;
+  /** PRICE — своя цена строки, GIFT — подарок, KIT — комплект, TOTAL — договорённый итог */
+  kind: PriceEventDtoKind;
+  /** Товар или комплект; у итога пусто */
+  title?: string;
+  quantity?: number;
+  /** Сумма до уступки */
+  baseAmount: number;
+  /** Сумма после уступки */
+  amount: number;
+  /** Причина уступки или ответ решавшего */
+  reason?: string;
+}
+
+/**
  * Откуда цена; TERM — индивидуальная цена клиента
  */
 export type DraftItemPriceDtoSource = typeof DraftItemPriceDtoSource[keyof typeof DraftItemPriceDtoSource];
@@ -17415,6 +18116,8 @@ export interface DraftItemPriceDto {
   steps: DraftPriceStep[];
   /** Цены упаковок для этого клиента; пусто — оптом не продаётся */
   packs: DraftPackPrices[];
+  /** Розничная единица товара — в ней считают содержимое упаковки */
+  unit?: string;
 }
 
 /**
@@ -17578,6 +18281,8 @@ export interface SameBinCustomerDto {
 export interface ItemPriceWaysDto {
   itemId: string;
   ways: PriceWayDto[];
+  /** Линейка опта, в которую входит размер; пусто — не линейка */
+  line?: SizeLineDto;
 }
 
 /**
@@ -17988,6 +18693,10 @@ export interface CatalogBoardRowDto {
   model?: CatalogBoardModelRowDto;
   /** Подошёл ли вариант под отбор: только у строк внутри `model.variants` */
   matched?: boolean;
+  /** Цвет и размер, которыми позиция отличается от других вариантов модели; только по просьбе `variants`, пусто — вариантов нет */
+  variant?: string;
+  /** Линейка опта, в которую входит размер; только у строк внутри `model.variants` и по просьбе `variants`, пусто — линейкой не продаётся */
+  line?: SizeLineDto;
 }
 
 /**
@@ -18205,6 +18914,7 @@ export const AuditEventDtoAction = {
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
   CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
+  PRICE_APPROVAL_RIGHT_CHANGED: 'PRICE_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -19108,6 +19818,84 @@ export interface DraftsDto {
 }
 
 /**
+ * Одна уступка
+ */
+export interface DiscountsConcessionDto {
+  at: string;
+  /** Имя; пусто — сотрудник уже не работает */
+  name?: string;
+  draftId: string;
+  orderNumber: string;
+  kind: string;
+  /** Товар или комплект; у договорённого итога пусто */
+  title?: string;
+  quantity?: number;
+  /** Сумма до уступки */
+  baseAmount: number;
+  /** Сумма после уступки */
+  amount: number;
+  /** Причина; пусто — не указана */
+  reason?: string;
+  /** Кто разрешил; пусто — в своём пределе */
+  allowedByName?: string;
+}
+
+/**
+ * Сколько уступил сотрудник
+ */
+export interface DiscountsStaffDto {
+  subject: string;
+  /** Имя; пусто — сотрудник уже не работает */
+  name?: string;
+  /** Заявок со скидкой */
+  orders: number;
+  /** Продал в них на */
+  sold: number;
+  conceded: number;
+  /** Средняя скидка, % */
+  percent: number;
+}
+
+/**
+ * PRICE — своя цена, KIT — комплекты, TOTAL — договорённый итог, GIFT — подарки
+ */
+export interface DiscountsKindDto {
+  kind: string;
+  count: number;
+  conceded: number;
+}
+
+/**
+ * Скидки в проданном: сколько уступили, кто и почему
+ */
+export interface DiscountsDto {
+  currency: string;
+  /** Столько стоило бы по обычным ценам */
+  regular: number;
+  /** Скидка постоянными ценами клиентов */
+  clientPrice: number;
+  /** Уступили в заявках */
+  conceded: number;
+  /** Заявок с уступкой */
+  concededOrders: number;
+  /** Распродажи и автоматические скидки */
+  other: number;
+  /** Продали на */
+  sold: number;
+  /** Заработали на товарах с известной закупочной ценой; пусто — нет права «Закупочные цены» или закупочных цен */
+  earned?: number;
+  /** Заработали, % от продажи этих товаров */
+  earnedPercent?: number;
+  /** Есть товары без закупочной цены: в «заработали» они не вошли */
+  earnedPartly: boolean;
+  staff: DiscountsStaffDto[];
+  /** Из чего сложились */
+  kinds: DiscountsKindDto[];
+  /** Последние 50 уступок */
+  last: DiscountsConcessionDto[];
+}
+
+/**
  * Товар с остатком, который давно не продавался
  */
 export interface StaleItemDto {
@@ -19230,6 +20018,14 @@ export interface CustomerCardDto {
   buys: ItemRowDto[];
   /** Что перестал покупать: брал год назад, полгода — нет */
   stopped: ItemRowDto[];
+  /** Скидка своими ценами клиента за год */
+  clientPriceDiscount?: number;
+  /** Уступили в заявках за год */
+  conceded?: number;
+  /** Заработали за год; пусто — нет права «Закупочные цены» или закупочных цен */
+  earned?: number;
+  /** Заработали, % от продажи товаров с закупочной ценой */
+  earnedPercent?: number;
 }
 
 /**
@@ -19406,6 +20202,22 @@ export const RemovePromoItemChannel = {
   WHOLESALE: 'WHOLESALE',
   BOTH: 'BOTH',
 } as const;
+
+export type SubscribePortalRestockParams = {
+/**
+ * Ждут полную кегу этого объёма; пусто — сам товар
+ * @exclusiveMinimum 0
+ */
+packQty?: number;
+};
+
+export type UnsubscribePortalRestockParams = {
+/**
+ * Ждут полную кегу этого объёма; пусто — сам товар
+ * @exclusiveMinimum 0
+ */
+packQty?: number;
+};
 
 export type ForgetPortalPushDeviceParams = {
 token: string;
@@ -19597,6 +20409,13 @@ export type ConfirmPortalAgeParams = {
  * @maximum 99
  */
 age?: number;
+};
+
+export type MarkOrderPaidParams = {
+/**
+ * Вместе с залогом за тару; false — заплатили только за товар, залог остаётся ждать
+ */
+deposit?: boolean;
 };
 
 export type GetDraftQueueParams = {
@@ -19811,6 +20630,7 @@ export const ListSections200Item = {
   ALL_CONVERSATIONS: 'ALL_CONVERSATIONS',
   CREDIT_APPROVAL: 'CREDIT_APPROVAL',
   ORDER_PRICES: 'ORDER_PRICES',
+  PRICE_APPROVAL: 'PRICE_APPROVAL',
 } as const;
 
 export type ListPlatformReferralsParams = {
@@ -20342,6 +21162,13 @@ export type GetItemCustomerTermsParams = {
 itemIds: string[];
 };
 
+export type GetOfferCustomersParams = {
+/**
+ * Выбранный клиент: он в ответе, даже если своих цен у него ещё нет
+ */
+chosen?: string;
+};
+
 export type GetFileParams = {
 /**
  * Ширина копии снимка, 64…2560: отдаётся самая узкая WebP-копия (320, 800, 1600) не уже запрошенной, нет такой — оригинал. Плитке витрины хватает 480, строке — 160
@@ -20660,6 +21487,10 @@ channel?: GetCatalogBoardChannel;
  * Фильтр «Оптом и в розницу» (SALES.md §14): только позиции, которые продаются обоими способами
  */
 bothWays?: boolean;
+/**
+ * Подписать цвет и размер (`variant`) и линейку (`line`, при `group=MODEL`): лишние чтения базы, поэтому только по просьбе
+ */
+variants?: boolean;
 page?: number;
 size?: number;
 };
@@ -20811,6 +21642,7 @@ export const GetAuditEventsActionItem = {
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
   CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
+  PRICE_APPROVAL_RIGHT_CHANGED: 'PRICE_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -20893,6 +21725,7 @@ export const GetAuditSummaryActionItem = {
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
   CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
+  PRICE_APPROVAL_RIGHT_CHANGED: 'PRICE_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -20979,6 +21812,7 @@ export const ExportAuditEventsActionItem = {
   OWNER_CHANGED: 'OWNER_CHANGED',
   PURCHASE_PRICES_RIGHT_CHANGED: 'PURCHASE_PRICES_RIGHT_CHANGED',
   CREDIT_APPROVAL_RIGHT_CHANGED: 'CREDIT_APPROVAL_RIGHT_CHANGED',
+  PRICE_APPROVAL_RIGHT_CHANGED: 'PRICE_APPROVAL_RIGHT_CHANGED',
   PURCHASE_PRICE_CHANGED: 'PURCHASE_PRICE_CHANGED',
   PURCHASE_CHANGED: 'PURCHASE_CHANGED',
   CUSTOMER_PRICE_TERM_CHANGED: 'CUSTOMER_PRICE_TERM_CHANGED',
@@ -21946,6 +22780,53 @@ customer?: string;
 };
 
 export type GetAnalyticsDraftsParams = {
+/**
+ * Начало периода включительно; пусто — первое число текущего месяца
+ */
+from?: string;
+/**
+ * Конец периода включительно; пусто — сегодня
+ */
+to?: string;
+/**
+ * Сравнение: PREVIOUS (по умолчанию), YEAR_AGO или NONE
+ */
+compare?: string;
+/**
+ * Канал: ALL (по умолчанию), WHATSAPP, PORTAL или MANAGER
+ */
+source?: string;
+/**
+ * Валюта денежных цифр; пусто — основная валюта продавца
+ */
+currency?: string;
+/**
+ * Выбор: страна, код ISO из двух букв
+ */
+country?: string;
+/**
+ * Выбор: регион, код
+ */
+region?: string;
+/**
+ * Выбор: рубрика
+ */
+category?: string;
+/**
+ * Выбор: товар
+ */
+item?: string;
+/**
+ * Выбор: менеджер
+ */
+assignee?: string;
+/**
+ * Выбор: клиент
+ */
+customer?: string;
+};
+
+export type GetAnalyticsDiscountsParams = {
 /**
  * Начало периода включительно; пусто — первое число текущего месяца
  */
@@ -30710,6 +31591,131 @@ export const useSaveWarehouseKeeper = <TError = ErrorResponse,
       return useMutation(getSaveWarehouseKeeperMutationOptions(options), queryClient);
     }
 
+export type setFullPacksResponse200 = {
+  data: ItemStockDto
+  status: 200
+}
+
+export type setFullPacksResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setFullPacksResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setFullPacksResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setFullPacksResponseSuccess = (setFullPacksResponse200) & {
+  headers: Headers;
+};
+export type setFullPacksResponseError = (setFullPacksResponse400 | setFullPacksResponse404 | setFullPacksResponse500) & {
+  headers: Headers;
+};
+
+export type setFullPacksResponse = (setFullPacksResponseSuccess | setFullPacksResponseError)
+
+export const getSetFullPacksUrl = () => {
+
+
+
+
+  return `/api/stock/full-packs`
+}
+
+/**
+ * Сколько полных закрытых кег каждого объёма лежит на складе. Литры не меняются: остальное — в подключённых к розливу. Подключить кегу — прислать на одну меньше.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. У товара в возвратной таре на складе 300 л, кеги по 30 л: `PUT /api/stock/full-packs` `{"itemId":"…","warehouseId":"…","packs":[{"packQty":30,"closed":9}]}` — 200, полных 9.
+ * 2. Негативный 409 `STOCK_FULL_PACKS_TOO_MANY`: 11 кег по 30 л при 300 л.
+ * 3. Негативный 400 `STOCK_FULL_PACK_UNKNOWN`: такого объёма у товара нет.
+ * 4. Негативный 409 `STOCK_FULL_PACK_RESERVED`: полных 2, обе отложены под заказ, прислали 1.
+ * @summary Сосчитать полные кеги по объёмам
+ */
+export const setFullPacks = async (setFullPacksRequest: SetFullPacksRequest, options?: Parameters<typeof apiRequest>[1]): Promise<setFullPacksResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setFullPacksResponse>(getSetFullPacksUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(setFullPacksRequest)
+  }
+);}
+
+
+
+
+
+export const getSetFullPacksMutationKey = () => ['setFullPacks'] as const;
+
+export const getSetFullPacksMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setFullPacks>>, TError,SetFullPacksMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setFullPacks>>, TError,SetFullPacksMutationVariables, TContext> => {
+
+const mutationKey = getSetFullPacksMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setFullPacks>>, SetFullPacksMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  setFullPacks(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetFullPacksMutationResult = NonNullable<Awaited<ReturnType<typeof setFullPacks>>>
+    export type SetFullPacksMutationBody = SetFullPacksRequest
+    export type SetFullPacksMutationError = ErrorResponse
+    export type SetFullPacksMutationVariables = {data: SetFullPacksRequest}
+
+    /**
+ * @summary Сосчитать полные кеги по объёмам
+ */
+export const useSetFullPacks = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setFullPacks>>, TError,SetFullPacksMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setFullPacks>>,
+        TError,
+        SetFullPacksMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetFullPacksMutationOptions(options), queryClient);
+    }
+
 export type getStockDocumentResponse200 = {
   data: StockDocumentDto
   status: 200
@@ -36541,6 +37547,238 @@ export const useUnschedulePortalTemplate = <TError = ErrorResponse,
       return useMutation(getUnschedulePortalTemplateMutationOptions(options), queryClient);
     }
 
+export type askPortalTareReturnResponse200 = {
+  data: PortalCustomerTare
+  status: 200
+}
+
+export type askPortalTareReturnResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type askPortalTareReturnResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type askPortalTareReturnResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type askPortalTareReturnResponseSuccess = (askPortalTareReturnResponse200) & {
+  headers: Headers;
+};
+export type askPortalTareReturnResponseError = (askPortalTareReturnResponse400 | askPortalTareReturnResponse404 | askPortalTareReturnResponse500) & {
+  headers: Headers;
+};
+
+export type askPortalTareReturnResponse = (askPortalTareReturnResponseSuccess | askPortalTareReturnResponseError)
+
+export const getAskPortalTareReturnUrl = () => {
+
+
+
+
+  return `/api/portal/tare/return`
+}
+
+/**
+ * Продавцу — уведомление `TARE_RETURN_ASKED` и строка в «Склад → Тара». Повторная просьба заменяет прежнюю. Просьба закрывается сама, когда у клиента приняли пустые.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Попросить больше, чем есть, — в `ask` столько, сколько у клиента.
+ * 2. Продавец принял пустые — `ask` пуст.
+ * 3. Негативный 400: пустой `items` или без `way`.
+ * @summary Хочу сдать пустые
+ */
+export const askPortalTareReturn = async (tareReturnAskRequest: TareReturnAskRequest, options?: Parameters<typeof apiRequest>[1]): Promise<askPortalTareReturnResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<askPortalTareReturnResponse>(getAskPortalTareReturnUrl(),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareReturnAskRequest)
+  }
+);}
+
+
+
+
+
+export const getAskPortalTareReturnMutationKey = () => ['askPortalTareReturn'] as const;
+
+export const getAskPortalTareReturnMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askPortalTareReturn>>, TError,AskPortalTareReturnMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof askPortalTareReturn>>, TError,AskPortalTareReturnMutationVariables, TContext> => {
+
+const mutationKey = getAskPortalTareReturnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askPortalTareReturn>>, AskPortalTareReturnMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  askPortalTareReturn(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskPortalTareReturnMutationResult = NonNullable<Awaited<ReturnType<typeof askPortalTareReturn>>>
+    export type AskPortalTareReturnMutationBody = TareReturnAskRequest
+    export type AskPortalTareReturnMutationError = ErrorResponse
+    export type AskPortalTareReturnMutationVariables = {data: TareReturnAskRequest}
+
+    /**
+ * @summary Хочу сдать пустые
+ */
+export const useAskPortalTareReturn = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askPortalTareReturn>>, TError,AskPortalTareReturnMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof askPortalTareReturn>>,
+        TError,
+        AskPortalTareReturnMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAskPortalTareReturnMutationOptions(options), queryClient);
+    }
+
+export type cancelPortalTareReturnResponse200 = {
+  data: PortalCustomerTare
+  status: 200
+}
+
+export type cancelPortalTareReturnResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type cancelPortalTareReturnResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type cancelPortalTareReturnResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type cancelPortalTareReturnResponseSuccess = (cancelPortalTareReturnResponse200) & {
+  headers: Headers;
+};
+export type cancelPortalTareReturnResponseError = (cancelPortalTareReturnResponse400 | cancelPortalTareReturnResponse404 | cancelPortalTareReturnResponse500) & {
+  headers: Headers;
+};
+
+export type cancelPortalTareReturnResponse = (cancelPortalTareReturnResponseSuccess | cancelPortalTareReturnResponseError)
+
+export const getCancelPortalTareReturnUrl = () => {
+
+
+
+
+  return `/api/portal/tare/return`
+}
+
+/**
+ * Снимает просьбу; снять несуществующую — не ошибка.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Попросить и отменить — `ask` пуст, у продавца строки нет.
+ * @summary Передумал сдавать
+ */
+export const cancelPortalTareReturn = async ( options?: Parameters<typeof apiRequest>[1]): Promise<cancelPortalTareReturnResponse> => {
+
+  return apiRequest<cancelPortalTareReturnResponse>(getCancelPortalTareReturnUrl(),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getCancelPortalTareReturnMutationKey = () => ['cancelPortalTareReturn'] as const;
+
+export const getCancelPortalTareReturnMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPortalTareReturn>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof cancelPortalTareReturn>>, TError,void, TContext> => {
+
+const mutationKey = getCancelPortalTareReturnMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof cancelPortalTareReturn>>, void> = () => {
+
+
+          return  cancelPortalTareReturn(requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CancelPortalTareReturnMutationResult = NonNullable<Awaited<ReturnType<typeof cancelPortalTareReturn>>>
+
+    export type CancelPortalTareReturnMutationError = ErrorResponse
+
+
+    /**
+ * @summary Передумал сдавать
+ */
+export const useCancelPortalTareReturn = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof cancelPortalTareReturn>>, TError,void, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof cancelPortalTareReturn>>,
+        TError,
+        void,
+        TContext
+      > => {
+      return useMutation(getCancelPortalTareReturnMutationOptions(options), queryClient);
+    }
+
 export type hidePortalSupplierResponse204 = {
   data: void
   status: 204
@@ -36805,12 +38043,20 @@ export type subscribePortalRestockResponseError = (subscribePortalRestockRespons
 
 export type subscribePortalRestockResponse = (subscribePortalRestockResponseSuccess | subscribePortalRestockResponseError)
 
-export const getSubscribePortalRestockUrl = (itemId: string,) => {
+export const getSubscribePortalRestockUrl = (itemId: string,
+    params?: SubscribePortalRestockParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/portal/restock-subscriptions/${itemId}`
+  return stringifiedParams.length > 0 ? `/api/portal/restock-subscriptions/${itemId}?${stringifiedParams}` : `/api/portal/restock-subscriptions/${itemId}`
 }
 
 /**
@@ -36823,9 +38069,10 @@ export const getSubscribePortalRestockUrl = (itemId: string,) => {
  * 3. Негативный 404: позиция другого поставщика или снятая с витрины.
  * @summary Сообщить о поступлении
  */
-export const subscribePortalRestock = async (itemId: string, options?: Parameters<typeof apiRequest>[1]): Promise<subscribePortalRestockResponse> => {
+export const subscribePortalRestock = async (itemId: string,
+    params?: SubscribePortalRestockParams, options?: Parameters<typeof apiRequest>[1]): Promise<subscribePortalRestockResponse> => {
 
-  return apiRequest<subscribePortalRestockResponse>(getSubscribePortalRestockUrl(itemId),
+  return apiRequest<subscribePortalRestockResponse>(getSubscribePortalRestockUrl(itemId,params),
   {
     ...options,
     method: 'PUT'
@@ -36855,9 +38102,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof subscribePortalRestock>>, SubscribePortalRestockMutationVariables> = (props) => {
-          const {itemId} = props ?? {};
+          const {itemId,params} = props ?? {};
 
-          return  subscribePortalRestock(itemId,requestOptions)
+          return  subscribePortalRestock(itemId,params,requestOptions)
         }
 
 
@@ -36870,7 +38117,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type SubscribePortalRestockMutationResult = NonNullable<Awaited<ReturnType<typeof subscribePortalRestock>>>
 
     export type SubscribePortalRestockMutationError = ErrorResponse
-    export type SubscribePortalRestockMutationVariables = {itemId: string}
+    export type SubscribePortalRestockMutationVariables = {itemId: string;params?: SubscribePortalRestockParams}
 
     /**
  * @summary Сообщить о поступлении
@@ -36920,12 +38167,20 @@ export type unsubscribePortalRestockResponseError = (unsubscribePortalRestockRes
 
 export type unsubscribePortalRestockResponse = (unsubscribePortalRestockResponseSuccess | unsubscribePortalRestockResponseError)
 
-export const getUnsubscribePortalRestockUrl = (itemId: string,) => {
+export const getUnsubscribePortalRestockUrl = (itemId: string,
+    params?: UnsubscribePortalRestockParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/portal/restock-subscriptions/${itemId}`
+  return stringifiedParams.length > 0 ? `/api/portal/restock-subscriptions/${itemId}?${stringifiedParams}` : `/api/portal/restock-subscriptions/${itemId}`
 }
 
 /**
@@ -36937,9 +38192,10 @@ export const getUnsubscribePortalRestockUrl = (itemId: string,) => {
  * 2. Снять ещё раз — снова 204.
  * @summary Не сообщать о поступлении
  */
-export const unsubscribePortalRestock = async (itemId: string, options?: Parameters<typeof apiRequest>[1]): Promise<unsubscribePortalRestockResponse> => {
+export const unsubscribePortalRestock = async (itemId: string,
+    params?: UnsubscribePortalRestockParams, options?: Parameters<typeof apiRequest>[1]): Promise<unsubscribePortalRestockResponse> => {
 
-  return apiRequest<unsubscribePortalRestockResponse>(getUnsubscribePortalRestockUrl(itemId),
+  return apiRequest<unsubscribePortalRestockResponse>(getUnsubscribePortalRestockUrl(itemId,params),
   {
     ...options,
     method: 'DELETE'
@@ -36969,9 +38225,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof unsubscribePortalRestock>>, UnsubscribePortalRestockMutationVariables> = (props) => {
-          const {itemId} = props ?? {};
+          const {itemId,params} = props ?? {};
 
-          return  unsubscribePortalRestock(itemId,requestOptions)
+          return  unsubscribePortalRestock(itemId,params,requestOptions)
         }
 
 
@@ -36984,7 +38240,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type UnsubscribePortalRestockMutationResult = NonNullable<Awaited<ReturnType<typeof unsubscribePortalRestock>>>
 
     export type UnsubscribePortalRestockMutationError = ErrorResponse
-    export type UnsubscribePortalRestockMutationVariables = {itemId: string}
+    export type UnsubscribePortalRestockMutationVariables = {itemId: string;params?: UnsubscribePortalRestockParams}
 
     /**
  * @summary Не сообщать о поступлении
@@ -40857,6 +42113,260 @@ export const useDropDraftKit = <TError = ErrorResponse,
       return useMutation(getDropDraftKitMutationOptions(options), queryClient);
     }
 
+export type changeDraftCustomerResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type changeDraftCustomerResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type changeDraftCustomerResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type changeDraftCustomerResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type changeDraftCustomerResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type changeDraftCustomerResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type changeDraftCustomerResponseSuccess = (changeDraftCustomerResponse200) & {
+  headers: Headers;
+};
+export type changeDraftCustomerResponseError = (changeDraftCustomerResponse400 | changeDraftCustomerResponse403 | changeDraftCustomerResponse404 | changeDraftCustomerResponse409 | changeDraftCustomerResponse500) & {
+  headers: Headers;
+};
+
+export type changeDraftCustomerResponse = (changeDraftCustomerResponseSuccess | changeDraftCustomerResponseError)
+
+export const getChangeDraftCustomerUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/customer`
+}
+
+/**
+ * Цены правила становятся ценами нового клиента. Своя цена, подарок, комплект и договорённый итог остаются, пока их не назвали в `reset…`. Адрес, просьба «в долг» и отправленный список прежнего клиента снимаются. Клиент коллеги остаётся за коллегой.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Разовая заявка, `phone` нового клиента — `customerName`, `customerPhone` заполнены, клиент закреплён за вами.
+ * 2. Строка со своей ценой, без `resetLineIds` — цена прежняя; с ним — цена клиента.
+ * 3. Негативный 409: заказ оформлен.
+ * @summary Указать или сменить клиента заявки
+ */
+export const changeDraftCustomer = async (id: string,
+    changeDraftCustomerRequest: ChangeDraftCustomerRequest, options?: Parameters<typeof apiRequest>[1]): Promise<changeDraftCustomerResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<changeDraftCustomerResponse>(getChangeDraftCustomerUrl(id),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeDraftCustomerRequest)
+  }
+);}
+
+
+
+
+
+export const getChangeDraftCustomerMutationKey = () => ['changeDraftCustomer'] as const;
+
+export const getChangeDraftCustomerMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeDraftCustomer>>, TError,ChangeDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof changeDraftCustomer>>, TError,ChangeDraftCustomerMutationVariables, TContext> => {
+
+const mutationKey = getChangeDraftCustomerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof changeDraftCustomer>>, ChangeDraftCustomerMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  changeDraftCustomer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type ChangeDraftCustomerMutationResult = NonNullable<Awaited<ReturnType<typeof changeDraftCustomer>>>
+    export type ChangeDraftCustomerMutationBody = ChangeDraftCustomerRequest
+    export type ChangeDraftCustomerMutationError = ErrorResponse
+    export type ChangeDraftCustomerMutationVariables = {id: string;data: ChangeDraftCustomerRequest}
+
+    /**
+ * @summary Указать или сменить клиента заявки
+ */
+export const useChangeDraftCustomer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof changeDraftCustomer>>, TError,ChangeDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof changeDraftCustomer>>,
+        TError,
+        ChangeDraftCustomerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getChangeDraftCustomerMutationOptions(options), queryClient);
+    }
+
+export type undoDraftCustomerResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type undoDraftCustomerResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type undoDraftCustomerResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type undoDraftCustomerResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type undoDraftCustomerResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type undoDraftCustomerResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type undoDraftCustomerResponseSuccess = (undoDraftCustomerResponse200) & {
+  headers: Headers;
+};
+export type undoDraftCustomerResponseError = (undoDraftCustomerResponse400 | undoDraftCustomerResponse403 | undoDraftCustomerResponse404 | undoDraftCustomerResponse409 | undoDraftCustomerResponse500) & {
+  headers: Headers;
+};
+
+export type undoDraftCustomerResponse = (undoDraftCustomerResponseSuccess | undoDraftCustomerResponseError)
+
+export const getUndoDraftCustomerUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/customer`
+}
+
+/**
+ * Возвращает прежнего покупателя, доставку и цены, пока заявку после смены не меняли и не отправляли.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сменить клиента и вызвать метод — всё как было.
+ * 2. Негативный 409: после смены поправить количество и вызвать метод.
+ * @summary Отменить смену клиента
+ */
+export const undoDraftCustomer = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<undoDraftCustomerResponse> => {
+
+  return apiRequest<undoDraftCustomerResponse>(getUndoDraftCustomerUrl(id),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getUndoDraftCustomerMutationKey = () => ['undoDraftCustomer'] as const;
+
+export const getUndoDraftCustomerMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoDraftCustomer>>, TError,UndoDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof undoDraftCustomer>>, TError,UndoDraftCustomerMutationVariables, TContext> => {
+
+const mutationKey = getUndoDraftCustomerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof undoDraftCustomer>>, UndoDraftCustomerMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  undoDraftCustomer(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type UndoDraftCustomerMutationResult = NonNullable<Awaited<ReturnType<typeof undoDraftCustomer>>>
+
+    export type UndoDraftCustomerMutationError = ErrorResponse
+    export type UndoDraftCustomerMutationVariables = {id: string}
+
+    /**
+ * @summary Отменить смену клиента
+ */
+export const useUndoDraftCustomer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof undoDraftCustomer>>, TError,UndoDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof undoDraftCustomer>>,
+        TError,
+        UndoDraftCustomerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getUndoDraftCustomerMutationOptions(options), queryClient);
+    }
+
 export type agreeDraftTotalResponse200 = {
   data: DraftDetailDto
   status: 200
@@ -42849,6 +44359,266 @@ export const useShowCustomer = <TError = ErrorResponse,
       return useMutation(getShowCustomerMutationOptions(options), queryClient);
     }
 
+export type getCustomerWholesaleRuleResponse200 = {
+  data: CustomerWholesaleRuleDto
+  status: 200
+}
+
+export type getCustomerWholesaleRuleResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getCustomerWholesaleRuleResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getCustomerWholesaleRuleResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getCustomerWholesaleRuleResponseSuccess = (getCustomerWholesaleRuleResponse200) & {
+  headers: Headers;
+};
+export type getCustomerWholesaleRuleResponseError = (getCustomerWholesaleRuleResponse400 | getCustomerWholesaleRuleResponse404 | getCustomerWholesaleRuleResponse500) & {
+  headers: Headers;
+};
+
+export type getCustomerWholesaleRuleResponse = (getCustomerWholesaleRuleResponseSuccess | getCustomerWholesaleRuleResponseError)
+
+export const getGetCustomerWholesaleRuleUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/wholesale-rule`
+}
+
+/**
+ * Действует на товары, которые продаются и оптом, и в розницу.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. У нового клиента — `BY_QUANTITY`.
+ * 2. Негативный 404: клиент другого арендатора.
+ * @summary Когда клиент платит по оптовым ценам
+ */
+export const getCustomerWholesaleRule = async (customerId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getCustomerWholesaleRuleResponse> => {
+
+  return apiRequest<getCustomerWholesaleRuleResponse>(getGetCustomerWholesaleRuleUrl(customerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerWholesaleRuleQueryKey = (customerId: string,) => {
+    return [
+    `/api/customers/${customerId}/wholesale-rule`
+    ] as const;
+    }
+
+
+export const getGetCustomerWholesaleRuleQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError = ErrorResponse>(customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerWholesaleRuleQueryKey(customerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerWholesaleRule>>> = ({ signal }) => getCustomerWholesaleRule(customerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerWholesaleRuleQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerWholesaleRule>>>
+export type GetCustomerWholesaleRuleQueryError = ErrorResponse
+
+
+export function useGetCustomerWholesaleRule<TData = Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError = ErrorResponse>(
+ customerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerWholesaleRule>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerWholesaleRule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerWholesaleRule<TData = Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerWholesaleRule>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerWholesaleRule>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerWholesaleRule<TData = Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Когда клиент платит по оптовым ценам
+ */
+
+export function useGetCustomerWholesaleRule<TData = Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerWholesaleRule>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerWholesaleRuleQueryOptions(customerId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type setCustomerWholesaleRuleResponse200 = {
+  data: CustomerWholesaleRuleDto
+  status: 200
+}
+
+export type setCustomerWholesaleRuleResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type setCustomerWholesaleRuleResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type setCustomerWholesaleRuleResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type setCustomerWholesaleRuleResponseSuccess = (setCustomerWholesaleRuleResponse200) & {
+  headers: Headers;
+};
+export type setCustomerWholesaleRuleResponseError = (setCustomerWholesaleRuleResponse400 | setCustomerWholesaleRuleResponse404 | setCustomerWholesaleRuleResponse500) & {
+  headers: Headers;
+};
+
+export type setCustomerWholesaleRuleResponse = (setCustomerWholesaleRuleResponseSuccess | setCustomerWholesaleRuleResponseError)
+
+export const getSetCustomerWholesaleRuleUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/wholesale-rule`
+}
+
+/**
+ * Клиент видит новые цены сразу — на витрине и в корзине.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"rule":"ALWAYS"}` — клиенту штука стоит как в упаковке.
+ * 2. Негативный 403: без права «Клиенты» на правку.
+ * @summary Сменить правило опта клиента
+ */
+export const setCustomerWholesaleRule = async (customerId: string,
+    customerWholesaleRuleDto: CustomerWholesaleRuleDto, options?: Parameters<typeof apiRequest>[1]): Promise<setCustomerWholesaleRuleResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<setCustomerWholesaleRuleResponse>(getSetCustomerWholesaleRuleUrl(customerId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(customerWholesaleRuleDto)
+  }
+);}
+
+
+
+
+
+export const getSetCustomerWholesaleRuleMutationKey = () => ['setCustomerWholesaleRule'] as const;
+
+export const getSetCustomerWholesaleRuleMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCustomerWholesaleRule>>, TError,SetCustomerWholesaleRuleMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof setCustomerWholesaleRule>>, TError,SetCustomerWholesaleRuleMutationVariables, TContext> => {
+
+const mutationKey = getSetCustomerWholesaleRuleMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof setCustomerWholesaleRule>>, SetCustomerWholesaleRuleMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  setCustomerWholesaleRule(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SetCustomerWholesaleRuleMutationResult = NonNullable<Awaited<ReturnType<typeof setCustomerWholesaleRule>>>
+    export type SetCustomerWholesaleRuleMutationBody = CustomerWholesaleRuleDto
+    export type SetCustomerWholesaleRuleMutationError = ErrorResponse
+    export type SetCustomerWholesaleRuleMutationVariables = {customerId: string;data: CustomerWholesaleRuleDto}
+
+    /**
+ * @summary Сменить правило опта клиента
+ */
+export const useSetCustomerWholesaleRule = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof setCustomerWholesaleRule>>, TError,SetCustomerWholesaleRuleMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof setCustomerWholesaleRule>>,
+        TError,
+        SetCustomerWholesaleRuleMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSetCustomerWholesaleRuleMutationOptions(options), queryClient);
+    }
+
 export type scheduleCustomerTemplateResponse200 = {
   data: OrderTemplateDto
   status: 200
@@ -43208,6 +44978,395 @@ export const useSetCustomerTareNoDeposit = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getSetCustomerTareNoDepositMutationOptions(options), queryClient);
+    }
+
+export type getCustomerPriceTermsResponse200 = {
+  data: CustomerPriceTermDto[]
+  status: 200
+}
+
+export type getCustomerPriceTermsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getCustomerPriceTermsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getCustomerPriceTermsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getCustomerPriceTermsResponseSuccess = (getCustomerPriceTermsResponse200) & {
+  headers: Headers;
+};
+export type getCustomerPriceTermsResponseError = (getCustomerPriceTermsResponse400 | getCustomerPriceTermsResponse404 | getCustomerPriceTermsResponse500) & {
+  headers: Headers;
+};
+
+export type getCustomerPriceTermsResponse = (getCustomerPriceTermsResponseSuccess | getCustomerPriceTermsResponseError)
+
+export const getGetCustomerPriceTermsUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/price-terms`
+}
+
+/**
+ * Все условия клиента, истёкшие — с `expired`: они не действуют, но остаются, чтобы продлить.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Завести условие и вызвать — оно в списке с названием товара.
+ * 2. Негативный 404: клиент другого арендатора.
+ * @summary Условия клиента
+ */
+export const getCustomerPriceTerms = async (customerId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getCustomerPriceTermsResponse> => {
+
+  return apiRequest<getCustomerPriceTermsResponse>(getGetCustomerPriceTermsUrl(customerId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetCustomerPriceTermsQueryKey = (customerId: string,) => {
+    return [
+    `/api/customers/${customerId}/price-terms`
+    ] as const;
+    }
+
+
+export const getGetCustomerPriceTermsQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetCustomerPriceTermsQueryKey(customerId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerPriceTerms>>> = ({ signal }) => getCustomerPriceTerms(customerId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetCustomerPriceTermsQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerPriceTerms>>>
+export type GetCustomerPriceTermsQueryError = ErrorResponse
+
+
+export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
+ customerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPriceTerms>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPriceTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getCustomerPriceTerms>>,
+          TError,
+          Awaited<ReturnType<typeof getCustomerPriceTerms>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Условия клиента
+ */
+
+export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
+ customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetCustomerPriceTermsQueryOptions(customerId,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type saveCustomerPriceTermsResponse200 = {
+  data: CustomerPriceTermDto[]
+  status: 200
+}
+
+export type saveCustomerPriceTermsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type saveCustomerPriceTermsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type saveCustomerPriceTermsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type saveCustomerPriceTermsResponseSuccess = (saveCustomerPriceTermsResponse200) & {
+  headers: Headers;
+};
+export type saveCustomerPriceTermsResponseError = (saveCustomerPriceTermsResponse400 | saveCustomerPriceTermsResponse404 | saveCustomerPriceTermsResponse500) & {
+  headers: Headers;
+};
+
+export type saveCustomerPriceTermsResponse = (saveCustomerPriceTermsResponseSuccess | saveCustomerPriceTermsResponseError)
+
+export const getSaveCustomerPriceTermsUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/price-terms`
+}
+
+/**
+ * Правила те же, что у одного условия. Сохраняется либо всё, либо ничего.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Сменить цены двух товаров — обе новые в ответе.
+ * 2. Негативный 404: одно из условий чужое — не изменилось ни одно.
+ * @summary Изменить и убрать несколько условий
+ */
+export const saveCustomerPriceTerms = async (customerId: string,
+    saveCustomerPriceTermsRequest: SaveCustomerPriceTermsRequest, options?: Parameters<typeof apiRequest>[1]): Promise<saveCustomerPriceTermsResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<saveCustomerPriceTermsResponse>(getSaveCustomerPriceTermsUrl(customerId),
+  {
+    ...options,
+    method: 'PUT',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveCustomerPriceTermsRequest)
+  }
+);}
+
+
+
+
+
+export const getSaveCustomerPriceTermsMutationKey = () => ['saveCustomerPriceTerms'] as const;
+
+export const getSaveCustomerPriceTermsMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCustomerPriceTerms>>, TError,SaveCustomerPriceTermsMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof saveCustomerPriceTerms>>, TError,SaveCustomerPriceTermsMutationVariables, TContext> => {
+
+const mutationKey = getSaveCustomerPriceTermsMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof saveCustomerPriceTerms>>, SaveCustomerPriceTermsMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  saveCustomerPriceTerms(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type SaveCustomerPriceTermsMutationResult = NonNullable<Awaited<ReturnType<typeof saveCustomerPriceTerms>>>
+    export type SaveCustomerPriceTermsMutationBody = SaveCustomerPriceTermsRequest
+    export type SaveCustomerPriceTermsMutationError = ErrorResponse
+    export type SaveCustomerPriceTermsMutationVariables = {customerId: string;data: SaveCustomerPriceTermsRequest}
+
+    /**
+ * @summary Изменить и убрать несколько условий
+ */
+export const useSaveCustomerPriceTerms = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof saveCustomerPriceTerms>>, TError,SaveCustomerPriceTermsMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof saveCustomerPriceTerms>>,
+        TError,
+        SaveCustomerPriceTermsMutationVariables,
+        TContext
+      > => {
+      return useMutation(getSaveCustomerPriceTermsMutationOptions(options), queryClient);
+    }
+
+export type createCustomerPriceTermResponse201 = {
+  data: CustomerPriceTermDto
+  status: 201
+}
+
+export type createCustomerPriceTermResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type createCustomerPriceTermResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type createCustomerPriceTermResponse409 = {
+  data: CustomerPriceTermDto
+  status: 409
+}
+
+export type createCustomerPriceTermResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type createCustomerPriceTermResponseSuccess = (createCustomerPriceTermResponse201) & {
+  headers: Headers;
+};
+export type createCustomerPriceTermResponseError = (createCustomerPriceTermResponse400 | createCustomerPriceTermResponse404 | createCustomerPriceTermResponse409 | createCustomerPriceTermResponse500) & {
+  headers: Headers;
+};
+
+export type createCustomerPriceTermResponse = (createCustomerPriceTermResponseSuccess | createCustomerPriceTermResponseError)
+
+export const getCreateCustomerPriceTermUrl = (customerId: string,) => {
+
+
+
+
+  return `/api/customers/${customerId}/price-terms`
+}
+
+/**
+ * Что даём (`price` или `discountPercent`) и на что (`scope`). Своя цена — только у товара. На одну цель у клиента одно условие.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. `{"scope":"ALL","discountPercent":5}` — `201`.
+ * 2. Негативный 409: второе условие на тот же товар.
+ * @summary Завести условие
+ */
+export const createCustomerPriceTerm = async (customerId: string,
+    saveCustomerPriceTermRequest: SaveCustomerPriceTermRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createCustomerPriceTermResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<createCustomerPriceTermResponse>(getCreateCustomerPriceTermUrl(customerId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(saveCustomerPriceTermRequest)
+  }
+);}
+
+
+
+
+
+export const getCreateCustomerPriceTermMutationKey = () => ['createCustomerPriceTerm'] as const;
+
+export const getCreateCustomerPriceTermMutationOptions = <TError = ErrorResponse | CustomerPriceTermDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerPriceTerm>>, TError,CreateCustomerPriceTermMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof createCustomerPriceTerm>>, TError,CreateCustomerPriceTermMutationVariables, TContext> => {
+
+const mutationKey = getCreateCustomerPriceTermMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCustomerPriceTerm>>, CreateCustomerPriceTermMutationVariables> = (props) => {
+          const {customerId,data} = props ?? {};
+
+          return  createCustomerPriceTerm(customerId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type CreateCustomerPriceTermMutationResult = NonNullable<Awaited<ReturnType<typeof createCustomerPriceTerm>>>
+    export type CreateCustomerPriceTermMutationBody = SaveCustomerPriceTermRequest
+    export type CreateCustomerPriceTermMutationError = ErrorResponse | CustomerPriceTermDto
+    export type CreateCustomerPriceTermMutationVariables = {customerId: string;data: SaveCustomerPriceTermRequest}
+
+    /**
+ * @summary Завести условие
+ */
+export const useCreateCustomerPriceTerm = <TError = ErrorResponse | CustomerPriceTermDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerPriceTerm>>, TError,CreateCustomerPriceTermMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof createCustomerPriceTerm>>,
+        TError,
+        CreateCustomerPriceTermMutationVariables,
+        TContext
+      > => {
+      return useMutation(getCreateCustomerPriceTermMutationOptions(options), queryClient);
     }
 
 export type updateCustomerPriceTermResponse200 = {
@@ -70784,12 +72943,20 @@ export type markOrderPaidResponseError = (markOrderPaidResponse400 | markOrderPa
 
 export type markOrderPaidResponse = (markOrderPaidResponseSuccess | markOrderPaidResponseError)
 
-export const getMarkOrderPaidUrl = (id: string,) => {
+export const getMarkOrderPaidUrl = (id: string,
+    params?: MarkOrderPaidParams,) => {
+  const normalizedParams = new URLSearchParams();
 
+  Object.entries(params || {}).forEach(([key, value]) => {
 
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
 
+  const stringifiedParams = normalizedParams.toString();
 
-  return `/api/orders/${id}/payment`
+  return stringifiedParams.length > 0 ? `/api/orders/${id}/payment?${stringifiedParams}` : `/api/orders/${id}/payment`
 }
 
 /**
@@ -70802,9 +72969,10 @@ export const getMarkOrderPaidUrl = (id: string,) => {
  * 3. Негативный 403: то же под менеджером (`77010000102`).
  * @summary Оплата получена
  */
-export const markOrderPaid = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<markOrderPaidResponse> => {
+export const markOrderPaid = async (id: string,
+    params?: MarkOrderPaidParams, options?: Parameters<typeof apiRequest>[1]): Promise<markOrderPaidResponse> => {
 
-  return apiRequest<markOrderPaidResponse>(getMarkOrderPaidUrl(id),
+  return apiRequest<markOrderPaidResponse>(getMarkOrderPaidUrl(id,params),
   {
     ...options,
     method: 'POST'
@@ -70834,9 +73002,9 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
 
 
       const mutationFn: MutationFunction<Awaited<ReturnType<typeof markOrderPaid>>, MarkOrderPaidMutationVariables> = (props) => {
-          const {id} = props ?? {};
+          const {id,params} = props ?? {};
 
-          return  markOrderPaid(id,requestOptions)
+          return  markOrderPaid(id,params,requestOptions)
         }
 
 
@@ -70849,7 +73017,7 @@ const {mutation: mutationOptions, request: requestOptions} = options ?
     export type MarkOrderPaidMutationResult = NonNullable<Awaited<ReturnType<typeof markOrderPaid>>>
 
     export type MarkOrderPaidMutationError = ErrorResponse
-    export type MarkOrderPaidMutationVariables = {id: string}
+    export type MarkOrderPaidMutationVariables = {id: string;params?: MarkOrderPaidParams}
 
     /**
  * @summary Оплата получена
@@ -71488,6 +73656,266 @@ export const useHandOverOrder = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getHandOverOrderMutationOptions(options), queryClient);
+    }
+
+export type getOrderDepositResponse200 = {
+  data: OrderDeposit
+  status: 200
+}
+
+export type getOrderDepositResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getOrderDepositResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type getOrderDepositResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getOrderDepositResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getOrderDepositResponseSuccess = (getOrderDepositResponse200) & {
+  headers: Headers;
+};
+export type getOrderDepositResponseError = (getOrderDepositResponse400 | getOrderDepositResponse403 | getOrderDepositResponse404 | getOrderDepositResponse500) & {
+  headers: Headers;
+};
+
+export type getOrderDepositResponse = (getOrderDepositResponseSuccess | getOrderDepositResponseError)
+
+export const getGetOrderDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/deposit`
+}
+
+/**
+ * До счёта — по карточкам товаров, после — закреплённый. В `total` заказа не входит.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Заказ с кегой с залогом — 200, `due` равен залогу.
+ * 2. Негативный 404: чужой или несуществующий заказ.
+ * @summary Залог за тару в заказе
+ */
+export const getOrderDeposit = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<getOrderDepositResponse> => {
+
+  return apiRequest<getOrderDepositResponse>(getGetOrderDepositUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOrderDepositQueryKey = (id: string,) => {
+    return [
+    `/api/orders/${id}/deposit`
+    ] as const;
+    }
+
+
+export const getGetOrderDepositQueryOptions = <TData = Awaited<ReturnType<typeof getOrderDeposit>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDeposit>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOrderDepositQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOrderDeposit>>> = ({ signal }) => getOrderDeposit(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOrderDeposit>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOrderDepositQueryResult = NonNullable<Awaited<ReturnType<typeof getOrderDeposit>>>
+export type GetOrderDepositQueryError = ErrorResponse
+
+
+export function useGetOrderDeposit<TData = Awaited<ReturnType<typeof getOrderDeposit>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDeposit>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderDeposit>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderDeposit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderDeposit<TData = Awaited<ReturnType<typeof getOrderDeposit>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDeposit>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOrderDeposit>>,
+          TError,
+          Awaited<ReturnType<typeof getOrderDeposit>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOrderDeposit<TData = Awaited<ReturnType<typeof getOrderDeposit>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDeposit>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Залог за тару в заказе
+ */
+
+export function useGetOrderDeposit<TData = Awaited<ReturnType<typeof getOrderDeposit>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOrderDeposit>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOrderDepositQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type payOrderDepositResponse200 = {
+  data: OrderDeposit
+  status: 200
+}
+
+export type payOrderDepositResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type payOrderDepositResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type payOrderDepositResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type payOrderDepositResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type payOrderDepositResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type payOrderDepositResponseSuccess = (payOrderDepositResponse200) & {
+  headers: Headers;
+};
+export type payOrderDepositResponseError = (payOrderDepositResponse400 | payOrderDepositResponse403 | payOrderDepositResponse404 | payOrderDepositResponse409 | payOrderDepositResponse500) & {
+  headers: Headers;
+};
+
+export type payOrderDepositResponse = (payOrderDepositResponseSuccess | payOrderDepositResponseError)
+
+export const getPayOrderDepositUrl = (id: string,) => {
+
+
+
+
+  return `/api/orders/${id}/deposit`
+}
+
+/**
+ * Клиент заплатил за товар раньше, а залог отдал отдельно. Повторный вызов ничего не меняет.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Отметить оплату с `deposit=false`, затем этот вызов — 200, `due` = 0.
+ * 2. Негативный 403: то же без права на счета.
+ * @summary Залог получен
+ */
+export const payOrderDeposit = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<payOrderDepositResponse> => {
+
+  return apiRequest<payOrderDepositResponse>(getPayOrderDepositUrl(id),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getPayOrderDepositMutationKey = () => ['payOrderDeposit'] as const;
+
+export const getPayOrderDepositMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payOrderDeposit>>, TError,PayOrderDepositMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof payOrderDeposit>>, TError,PayOrderDepositMutationVariables, TContext> => {
+
+const mutationKey = getPayOrderDepositMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof payOrderDeposit>>, PayOrderDepositMutationVariables> = (props) => {
+          const {id} = props ?? {};
+
+          return  payOrderDeposit(id,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PayOrderDepositMutationResult = NonNullable<Awaited<ReturnType<typeof payOrderDeposit>>>
+
+    export type PayOrderDepositMutationError = ErrorResponse
+    export type PayOrderDepositMutationVariables = {id: string}
+
+    /**
+ * @summary Залог получен
+ */
+export const usePayOrderDeposit = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof payOrderDeposit>>, TError,PayOrderDepositMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof payOrderDeposit>>,
+        TError,
+        PayOrderDepositMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPayOrderDepositMutationOptions(options), queryClient);
     }
 
 export type consignOrderResponse200 = {
@@ -76684,12 +79112,13 @@ export const getCreateDraftKitUrl = (id: string,) => {
 }
 
 /**
- * Цена раскладывается по строкам в долях их прежних цен; сами строки остаются товарами заявки.
+ * Цена раскладывается по строкам: по их прежним ценам, поровну на единицу или как вписал продавец (`split`); сами строки остаются товарами заявки.
  *
  * **Как проверить вручную**
  *
  * 1. Две строки по 1000, `total: 1500` — в `kits` один комплект, сумма заявки 1500.
- * 2. Негативный 400: одна строка в `lineIds` или строка уже в другом комплекте.
+ * 2. `split: MANUAL` и `shares` на 900 и 600 — у строк эти суммы.
+ * 3. Негативный 400: одна строка в `lineIds`, строка уже в другом комплекте или `shares` не складываются в `total`.
  * @summary Продать несколько товаров за одну цену
  */
 export const createDraftKit = async (id: string,
@@ -77009,6 +79438,140 @@ export const useExcludeDraftContact = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getExcludeDraftContactMutationOptions(options), queryClient);
+    }
+
+export type previewDraftCustomerResponse200 = {
+  data: DraftCustomerPreviewDto
+  status: 200
+}
+
+export type previewDraftCustomerResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type previewDraftCustomerResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type previewDraftCustomerResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type previewDraftCustomerResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type previewDraftCustomerResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type previewDraftCustomerResponseSuccess = (previewDraftCustomerResponse200) & {
+  headers: Headers;
+};
+export type previewDraftCustomerResponseError = (previewDraftCustomerResponse400 | previewDraftCustomerResponse403 | previewDraftCustomerResponse404 | previewDraftCustomerResponse409 | previewDraftCustomerResponse500) & {
+  headers: Headers;
+};
+
+export type previewDraftCustomerResponse = (previewDraftCustomerResponseSuccess | previewDraftCustomerResponseError)
+
+export const getPreviewDraftCustomerUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/customer/preview`
+}
+
+/**
+ * Считает смену клиента и ничего не записывает: сумма до и после, цены строк, договорённости, о которых спросить продавца. Тело — то же, что у самой смены.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Разовая заявка на товар по 1000, у клиента своя цена 900 — `before` 1000, `after` 900; открыть заявку — клиент и цена прежние.
+ * 2. Негативный 409: заявка, которую прислал сам клиент.
+ * @summary Что станет с ценами, если сменить клиента
+ */
+export const previewDraftCustomer = async (id: string,
+    changeDraftCustomerRequest: ChangeDraftCustomerRequest, options?: Parameters<typeof apiRequest>[1]): Promise<previewDraftCustomerResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<previewDraftCustomerResponse>(getPreviewDraftCustomerUrl(id),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(changeDraftCustomerRequest)
+  }
+);}
+
+
+
+
+
+export const getPreviewDraftCustomerMutationKey = () => ['previewDraftCustomer'] as const;
+
+export const getPreviewDraftCustomerMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewDraftCustomer>>, TError,PreviewDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof previewDraftCustomer>>, TError,PreviewDraftCustomerMutationVariables, TContext> => {
+
+const mutationKey = getPreviewDraftCustomerMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof previewDraftCustomer>>, PreviewDraftCustomerMutationVariables> = (props) => {
+          const {id,data} = props ?? {};
+
+          return  previewDraftCustomer(id,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type PreviewDraftCustomerMutationResult = NonNullable<Awaited<ReturnType<typeof previewDraftCustomer>>>
+    export type PreviewDraftCustomerMutationBody = ChangeDraftCustomerRequest
+    export type PreviewDraftCustomerMutationError = ErrorResponse
+    export type PreviewDraftCustomerMutationVariables = {id: string;data: ChangeDraftCustomerRequest}
+
+    /**
+ * @summary Что станет с ценами, если сменить клиента
+ */
+export const usePreviewDraftCustomer = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof previewDraftCustomer>>, TError,PreviewDraftCustomerMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof previewDraftCustomer>>,
+        TError,
+        PreviewDraftCustomerMutationVariables,
+        TContext
+      > => {
+      return useMutation(getPreviewDraftCustomerMutationOptions(options), queryClient);
     }
 
 export type decideCustomerReplyResponse200 = {
@@ -77869,6 +80432,384 @@ export const useConfirmDraftInPerson = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getConfirmDraftInPersonMutationOptions(options), queryClient);
+    }
+
+export type decideDraftPriceResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type decideDraftPriceResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type decideDraftPriceResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type decideDraftPriceResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type decideDraftPriceResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type decideDraftPriceResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type decideDraftPriceResponseSuccess = (decideDraftPriceResponse200) & {
+  headers: Headers;
+};
+export type decideDraftPriceResponseError = (decideDraftPriceResponse400 | decideDraftPriceResponse403 | decideDraftPriceResponse404 | decideDraftPriceResponse409 | decideDraftPriceResponse500) & {
+  headers: Headers;
+};
+
+export type decideDraftPriceResponse = (decideDraftPriceResponseSuccess | decideDraftPriceResponseError)
+
+export const getDecideDraftPriceUrl = (id: string,
+    concessionId: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/concessions/${concessionId}/decision`
+}
+
+/**
+ * Разрешить как просят, дать меньше (`counterAmount`) или отказать — тогда вернётся цена клиента. Отвечает владелец или тот, кому он дал право «Разрешать скидки».
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Просьба продать за 800 вместо 1000: `approve: true, amount: 800` — `ALLOWED`; с `counterAmount: 900` — сумма строки 900.
+ * 2. Негативный 409: `amount` не тот, что в просьбе.
+ * @summary Ответить на просьбу о скидке
+ */
+export const decideDraftPrice = async (id: string,
+    concessionId: string,
+    decideConcessionRequest: DecideConcessionRequest, options?: Parameters<typeof apiRequest>[1]): Promise<decideDraftPriceResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<decideDraftPriceResponse>(getDecideDraftPriceUrl(id,concessionId),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(decideConcessionRequest)
+  }
+);}
+
+
+
+
+
+export const getDecideDraftPriceMutationKey = () => ['decideDraftPrice'] as const;
+
+export const getDecideDraftPriceMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideDraftPrice>>, TError,DecideDraftPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof decideDraftPrice>>, TError,DecideDraftPriceMutationVariables, TContext> => {
+
+const mutationKey = getDecideDraftPriceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof decideDraftPrice>>, DecideDraftPriceMutationVariables> = (props) => {
+          const {id,concessionId,data} = props ?? {};
+
+          return  decideDraftPrice(id,concessionId,data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type DecideDraftPriceMutationResult = NonNullable<Awaited<ReturnType<typeof decideDraftPrice>>>
+    export type DecideDraftPriceMutationBody = DecideConcessionRequest
+    export type DecideDraftPriceMutationError = ErrorResponse
+    export type DecideDraftPriceMutationVariables = {id: string;concessionId: string;data: DecideConcessionRequest}
+
+    /**
+ * @summary Ответить на просьбу о скидке
+ */
+export const useDecideDraftPrice = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof decideDraftPrice>>, TError,DecideDraftPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof decideDraftPrice>>,
+        TError,
+        DecideDraftPriceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getDecideDraftPriceMutationOptions(options), queryClient);
+    }
+
+export type askDraftPriceResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type askDraftPriceResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type askDraftPriceResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type askDraftPriceResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type askDraftPriceResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type askDraftPriceResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type askDraftPriceResponseSuccess = (askDraftPriceResponse200) & {
+  headers: Headers;
+};
+export type askDraftPriceResponseError = (askDraftPriceResponse400 | askDraftPriceResponse403 | askDraftPriceResponse404 | askDraftPriceResponse409 | askDraftPriceResponse500) & {
+  headers: Headers;
+};
+
+export type askDraftPriceResponse = (askDraftPriceResponseSuccess | askDraftPriceResponseError)
+
+export const getAskDraftPriceUrl = (id: string,
+    concessionId: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/concessions/${concessionId}/ask`
+}
+
+/**
+ * Скидка больше предела сотрудника (`status: NEEDED`) уходит владельцу и тем, кому он дал право «Разрешать скидки». До ответа заявку клиенту не отправить: `sendBlockers` содержит `PRICE_NOT_ALLOWED`.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Роли поставить предел 10 %, сотрудником поставить строке цену на 20 % ниже — у уступки `NEEDED`; после вызова `ASKED`.
+ * 2. Негативный 409: просьба по уступке, которую уже разрешили.
+ * @summary Попросить разрешить скидку
+ */
+export const askDraftPrice = async (id: string,
+    concessionId: string, options?: Parameters<typeof apiRequest>[1]): Promise<askDraftPriceResponse> => {
+
+  return apiRequest<askDraftPriceResponse>(getAskDraftPriceUrl(id,concessionId),
+  {
+    ...options,
+    method: 'POST'
+
+
+  }
+);}
+
+
+
+
+
+export const getAskDraftPriceMutationKey = () => ['askDraftPrice'] as const;
+
+export const getAskDraftPriceMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askDraftPrice>>, TError,AskDraftPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof askDraftPrice>>, TError,AskDraftPriceMutationVariables, TContext> => {
+
+const mutationKey = getAskDraftPriceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof askDraftPrice>>, AskDraftPriceMutationVariables> = (props) => {
+          const {id,concessionId} = props ?? {};
+
+          return  askDraftPrice(id,concessionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type AskDraftPriceMutationResult = NonNullable<Awaited<ReturnType<typeof askDraftPrice>>>
+
+    export type AskDraftPriceMutationError = ErrorResponse
+    export type AskDraftPriceMutationVariables = {id: string;concessionId: string}
+
+    /**
+ * @summary Попросить разрешить скидку
+ */
+export const useAskDraftPrice = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof askDraftPrice>>, TError,AskDraftPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof askDraftPrice>>,
+        TError,
+        AskDraftPriceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getAskDraftPriceMutationOptions(options), queryClient);
+    }
+
+export type withdrawDraftPriceResponse200 = {
+  data: DraftDetailDto
+  status: 200
+}
+
+export type withdrawDraftPriceResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type withdrawDraftPriceResponse403 = {
+  data: ErrorResponse
+  status: 403
+}
+
+export type withdrawDraftPriceResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type withdrawDraftPriceResponse409 = {
+  data: ErrorResponse
+  status: 409
+}
+
+export type withdrawDraftPriceResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type withdrawDraftPriceResponseSuccess = (withdrawDraftPriceResponse200) & {
+  headers: Headers;
+};
+export type withdrawDraftPriceResponseError = (withdrawDraftPriceResponse400 | withdrawDraftPriceResponse403 | withdrawDraftPriceResponse404 | withdrawDraftPriceResponse409 | withdrawDraftPriceResponse500) & {
+  headers: Headers;
+};
+
+export type withdrawDraftPriceResponse = (withdrawDraftPriceResponseSuccess | withdrawDraftPriceResponseError)
+
+export const getWithdrawDraftPriceUrl = (id: string,
+    concessionId: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/concessions/${concessionId}/ask`
+}
+
+/**
+ * Просьба снова ждёт решения продавца: поставить цену в пределе или попросить заново. У отказа (`DECLINED`) убирает его с экрана.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Просьба `ASKED` — после вызова `NEEDED`.
+ * 2. Негативный 409: случайный `concessionId`.
+ * @summary Отозвать просьбу о скидке
+ */
+export const withdrawDraftPrice = async (id: string,
+    concessionId: string, options?: Parameters<typeof apiRequest>[1]): Promise<withdrawDraftPriceResponse> => {
+
+  return apiRequest<withdrawDraftPriceResponse>(getWithdrawDraftPriceUrl(id,concessionId),
+  {
+    ...options,
+    method: 'DELETE'
+
+
+  }
+);}
+
+
+
+
+
+export const getWithdrawDraftPriceMutationKey = () => ['withdrawDraftPrice'] as const;
+
+export const getWithdrawDraftPriceMutationOptions = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawDraftPrice>>, TError,WithdrawDraftPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof withdrawDraftPrice>>, TError,WithdrawDraftPriceMutationVariables, TContext> => {
+
+const mutationKey = getWithdrawDraftPriceMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof withdrawDraftPrice>>, WithdrawDraftPriceMutationVariables> = (props) => {
+          const {id,concessionId} = props ?? {};
+
+          return  withdrawDraftPrice(id,concessionId,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WithdrawDraftPriceMutationResult = NonNullable<Awaited<ReturnType<typeof withdrawDraftPrice>>>
+
+    export type WithdrawDraftPriceMutationError = ErrorResponse
+    export type WithdrawDraftPriceMutationVariables = {id: string;concessionId: string}
+
+    /**
+ * @summary Отозвать просьбу о скидке
+ */
+export const useWithdrawDraftPrice = <TError = ErrorResponse,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof withdrawDraftPrice>>, TError,WithdrawDraftPriceMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof withdrawDraftPrice>>,
+        TError,
+        WithdrawDraftPriceMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWithdrawDraftPriceMutationOptions(options), queryClient);
     }
 
 export type assignDraftResponse200 = {
@@ -81509,271 +84450,6 @@ export const useChargeCustomerTare = <TError = ErrorResponse | CustomerTareDto,
       return useMutation(getChargeCustomerTareMutationOptions(options), queryClient);
     }
 
-export type getCustomerPriceTermsResponse200 = {
-  data: CustomerPriceTermDto[]
-  status: 200
-}
-
-export type getCustomerPriceTermsResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type getCustomerPriceTermsResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type getCustomerPriceTermsResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type getCustomerPriceTermsResponseSuccess = (getCustomerPriceTermsResponse200) & {
-  headers: Headers;
-};
-export type getCustomerPriceTermsResponseError = (getCustomerPriceTermsResponse400 | getCustomerPriceTermsResponse404 | getCustomerPriceTermsResponse500) & {
-  headers: Headers;
-};
-
-export type getCustomerPriceTermsResponse = (getCustomerPriceTermsResponseSuccess | getCustomerPriceTermsResponseError)
-
-export const getGetCustomerPriceTermsUrl = (customerId: string,) => {
-
-
-
-
-  return `/api/customers/${customerId}/price-terms`
-}
-
-/**
- * Все условия клиента, истёкшие — с `expired`: они не действуют, но остаются, чтобы продлить.
- *
- * **Как проверить вручную**
- *
- * 1. Завести условие и вызвать — оно в списке с названием товара.
- * 2. Негативный 404: клиент другого арендатора.
- * @summary Условия клиента
- */
-export const getCustomerPriceTerms = async (customerId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getCustomerPriceTermsResponse> => {
-
-  return apiRequest<getCustomerPriceTermsResponse>(getGetCustomerPriceTermsUrl(customerId),
-  {
-    ...options,
-    method: 'GET'
-
-
-  }
-);}
-
-
-
-
-
-export const getGetCustomerPriceTermsQueryKey = (customerId: string,) => {
-    return [
-    `/api/customers/${customerId}/price-terms`
-    ] as const;
-    }
-
-
-export const getGetCustomerPriceTermsQueryOptions = <TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
-) => {
-
-const {query: queryOptions, request: requestOptions} = options ?? {};
-
-  const queryKey =  queryOptions?.queryKey ?? getGetCustomerPriceTermsQueryKey(customerId);
-
-
-
-    const queryFn: QueryFunction<Awaited<ReturnType<typeof getCustomerPriceTerms>>> = ({ signal }) => getCustomerPriceTerms(customerId, { signal, ...requestOptions });
-
-
-
-
-
-   return  { queryKey, queryFn, enabled: customerId !== null && customerId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
-}
-
-export type GetCustomerPriceTermsQueryResult = NonNullable<Awaited<ReturnType<typeof getCustomerPriceTerms>>>
-export type GetCustomerPriceTermsQueryError = ErrorResponse
-
-
-export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
- customerId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>> & Pick<
-        DefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getCustomerPriceTerms>>,
-          TError,
-          Awaited<ReturnType<typeof getCustomerPriceTerms>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
- customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>> & Pick<
-        UndefinedInitialDataOptions<
-          Awaited<ReturnType<typeof getCustomerPriceTerms>>,
-          TError,
-          Awaited<ReturnType<typeof getCustomerPriceTerms>>
-        > , 'initialData'
-      >, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
- customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
-  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
-/**
- * @summary Условия клиента
- */
-
-export function useGetCustomerPriceTerms<TData = Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError = ErrorResponse>(
- customerId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getCustomerPriceTerms>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient
- ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
-
-  const queryOptions = getGetCustomerPriceTermsQueryOptions(customerId,options)
-
-  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
-
-  return withQueryKey(query, queryOptions.queryKey);
-}
-
-
-
-
-
-
-
-export type createCustomerPriceTermResponse201 = {
-  data: CustomerPriceTermDto
-  status: 201
-}
-
-export type createCustomerPriceTermResponse400 = {
-  data: ErrorResponse
-  status: 400
-}
-
-export type createCustomerPriceTermResponse404 = {
-  data: ErrorResponse
-  status: 404
-}
-
-export type createCustomerPriceTermResponse409 = {
-  data: CustomerPriceTermDto
-  status: 409
-}
-
-export type createCustomerPriceTermResponse500 = {
-  data: ErrorResponse
-  status: 500
-}
-
-export type createCustomerPriceTermResponseSuccess = (createCustomerPriceTermResponse201) & {
-  headers: Headers;
-};
-export type createCustomerPriceTermResponseError = (createCustomerPriceTermResponse400 | createCustomerPriceTermResponse404 | createCustomerPriceTermResponse409 | createCustomerPriceTermResponse500) & {
-  headers: Headers;
-};
-
-export type createCustomerPriceTermResponse = (createCustomerPriceTermResponseSuccess | createCustomerPriceTermResponseError)
-
-export const getCreateCustomerPriceTermUrl = (customerId: string,) => {
-
-
-
-
-  return `/api/customers/${customerId}/price-terms`
-}
-
-/**
- * Что даём (`price` или `discountPercent`) и на что (`scope`). Своя цена — только у товара. На одну цель у клиента одно условие.
- *
- * **Как проверить вручную**
- *
- * 1. `{"scope":"ALL","discountPercent":5}` — `201`.
- * 2. Негативный 409: второе условие на тот же товар.
- * @summary Завести условие
- */
-export const createCustomerPriceTerm = async (customerId: string,
-    saveCustomerPriceTermRequest: SaveCustomerPriceTermRequest, options?: Parameters<typeof apiRequest>[1]): Promise<createCustomerPriceTermResponse> => {
-
-    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
-    if (!h) return {};
-    if (h instanceof Headers) return Object.fromEntries(h.entries());
-    if (Symbol.iterator in h) {
-      return Object.fromEntries(
-        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
-      );
-    }
-    const headers: Record<string, string | readonly string[]> = {};
-    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
-      if (value !== undefined) headers[name] = value;
-    }
-    return headers;
-  };
-return apiRequest<createCustomerPriceTermResponse>(getCreateCustomerPriceTermUrl(customerId),
-  {
-    ...options,
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
-    body: JSON.stringify(saveCustomerPriceTermRequest)
-  }
-);}
-
-
-
-
-
-export const getCreateCustomerPriceTermMutationKey = () => ['createCustomerPriceTerm'] as const;
-
-export const getCreateCustomerPriceTermMutationOptions = <TError = ErrorResponse | CustomerPriceTermDto,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerPriceTerm>>, TError,CreateCustomerPriceTermMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
-): UseMutationOptions<Awaited<ReturnType<typeof createCustomerPriceTerm>>, TError,CreateCustomerPriceTermMutationVariables, TContext> => {
-
-const mutationKey = getCreateCustomerPriceTermMutationKey();
-const {mutation: mutationOptions, request: requestOptions} = options ?
-      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
-      options
-      : {...options, mutation: {...options.mutation, mutationKey}}
-      : {mutation: { mutationKey, }, request: undefined};
-
-
-
-
-      const mutationFn: MutationFunction<Awaited<ReturnType<typeof createCustomerPriceTerm>>, CreateCustomerPriceTermMutationVariables> = (props) => {
-          const {customerId,data} = props ?? {};
-
-          return  createCustomerPriceTerm(customerId,data,requestOptions)
-        }
-
-
-
-
-
-
-  return  { mutationFn, ...mutationOptions }}
-
-    export type CreateCustomerPriceTermMutationResult = NonNullable<Awaited<ReturnType<typeof createCustomerPriceTerm>>>
-    export type CreateCustomerPriceTermMutationBody = SaveCustomerPriceTermRequest
-    export type CreateCustomerPriceTermMutationError = ErrorResponse | CustomerPriceTermDto
-    export type CreateCustomerPriceTermMutationVariables = {customerId: string;data: SaveCustomerPriceTermRequest}
-
-    /**
- * @summary Завести условие
- */
-export const useCreateCustomerPriceTerm = <TError = ErrorResponse | CustomerPriceTermDto,
-    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof createCustomerPriceTerm>>, TError,CreateCustomerPriceTermMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
- , queryClient?: QueryClient): UseMutationResult<
-        Awaited<ReturnType<typeof createCustomerPriceTerm>>,
-        TError,
-        CreateCustomerPriceTermMutationVariables,
-        TContext
-      > => {
-      return useMutation(getCreateCustomerPriceTermMutationOptions(options), queryClient);
-    }
-
 export type copyCustomerPriceTermsResponse200 = {
   data: CustomerPriceTermDto[]
   status: 200
@@ -84193,6 +86869,135 @@ export const useCreateCustomerTasks = <TError = ErrorResponse,
         TContext
       > => {
       return useMutation(getCreateCustomerTasksMutationOptions(options), queryClient);
+    }
+
+export type writeOffEmptyTareResponse200 = {
+  data: TareCustomersDto
+  status: 200
+}
+
+export type writeOffEmptyTareResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type writeOffEmptyTareResponse403 = {
+  data: TareCustomersDto
+  status: 403
+}
+
+export type writeOffEmptyTareResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type writeOffEmptyTareResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type writeOffEmptyTareResponseSuccess = (writeOffEmptyTareResponse200) & {
+  headers: Headers;
+};
+export type writeOffEmptyTareResponseError = (writeOffEmptyTareResponse400 | writeOffEmptyTareResponse403 | writeOffEmptyTareResponse404 | writeOffEmptyTareResponse500) & {
+  headers: Headers;
+};
+
+export type writeOffEmptyTareResponse = (writeOffEmptyTareResponseSuccess | writeOffEmptyTareResponseError)
+
+export const getWriteOffEmptyTareUrl = () => {
+
+
+
+
+  return `/api/customer-tare/written-off`
+}
+
+/**
+ * Пустая тара повреждена или потеряна — её на складе больше нет. Литры и залог клиентов не меняются; за чужую тару с поставщиком рассчитываются отдельно. Списать больше, чем лежит, нельзя: лишнее отрезается.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Пустых 2, `{"off":{"Кег 30 л":1},"reason":"DAMAGED"}` — в `places` пустых 1.
+ * 2. Негативный 400: без причины.
+ * 3. Негативный 403: без права менять склад.
+ * @summary Списать пустую тару
+ */
+export const writeOffEmptyTare = async (tareWriteOffRequest: TareWriteOffRequest, options?: Parameters<typeof apiRequest>[1]): Promise<writeOffEmptyTareResponse> => {
+
+    const getHeaders = (h?: NonNullable<RequestInit['headers']>): Record<string, string | readonly string[]> => {
+    if (!h) return {};
+    if (h instanceof Headers) return Object.fromEntries(h.entries());
+    if (Symbol.iterator in h) {
+      return Object.fromEntries(
+        Array.from(h as Iterable<Iterable<string>>, (entry) => Array.from(entry) as [string, string]),
+      );
+    }
+    const headers: Record<string, string | readonly string[]> = {};
+    for (const [name, value] of Object.entries<string | readonly string[] | undefined>(h)) {
+      if (value !== undefined) headers[name] = value;
+    }
+    return headers;
+  };
+return apiRequest<writeOffEmptyTareResponse>(getWriteOffEmptyTareUrl(),
+  {
+    ...options,
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json', ...getHeaders(options?.headers) },
+    body: JSON.stringify(tareWriteOffRequest)
+  }
+);}
+
+
+
+
+
+export const getWriteOffEmptyTareMutationKey = () => ['writeOffEmptyTare'] as const;
+
+export const getWriteOffEmptyTareMutationOptions = <TError = ErrorResponse | TareCustomersDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof writeOffEmptyTare>>, TError,WriteOffEmptyTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+): UseMutationOptions<Awaited<ReturnType<typeof writeOffEmptyTare>>, TError,WriteOffEmptyTareMutationVariables, TContext> => {
+
+const mutationKey = getWriteOffEmptyTareMutationKey();
+const {mutation: mutationOptions, request: requestOptions} = options ?
+      options.mutation && 'mutationKey' in options.mutation && options.mutation.mutationKey ?
+      options
+      : {...options, mutation: {...options.mutation, mutationKey}}
+      : {mutation: { mutationKey, }, request: undefined};
+
+
+
+
+      const mutationFn: MutationFunction<Awaited<ReturnType<typeof writeOffEmptyTare>>, WriteOffEmptyTareMutationVariables> = (props) => {
+          const {data} = props ?? {};
+
+          return  writeOffEmptyTare(data,requestOptions)
+        }
+
+
+
+
+
+
+  return  { mutationFn, ...mutationOptions }}
+
+    export type WriteOffEmptyTareMutationResult = NonNullable<Awaited<ReturnType<typeof writeOffEmptyTare>>>
+    export type WriteOffEmptyTareMutationBody = TareWriteOffRequest
+    export type WriteOffEmptyTareMutationError = ErrorResponse | TareCustomersDto
+    export type WriteOffEmptyTareMutationVariables = {data: TareWriteOffRequest}
+
+    /**
+ * @summary Списать пустую тару
+ */
+export const useWriteOffEmptyTare = <TError = ErrorResponse | TareCustomersDto,
+    TContext = unknown>(options?: { mutation?:UseMutationOptions<Awaited<ReturnType<typeof writeOffEmptyTare>>, TError,WriteOffEmptyTareMutationVariables, TContext>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient): UseMutationResult<
+        Awaited<ReturnType<typeof writeOffEmptyTare>>,
+        TError,
+        WriteOffEmptyTareMutationVariables,
+        TContext
+      > => {
+      return useMutation(getWriteOffEmptyTareMutationOptions(options), queryClient);
     }
 
 export type sendEmptyTareResponse200 = {
@@ -99334,6 +102139,142 @@ export function useGetPortalTemplateLineOf<TData = Awaited<ReturnType<typeof get
 
 
 
+export type getPortalTareResponse200 = {
+  data: PortalCustomerTare
+  status: 200
+}
+
+export type getPortalTareResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalTareResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalTareResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalTareResponseSuccess = (getPortalTareResponse200) & {
+  headers: Headers;
+};
+export type getPortalTareResponseError = (getPortalTareResponse400 | getPortalTareResponse404 | getPortalTareResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalTareResponse = (getPortalTareResponseSuccess | getPortalTareResponseError)
+
+export const getGetPortalTareUrl = () => {
+
+
+
+
+  return `/api/portal/tare`
+}
+
+/**
+ * Вся тара клиента, а не одной заявки, с залогом и сроком, и его открытая просьба.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. До выдачи заказа с тарой — `rows` пуст.
+ * 2. Выдать заказ с кегами — кеги в `rows`.
+ * @summary Тара продавца у меня
+ */
+export const getPortalTare = async ( options?: Parameters<typeof apiRequest>[1]): Promise<getPortalTareResponse> => {
+
+  return apiRequest<getPortalTareResponse>(getGetPortalTareUrl(),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalTareQueryKey = () => {
+    return [
+    `/api/portal/tare`
+    ] as const;
+    }
+
+
+export const getGetPortalTareQueryOptions = <TData = Awaited<ReturnType<typeof getPortalTare>>, TError = ErrorResponse>( options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalTareQueryKey();
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalTare>>> = ({ signal }) => getPortalTare({ signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalTare>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalTareQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalTare>>>
+export type GetPortalTareQueryError = ErrorResponse
+
+
+export function useGetPortalTare<TData = Awaited<ReturnType<typeof getPortalTare>>, TError = ErrorResponse>(
+  options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalTare>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalTare>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalTare>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalTare<TData = Awaited<ReturnType<typeof getPortalTare>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalTare>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalTare>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalTare>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalTare<TData = Awaited<ReturnType<typeof getPortalTare>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Тара продавца у меня
+ */
+
+export function useGetPortalTare<TData = Awaited<ReturnType<typeof getPortalTare>>, TError = ErrorResponse>(
+  options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalTare>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalTareQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type getPortalSupportTicketResponse200 = {
   data: SupportTicketDto
   status: 200
@@ -100471,6 +103412,142 @@ export function useGetPortalRestockSubscriptions<TData = Awaited<ReturnType<type
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetPortalRestockSubscriptionsQueryOptions(options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getPortalRestockPacksResponse200 = {
+  data: number[]
+  status: 200
+}
+
+export type getPortalRestockPacksResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getPortalRestockPacksResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getPortalRestockPacksResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getPortalRestockPacksResponseSuccess = (getPortalRestockPacksResponse200) & {
+  headers: Headers;
+};
+export type getPortalRestockPacksResponseError = (getPortalRestockPacksResponse400 | getPortalRestockPacksResponse404 | getPortalRestockPacksResponse500) & {
+  headers: Headers;
+};
+
+export type getPortalRestockPacksResponse = (getPortalRestockPacksResponseSuccess | getPortalRestockPacksResponseError)
+
+export const getGetPortalRestockPacksUrl = (itemId: string,) => {
+
+
+
+
+  return `/api/portal/restock-subscriptions/${itemId}/packs`
+}
+
+/**
+ * Объёмы, о полных кегах которых клиент просил сообщить.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Подписаться с `packQty=50` — в списке 50, а в общем списке ожиданий товара нет.
+ * 2. Продавец принял кегу 50 л — после прохода список пуст, в новостях `BACK_IN_STOCK`.
+ * @summary Какие полные кеги я жду у товара
+ */
+export const getPortalRestockPacks = async (itemId: string, options?: Parameters<typeof apiRequest>[1]): Promise<getPortalRestockPacksResponse> => {
+
+  return apiRequest<getPortalRestockPacksResponse>(getGetPortalRestockPacksUrl(itemId),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetPortalRestockPacksQueryKey = (itemId: string,) => {
+    return [
+    `/api/portal/restock-subscriptions/${itemId}/packs`
+    ] as const;
+    }
+
+
+export const getGetPortalRestockPacksQueryOptions = <TData = Awaited<ReturnType<typeof getPortalRestockPacks>>, TError = ErrorResponse>(itemId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalRestockPacks>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetPortalRestockPacksQueryKey(itemId);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getPortalRestockPacks>>> = ({ signal }) => getPortalRestockPacks(itemId, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: itemId !== null && itemId !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getPortalRestockPacks>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetPortalRestockPacksQueryResult = NonNullable<Awaited<ReturnType<typeof getPortalRestockPacks>>>
+export type GetPortalRestockPacksQueryError = ErrorResponse
+
+
+export function useGetPortalRestockPacks<TData = Awaited<ReturnType<typeof getPortalRestockPacks>>, TError = ErrorResponse>(
+ itemId: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalRestockPacks>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalRestockPacks>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalRestockPacks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalRestockPacks<TData = Awaited<ReturnType<typeof getPortalRestockPacks>>, TError = ErrorResponse>(
+ itemId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalRestockPacks>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getPortalRestockPacks>>,
+          TError,
+          Awaited<ReturnType<typeof getPortalRestockPacks>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetPortalRestockPacks<TData = Awaited<ReturnType<typeof getPortalRestockPacks>>, TError = ErrorResponse>(
+ itemId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalRestockPacks>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Какие полные кеги я жду у товара
+ */
+
+export function useGetPortalRestockPacks<TData = Awaited<ReturnType<typeof getPortalRestockPacks>>, TError = ErrorResponse>(
+ itemId: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getPortalRestockPacks>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetPortalRestockPacksQueryOptions(itemId,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -110401,6 +113478,149 @@ export function useGetDearerCustomerTerms<TData = Awaited<ReturnType<typeof getD
 
 
 
+export type getOfferCustomersResponse200 = {
+  data: OfferCustomerDto[]
+  status: 200
+}
+
+export type getOfferCustomersResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getOfferCustomersResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getOfferCustomersResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getOfferCustomersResponseSuccess = (getOfferCustomersResponse200) & {
+  headers: Headers;
+};
+export type getOfferCustomersResponseError = (getOfferCustomersResponse400 | getOfferCustomersResponse404 | getOfferCustomersResponse500) & {
+  headers: Headers;
+};
+
+export type getOfferCustomersResponse = (getOfferCustomersResponseSuccess | getOfferCustomersResponseError)
+
+export const getGetOfferCustomersUrl = (params?: GetOfferCustomersParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/individual-offers/customers?${stringifiedParams}` : `/api/individual-offers/customers`
+}
+
+/**
+ * Кому продают не по обычным ценам: свои цены, скидки или своё правило опта. Продавец без права «Переписка: все» видит своих и ничьих клиентов.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Завести клиенту цену на товар — клиент в списке, `items: 1`.
+ * 2. Негативный: клиента без своих цен в списке нет.
+ * @summary Клиенты со своими ценами
+ */
+export const getOfferCustomers = async (params?: GetOfferCustomersParams, options?: Parameters<typeof apiRequest>[1]): Promise<getOfferCustomersResponse> => {
+
+  return apiRequest<getOfferCustomersResponse>(getGetOfferCustomersUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetOfferCustomersQueryKey = (params?: GetOfferCustomersParams,) => {
+    return [
+    `/api/individual-offers/customers`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetOfferCustomersQueryOptions = <TData = Awaited<ReturnType<typeof getOfferCustomers>>, TError = ErrorResponse>(params?: GetOfferCustomersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfferCustomers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetOfferCustomersQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getOfferCustomers>>> = ({ signal }) => getOfferCustomers(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getOfferCustomers>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetOfferCustomersQueryResult = NonNullable<Awaited<ReturnType<typeof getOfferCustomers>>>
+export type GetOfferCustomersQueryError = ErrorResponse
+
+
+export function useGetOfferCustomers<TData = Awaited<ReturnType<typeof getOfferCustomers>>, TError = ErrorResponse>(
+ params: undefined |  GetOfferCustomersParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfferCustomers>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfferCustomers>>,
+          TError,
+          Awaited<ReturnType<typeof getOfferCustomers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOfferCustomers<TData = Awaited<ReturnType<typeof getOfferCustomers>>, TError = ErrorResponse>(
+ params?: GetOfferCustomersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfferCustomers>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getOfferCustomers>>,
+          TError,
+          Awaited<ReturnType<typeof getOfferCustomers>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetOfferCustomers<TData = Awaited<ReturnType<typeof getOfferCustomers>>, TError = ErrorResponse>(
+ params?: GetOfferCustomersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfferCustomers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Клиенты со своими ценами
+ */
+
+export function useGetOfferCustomers<TData = Awaited<ReturnType<typeof getOfferCustomers>>, TError = ErrorResponse>(
+ params?: GetOfferCustomersParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getOfferCustomers>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetOfferCustomersQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
 export type previewHandoverResponse200 = {
   data: HandoverDto
   status: 200
@@ -111672,6 +114892,142 @@ export function usePreviewDraftMessage<TData = Awaited<ReturnType<typeof preview
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getPreviewDraftMessageQueryOptions(id,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type draftPriceHistoryResponse200 = {
+  data: PriceEventDto[]
+  status: 200
+}
+
+export type draftPriceHistoryResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type draftPriceHistoryResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type draftPriceHistoryResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type draftPriceHistoryResponseSuccess = (draftPriceHistoryResponse200) & {
+  headers: Headers;
+};
+export type draftPriceHistoryResponseError = (draftPriceHistoryResponse400 | draftPriceHistoryResponse404 | draftPriceHistoryResponse500) & {
+  headers: Headers;
+};
+
+export type draftPriceHistoryResponse = (draftPriceHistoryResponseSuccess | draftPriceHistoryResponseError)
+
+export const getDraftPriceHistoryUrl = (id: string,) => {
+
+
+
+
+  return `/api/drafts/${id}/price-history`
+}
+
+/**
+ * Кто, когда и почему уступил, попросил, разрешил или отказал; новое сверху. Записи не правят и не стирают, клиент их не видит.
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Поставить строке свою цену — появится запись `SET`.
+ * 2. Негативный 404: случайный идентификатор заявки.
+ * @summary История цен заявки
+ */
+export const draftPriceHistory = async (id: string, options?: Parameters<typeof apiRequest>[1]): Promise<draftPriceHistoryResponse> => {
+
+  return apiRequest<draftPriceHistoryResponse>(getDraftPriceHistoryUrl(id),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getDraftPriceHistoryQueryKey = (id: string,) => {
+    return [
+    `/api/drafts/${id}/price-history`
+    ] as const;
+    }
+
+
+export const getDraftPriceHistoryQueryOptions = <TData = Awaited<ReturnType<typeof draftPriceHistory>>, TError = ErrorResponse>(id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftPriceHistory>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getDraftPriceHistoryQueryKey(id);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof draftPriceHistory>>> = ({ signal }) => draftPriceHistory(id, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, enabled: id !== null && id !== undefined, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof draftPriceHistory>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type DraftPriceHistoryQueryResult = NonNullable<Awaited<ReturnType<typeof draftPriceHistory>>>
+export type DraftPriceHistoryQueryError = ErrorResponse
+
+
+export function useDraftPriceHistory<TData = Awaited<ReturnType<typeof draftPriceHistory>>, TError = ErrorResponse>(
+ id: string, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftPriceHistory>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof draftPriceHistory>>,
+          TError,
+          Awaited<ReturnType<typeof draftPriceHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDraftPriceHistory<TData = Awaited<ReturnType<typeof draftPriceHistory>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftPriceHistory>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof draftPriceHistory>>,
+          TError,
+          Awaited<ReturnType<typeof draftPriceHistory>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useDraftPriceHistory<TData = Awaited<ReturnType<typeof draftPriceHistory>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftPriceHistory>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary История цен заявки
+ */
+
+export function useDraftPriceHistory<TData = Awaited<ReturnType<typeof draftPriceHistory>>, TError = ErrorResponse>(
+ id: string, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof draftPriceHistory>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getDraftPriceHistoryQueryOptions(id,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 
@@ -122796,6 +126152,150 @@ export function useGetAnalyticsDrafts<TData = Awaited<ReturnType<typeof getAnaly
  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
 
   const queryOptions = getGetAnalyticsDraftsQueryOptions(params,options)
+
+  const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
+
+  return withQueryKey(query, queryOptions.queryKey);
+}
+
+
+
+
+
+
+
+export type getAnalyticsDiscountsResponse200 = {
+  data: DiscountsDto
+  status: 200
+}
+
+export type getAnalyticsDiscountsResponse400 = {
+  data: ErrorResponse
+  status: 400
+}
+
+export type getAnalyticsDiscountsResponse404 = {
+  data: ErrorResponse
+  status: 404
+}
+
+export type getAnalyticsDiscountsResponse500 = {
+  data: ErrorResponse
+  status: 500
+}
+
+export type getAnalyticsDiscountsResponseSuccess = (getAnalyticsDiscountsResponse200) & {
+  headers: Headers;
+};
+export type getAnalyticsDiscountsResponseError = (getAnalyticsDiscountsResponse400 | getAnalyticsDiscountsResponse404 | getAnalyticsDiscountsResponse500) & {
+  headers: Headers;
+};
+
+export type getAnalyticsDiscountsResponse = (getAnalyticsDiscountsResponseSuccess | getAnalyticsDiscountsResponseError)
+
+export const getGetAnalyticsDiscountsUrl = (params?: GetAnalyticsDiscountsParams,) => {
+  const normalizedParams = new URLSearchParams();
+
+  Object.entries(params || {}).forEach(([key, value]) => {
+
+    if (value !== undefined) {
+      normalizedParams.append(key, value === null ? 'null' : String(value))
+    }
+  });
+
+  const stringifiedParams = normalizedParams.toString();
+
+  return stringifiedParams.length > 0 ? `/api/analytics/discounts?${stringifiedParams}` : `/api/analytics/discounts`
+}
+
+/**
+ * Обычные цены → постоянные цены клиентов → уступки в заявках → продали; кто уступал, чем и последние уступки с причинами. Отменённые заказы не входят, возвраты не вычитаются. «Заработали» — с правом «Закупочные цены».
+ *
+ * **Как проверить вручную**
+ *
+ * 1. Войти сотрудником с правом «Аналитика».
+ * 2. `GET /api/analytics/discounts` — 200.
+ * 3. Негативный 403 `ANALYTICS_TIER_LIMIT` на тарифе Start.
+ * @summary Скидки: сколько уступили, кто и почему
+ */
+export const getAnalyticsDiscounts = async (params?: GetAnalyticsDiscountsParams, options?: Parameters<typeof apiRequest>[1]): Promise<getAnalyticsDiscountsResponse> => {
+
+  return apiRequest<getAnalyticsDiscountsResponse>(getGetAnalyticsDiscountsUrl(params),
+  {
+    ...options,
+    method: 'GET'
+
+
+  }
+);}
+
+
+
+
+
+export const getGetAnalyticsDiscountsQueryKey = (params?: GetAnalyticsDiscountsParams,) => {
+    return [
+    `/api/analytics/discounts`, ...(params ? [params] : [])
+    ] as const;
+    }
+
+
+export const getGetAnalyticsDiscountsQueryOptions = <TData = Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError = ErrorResponse>(params?: GetAnalyticsDiscountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+) => {
+
+const {query: queryOptions, request: requestOptions} = options ?? {};
+
+  const queryKey =  queryOptions?.queryKey ?? getGetAnalyticsDiscountsQueryKey(params);
+
+
+
+    const queryFn: QueryFunction<Awaited<ReturnType<typeof getAnalyticsDiscounts>>> = ({ signal }) => getAnalyticsDiscounts(params, { signal, ...requestOptions });
+
+
+
+
+
+   return  { queryKey, queryFn, ...queryOptions} as UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError, TData> & { queryKey: DataTag<QueryKey, TData, TError> }
+}
+
+export type GetAnalyticsDiscountsQueryResult = NonNullable<Awaited<ReturnType<typeof getAnalyticsDiscounts>>>
+export type GetAnalyticsDiscountsQueryError = ErrorResponse
+
+
+export function useGetAnalyticsDiscounts<TData = Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError = ErrorResponse>(
+ params: undefined |  GetAnalyticsDiscountsParams, options: { query:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError, TData>> & Pick<
+        DefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalyticsDiscounts>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalyticsDiscounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  DefinedUseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAnalyticsDiscounts<TData = Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError = ErrorResponse>(
+ params?: GetAnalyticsDiscountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError, TData>> & Pick<
+        UndefinedInitialDataOptions<
+          Awaited<ReturnType<typeof getAnalyticsDiscounts>>,
+          TError,
+          Awaited<ReturnType<typeof getAnalyticsDiscounts>>
+        > , 'initialData'
+      >, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+export function useGetAnalyticsDiscounts<TData = Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError = ErrorResponse>(
+ params?: GetAnalyticsDiscountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+  ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> }
+/**
+ * @summary Скидки: сколько уступили, кто и почему
+ */
+
+export function useGetAnalyticsDiscounts<TData = Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError = ErrorResponse>(
+ params?: GetAnalyticsDiscountsParams, options?: { query?:Partial<UseQueryOptions<Awaited<ReturnType<typeof getAnalyticsDiscounts>>, TError, TData>>, request?: SecondParameter<typeof apiRequest>}
+ , queryClient?: QueryClient
+ ):  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> } {
+
+  const queryOptions = getGetAnalyticsDiscountsQueryOptions(params,options)
 
   const query = useQuery(queryOptions, queryClient) as  UseQueryResult<TData, TError> & { queryKey: DataTag<QueryKey, TData, TError> };
 

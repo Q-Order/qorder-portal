@@ -42,6 +42,9 @@ export const rules = {
     section: { required: true },
     level: { required: true },
   },
+  PriceLimitDto: {
+
+  },
   SaveRoleRequest: {
     name: { required: true, maxLength: 64, example: "Старший кладовщик" },
   },
@@ -179,6 +182,13 @@ export const rules = {
   },
   SaveKeeperRequest: {
 
+  },
+  SetFullPack: {
+
+  },
+  SetFullPacksRequest: {
+    itemId: { required: true },
+    warehouseId: { required: true },
   },
   LineInput: {
     itemId: { required: true },
@@ -345,6 +355,9 @@ export const rules = {
     kind: { required: true, pattern: /^(?:WEEKLY|MONTHLY)$/, example: "WEEKLY" },
     time: { required: true, example: "09:00" },
   },
+  TareReturnAskRequest: {
+    way: { required: true },
+  },
   PromoSubscriptionRequest: {
 
   },
@@ -438,8 +451,20 @@ export const rules = {
   SetDraftLineTransferRequest: {
 
   },
+  KitShareRequest: {
+    lineId: { required: true },
+  },
   SaveDraftKitRequest: {
     name: { required: true, maxLength: 100, example: "Набор №1" },
+    note: { required: false, maxLength: 300 },
+    split: { required: false },
+  },
+  ChangeDraftCustomerRequest: {
+    customerId: { required: false },
+    phone: { required: false, pattern: /^(?:7\d{10})$/, example: "77010000312" },
+    name: { required: false, maxLength: 255, example: "Ерлан" },
+    shop: { required: false, maxLength: 255 },
+    bin: { required: false, pattern: /^(?:^\d{12}$)$/, example: "920140012345" },
   },
   AgreeTotalRequest: {
     note: { required: false, maxLength: 300, example: "постоянный клиент" },
@@ -494,6 +519,9 @@ export const rules = {
   TareNoDepositRequest: {
 
   },
+  ChangedTerm: {
+    termId: { required: true },
+  },
   SaveCustomerPriceTermRequest: {
     scope: { required: true },
     itemId: { required: false },
@@ -501,6 +529,9 @@ export const rules = {
     validUntil: { required: false },
     validFrom: { required: false },
     comment: { required: false, maxLength: 300 },
+  },
+  SaveCustomerPriceTermsRequest: {
+
   },
   WholesalePack: {
     unitId: { required: true },
@@ -734,6 +765,7 @@ export const rules = {
   },
   QuickReceiptLine: {
     itemId: { required: true },
+    packName: { required: false, maxLength: 64, example: "кег" },
   },
   QuickReceiptRequest: {
     receivedOn: { required: false, example: "2026-11-10" },
@@ -1028,6 +1060,9 @@ export const rules = {
   CreditDecisionRequest: {
 
   },
+  DecideConcessionRequest: {
+    comment: { required: false, maxLength: 300 },
+  },
   AssignDraftRequest: {
     expectedAssigneeId: { required: false },
   },
@@ -1090,8 +1125,12 @@ export const rules = {
   CreateCustomerTasksRequest: {
 
   },
+  TareWriteOffRequest: {
+    reason: { required: true },
+    note: { required: false, maxLength: 200, example: "Лопнул клапан" },
+  },
   TareSentRequest: {
-
+    to: { required: false },
   },
   TareRemindRequest: {
 

@@ -3,7 +3,7 @@ import type { CartLineDto } from '../../api/generated';
 import type { Currency } from '../../shared/currency';
 import { money } from '../../shared/format';
 import { quantityWithUnit } from '../../shared/units';
-import { kegLine, kegName, kegRequest, stepKeg } from './kegs';
+import { kegFits, kegLine, kegName, kegRequest, stepKeg } from './kegs';
 import { STEP } from './PourRows';
 import { useSetCartLine } from './useCart';
 
@@ -24,12 +24,18 @@ export function KegRows({ line, currency }: { line: CartLineDto; currency: Curre
             <span className="min-w-0 flex-1 text-caption text-ink-muted">
               <b className="font-semibold text-ink">{name}</b>
               <span className="block tabular-nums">{money(keg.price * keg.count, currency)}</span>
+              {/* Полных стало меньше, чем набрано: заявку не запрещаем — продавец предложит замену. */}
+              {kegFits(keg.full, keg.count) ? null : (
+                <span className="block font-medium text-unclear-ink">
+                  {keg.full?.available ? t('cart.kegs.only', { count: keg.full.count }) : t('item.kegs.fullNone')}
+                </span>
+              )}
             </span>
             <span className="flex items-center gap-1.5">
               <button type="button" className={STEP} disabled={setLine.isPending} onClick={() => change(keg.packQty, -1)}
                 aria-label={t('cart.kegs.less', { name })}>−</button>
               <b aria-live="polite" className="w-7 text-center text-body font-extrabold tabular-nums text-ink">{keg.count}</b>
-              <button type="button" className={STEP} disabled={setLine.isPending} onClick={() => change(keg.packQty, 1)}
+              <button type="button" className={STEP} disabled={setLine.isPending || !kegFits(keg.full, keg.count + 1)} onClick={() => change(keg.packQty, 1)}
                 aria-label={t('cart.kegs.more', { name })}>+</button>
             </span>
           </div>

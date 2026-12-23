@@ -61,6 +61,24 @@ describe('итог заявки с грузчиками', () => {
   });
 });
 
+describe('залог за тару', () => {
+  const keg = { name: 'Кег 30 л', deposit: 15000, returnDays: 14 };
+  it('после товара: залог, возврат за пустые и всего к оплате', () => {
+    render(<OrderTotals currency="KZT" total={48000}
+      breakdown={{ goodsTotal: 48000, tare: [{ ...keg, qty: 2, amount: 30000, back: 1, refund: 15000 }] }} />);
+    expect(screen.getByTestId('order-total')).toHaveTextContent(/48\s000/);
+    expect(screen.getByTestId('order-tare-back')).toHaveTextContent(/Кег 30 л × 1\s*−15\s000/);
+    expect(screen.getByTestId('order-with-deposit')).toHaveTextContent(/^63\s000/);
+  });
+
+  it('пустых сдали на большее — вернём, а не минус к оплате', () => {
+    render(<OrderTotals currency="KZT" total={5000}
+      breakdown={{ goodsTotal: 5000, tare: [{ ...keg, qty: 0, amount: 0, back: 1, refund: 15000 }] }} />);
+    expect(screen.getByTestId('order-tare')).toHaveTextContent(/Вернём вам\s*10\s000/);
+    expect(screen.getByTestId('order-tare')).not.toHaveTextContent('Залог за тару:');
+  });
+});
+
 describe('договорённость с продавцом', () => {
   it('скидка по договорённости и «Ваша выгода» — вместе со скидками строк и подарком', () => {
     render(<OrderTotals currency="KZT" total={8000}

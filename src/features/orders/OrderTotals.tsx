@@ -38,7 +38,10 @@ export function OrderTotals({ total, breakdown, lines = [], currency, className 
   const discount = breakdown?.discount && breakdown.discount.amount > 0 ? breakdown.discount : undefined;
   const saved = (discount?.amount ?? 0) + lines.reduce((sum, line) =>
     sum + (line.listPrice != null && line.price != null && line.listPrice > line.price ? (line.listPrice - line.price) * line.quantity : 0), 0);
-  const deposit = (breakdown?.tare ?? []).reduce((sum, tare) => sum + tare.amount, 0);
+  const given = (breakdown?.tare ?? []).filter((tare) => tare.qty > 0);
+  const returned = (breakdown?.tare ?? []).filter((tare) => tare.refund > 0);
+  const refund = returned.reduce((sum, tare) => sum + tare.refund, 0);
+  const deposit = given.reduce((sum, tare) => sum + tare.amount, 0) - refund;
   const directDelivery = breakdown?.delivery?.transportPayee === 'DIRECT';
   // Заказ уже посчитан продавцом: «назовёт при проверке» здесь не бывает — только кому и сколько.
   const plan = paymentPlan({
@@ -89,11 +92,17 @@ export function OrderTotals({ total, breakdown, lines = [], currency, className 
       {breakdown?.tare?.length ? (
         // Залог — не часть цены: своей строкой и с итогом, сколько отдать сейчас.
         <div data-testid="order-tare" className="flex flex-col gap-1.5 border-t border-hairline pt-2">
-          <TareDeposit tares={breakdown.tare} />
-          {deposit > 0 ? (
+          <TareDeposit tares={given} />
+          {refund > 0 ? (
+            <div data-testid="order-tare-back" className="flex justify-between gap-2 text-ink-muted">
+              <span>{t('orders.depositBack', { tares: returned.map((tare) => `${tare.name} × ${tare.back}`).join(', ') })}</span>
+              <span className="tabular-nums text-ink">−{money(refund, currency)}</span>
+            </div>
+          ) : null}
+          {deposit !== 0 ? (
             <div className="flex items-baseline justify-between gap-2">
-              <span className="font-semibold text-ink">{t('orders.withDeposit')}</span>
-              <span data-testid="order-with-deposit" className="whitespace-nowrap font-bold tabular-nums text-ink">{money(total + deposit, currency)}</span>
+              <span className="font-semibold text-ink">{t(total + deposit < 0 ? 'orders.depositOwed' : 'orders.withDeposit')}</span>
+              <span data-testid="order-with-deposit" className="whitespace-nowrap font-bold tabular-nums text-ink">{money(Math.abs(total + deposit), currency)}</span>
             </div>
           ) : null}
         </div>

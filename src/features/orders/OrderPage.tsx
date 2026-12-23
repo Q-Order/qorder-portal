@@ -30,6 +30,7 @@ import {
 import { AskForm, OrderMessages, quoteOf } from './OrderMessages';
 import { RateOrder } from './RateOrder';
 import { ReportProblem } from './ReportProblem';
+import { TareReturn } from './TareReturn';
 import { PickupCode } from './PickupCode';
 import { BACK } from '../shell/SectionHead';
 import { LineAnswers, offerChangedIn } from './LineAnswers';
@@ -340,6 +341,9 @@ export function OrderPage() {
       ) : null}
 
       {order.issuedAt && order.id ? <OrderReturns orderId={order.id} currency={order.currency} /> : null}
+
+      {/* Тара уже у клиента: просьба сдать пустые — после выдачи заявки с тарой. */}
+      {order.state === 'ISSUED' && (order.tare ?? []).length > 0 ? <TareReturn /> : null}
 
       {/* Недовоз, брак, пересорт — в переписку заявки, где продавец и так отвечает. */}
       {order.state === 'ISSUED' ? <RateOrder order={order} /> : null}
